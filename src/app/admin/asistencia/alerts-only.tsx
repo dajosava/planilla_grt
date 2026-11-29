@@ -4,6 +4,7 @@ import {Heading,CollapsiblePanel,Table,Empty} from "@/components/admin-ui";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
 import {Badge} from "@/components/ui/badge";
 import {DeleteAttendance} from "@/components/delete-attendance";
+import {EditSessionModal} from "@/components/edit-session-modal";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
 import {deleteAttendanceSession} from "../actions";
@@ -86,8 +87,8 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    otQ,
    client.from("employees").select("id,code,full_name").order("full_name").limit(200),
    client.from("attendance_alert_acks").select("kind,ref_id")
-    .in("kind",["missing_photo","missing_exit"])
-    .limit(150),
+    .in("kind",["missing_photo","missing_exit","ot_day"])
+    .limit(300),
    missingQ,
   ]);
 
@@ -119,6 +120,8 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  }
 
  const ackedExit=new Set(acksData.filter(a=>a.kind==="missing_exit").map(a=>a.ref_id));
+ const ackedOt=new Set(acksData.filter(a=>a.kind==="ot_day").map(a=>a.ref_id));
+ const otAckRef=(s:SessRow)=>`${s.employee_id}|${dateCR(s.started_at)}`;
  const names=new Map(empData.map(e=>[e.id,`${e.full_name} (${e.code})`]));
  const missingExit=(s:SessRow)=>
   !s.ended_at&&(s.started_at<startCR(today)||openHours(s.started_at)>MAX_OPEN_HOURS);
@@ -127,7 +130,10 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  const byId=new Map<string,SessRow>();
  for(const s of alerts)byId.set(s.id,s);
  for(const s of otData){
-  if(!employee||s.employee_id===employee)byId.set(s.id,s);
+  if(employee&&s.employee_id!==employee)continue;
+  // Si ya aceptaron el aviso OT y no falta salida, no lo listamos de nuevo.
+  if(ackedOt.has(otAckRef(s))&&!missingExit(s))continue;
+  byId.set(s.id,s);
  }
  const tableRows=[...byId.values()].sort((a,b)=>b.started_at.localeCompare(a.started_at));
 
@@ -179,8 +185,8 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    ):null}
 
    <p className="muted small">
-    Vista rápida de avisos ({alertWindowFrom} → {today}): sin fotos y sin recálculo minuto a minuto.
-    Horas extra ≈ jornadas con más de {OT_HINT_HOURS} h. El detalle exacto está en la vista normal / panel OT.
+    Vista rápida ({alertWindowFrom} → {today}): sin fotos. Podés <strong>aceptar extras</strong> o{" "}
+    <strong>editar/cerrar</strong> la jornada aquí mismo.
     {" "}
     <Link href={clearHref} prefetch={false} className="text-link">Ver todas · Hoy</Link>
    </p>
@@ -239,12 +245,15 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
     {!tableRows.length?(
      <Empty text="No hay jornadas con aviso en esta ventana."/>
     ):(
-     <Table headers={["Empleado","Entrada","Salida","Horas","Estado"]}>
+     <Table headers={["Empleado","Entrada","Salida","Horas","Estado","Acciones"]}>
       {tableRows.map(s=>{
        const hours=s.worked_hours===null?null:Number(s.worked_hours);
        const isOt=hours!=null&&hours>OT_HINT_HOURS;
        const isMissing=missingExit(s);
        const empLabel=names.get(s.employee_id)??"Empleado";
+       const otRef=otAckRef(s);
+       const otPending=isOt&&!ackedOt.has(otRef);
+       const breakMin=Math.round(Number(s.break_seconds??0)/60);
        return (
         <tr key={s.id} className={isOt?"ot-row":undefined}>
          <td>{empLabel}</td>
@@ -284,8 +293,23 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
          </td>
          <td>
           {isMissing?<Badge tone="pending">Falta salida</Badge>:
-           isOt?<Badge tone="pending">Con extras</Badge>:
+           otPending?<Badge tone="pending">Con extras</Badge>:
+           isOt?<Badge tone="approved">Extras aceptadas</Badge>:
            <Badge tone="pending">Aviso</Badge>}
+         </td>
+         <td>
+          <div className="row-actions alert-row-actions">
+           {otPending?(
+            <AckAttendanceAlert kind="ot_day" refId={otRef} label="Aceptar extras"/>
+           ):null}
+           <EditSessionModal
+            sessionId={s.id}
+            employeeLabel={empLabel}
+            startedAt={s.started_at}
+            endedAt={s.ended_at}
+            breakMinutes={breakMin}
+           />
+          </div>
          </td>
         </tr>
        );
