@@ -15,6 +15,7 @@ import {dateTime,dateCR,todayCR,labels} from "@/lib/format";
 import {classifyShift,overtimeHours,type ShiftResult} from "@/lib/shift-cr";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
+import {AsistenciaAlertsOnly} from "./alerts-only";
 import {OtAlertsSection} from "./ot-alerts-section";
 
 /** Evita 502/timeouts en hosting al pedir rangos muy amplios. */
@@ -99,14 +100,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const tab=params.tab==="ajustes"?"ajustes":"jornadas";
  /** Misma ventana que el badge del menú (hoy − 6 → hoy). */
  const alertWindowFrom=addDays(today,-6);
- // Si Solo alertas llega con “Hoy” (un día), ampliar a los 7 días del contador del menú.
- if(soloAlertas&&from===today&&to===today){
-  from=alertWindowFrom;
+
+ // Vista liviana: sin fotos, sin classifyShift ni RPC OT (evita timeout Netlify ~26 s).
+ if(soloAlertas&&tab==="jornadas"){
+  return <AsistenciaAlertsOnly employee={employee}/>;
  }
 
  const rangeDays=daysBetween(from,to);
- // Menos filas cuanto más amplio el rango (o modo Solo alertas).
- const sessionLimit=soloAlertas?180:rangeDays<=1?300:rangeDays<=5?180:120;
+ const sessionLimit=rangeDays<=1?300:rangeDays<=5?180:120;
  // Buffer −1 día: jornadas nocturnas que empiezan el día anterior y terminan en el rango.
  let query=client.from("effective_sessions").select(SESSION_COLS)
   .gte("started_at",startCR(addDays(from,-1)))
@@ -161,31 +162,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const alerts=openData.filter(s=>missingExit(s)&&!ackedExit.has(s.id)&&(!employee||s.employee_id===employee));
  const rows=sessionsData.filter(s=>overlapsRange(s.started_at,s.ended_at,from,to));
 
- // Warning sin fotos: salida faltante u OT (horas ya vienen en la sesión).
- const rowHasWarningLite=(s:(typeof rows)[number])=>{
-  if(missingExit(s))return true;
-  const hours=s.worked_hours===null?null:Number(s.worked_hours);
-  const classified=sessionShift(s.employee_id,s.started_at,s.ended_at);
-  const ot=classified&&hours!=null?overtimeHours(hours,classified):0;
-  return ot>0;
- };
- const warningLite=rows.filter(rowHasWarningLite);
-
- // Fase 2: eventos/fotos solo en vista normal. En “Solo alertas” no hacen falta.
- const sessionsForEvents=soloAlertas
-  ?[]
-  :rows.slice(0,rangeDays<=1?120:60);
-
- if(!soloAlertas){
-  try{
-   eventsData=await loadEventsForSessions(
-    client,
-    sessionsForEvents.map(s=>s.id),
-    rangeDays<=1?240:160,
-   );
-  }catch{
-   loadWarning=loadWarning??"No se pudieron cargar todas las marcas/fotos de este rango.";
-  }
+ // Fase 2: eventos solo de jornadas visibles (thumbs).
+ const sessionsForEvents=rows.slice(0,rangeDays<=1?80:40);
+ try{
+  eventsData=await loadEventsForSessions(
+   client,
+   sessionsForEvents.map(s=>s.id),
+   rangeDays<=1?160:100,
+  );
+ }catch{
+  loadWarning=loadWarning??"No se pudieron cargar todas las marcas/fotos de este rango.";
  }
 
  type PunchEvent={id:string;session_id:string;employee_id:string;kind:string;occurred_at:string;photo:string|null};
@@ -215,31 +201,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   });
  }catch{/* sin panel de fotos faltantes */}
 
- const photoMissingSessions=new Set(noPhoto.map(p=>p.session_id));
- const rowHasWarning=(s:(typeof rows)[number])=>rowHasWarningLite(s)||photoMissingSessions.has(s.id);
- const warningRows=rows.filter(rowHasWarning);
- /** En “Solo alertas” incluimos también salidas faltantes fuera del filtro de fechas. */
- const tableRows=(()=>{
-  if(!soloAlertas)return rows;
-  const byId=new Map(warningRows.map(s=>[s.id,s]));
-  for(const a of alerts){
-   if(!byId.has(a.id))byId.set(a.id,a);
-  }
-  for(const p of noPhoto){
-   const hit=rows.find(r=>r.id===p.session_id);
-   if(hit&&!byId.has(hit.id))byId.set(hit.id,hit);
-  }
-  return [...byId.values()].sort((a,b)=>b.started_at.localeCompare(a.started_at));
- })();
+ const tableRows=rows;
 
- // Fase 3: thumbs de foto solo fuera de “Solo alertas”.
+ // Fase 3: estados de foto para thumbs visibles.
  const bySession=new Map<string,PunchEvent[]>();
- if(!soloAlertas){
+ {
   const photoSessionIds=new Set(sessionsForEvents.map(s=>s.id));
   const eventsForPhotos=eventsData.filter(ev=>photoSessionIds.has(ev.session_id));
   let photoByEvent=new Map<string,string|null>();
   try{
-   photoByEvent=await loadPhotoStatus(client,eventsForPhotos.map(ev=>String(ev.id)),120);
+   photoByEvent=await loadPhotoStatus(client,eventsForPhotos.map(ev=>String(ev.id)),80);
   }catch{/* thumbs sin estado */}
   for(const ev of eventsForPhotos){
    const p:PunchEvent={
@@ -275,7 +246,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const tabHref=(id:"jornadas"|"ajustes")=>{
   const p=new URLSearchParams({desde:from,hasta:to,...(employee?{empleado:employee}:{})});
   if(id==="ajustes")p.set("tab","ajustes");
-  if(soloAlertas&&id==="jornadas")p.set("alerta","1");
   return `/admin/asistencia?${p}`;
  };
  const presets=[
@@ -284,13 +254,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   {label:"Últimos 5 días",from:addDays(today,-4),to:today},
   {label:"Este mes",from:today.slice(0,8)+"01",to:today},
  ];
- const clearAlertasHref=`/admin/asistencia?${new URLSearchParams({
-  desde:from,
-  hasta:to,
-  ...(employee?{empleado:employee}:{}),
- })}`;
 
  const photoNow=Date.now();
+ /** Cache: classifyShift es caro (bucle por minuto); no recalcular por celda. */
+ const shiftCache=new Map<string,ShiftResult|null>();
+ const shiftFor=(s:{id:string;employee_id:string;started_at:string;ended_at:string|null})=>{
+  if(shiftCache.has(s.id))return shiftCache.get(s.id)??null;
+  const v=sessionShift(s.employee_id,s.started_at,s.ended_at);
+  shiftCache.set(s.id,v);
+  return v;
+ };
 
  return <>
   {tab==="jornadas"&&focusSession?<ScrollToSession sessionId={focusSession}/>:null}
@@ -338,7 +311,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     </div>
    </Panel>
   ):(
-  <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}|${soloAlertas?"1":"0"}`}>
+  <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}`}>
   <AttendanceFilters
    presets={presets}
    from={from}
@@ -346,7 +319,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    today={today}
    employee={employee}
    employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
-   soloAlertas={soloAlertas}
+   soloAlertas={false}
    alertWindowFrom={alertWindowFrom}
   />
 
@@ -359,9 +332,18 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    <p className="alert error" role="status">{loadWarning}</p>
   ):null}
 
-  <Suspense fallback={<p className="muted small">Cargando alertas de horas extra…</p>}>
-   <OtAlertsSection from={from} to={to} employee={employee}/>
-  </Suspense>
+  {rangeDays<=2?(
+   <Suspense fallback={<p className="muted small">Cargando alertas de horas extra…</p>}>
+    <OtAlertsSection from={from} to={to} employee={employee}/>
+   </Suspense>
+  ):(
+   <p className="muted small">
+    Panel de horas extra disponible en Hoy / Ayer. Para avisos de varios días usá{" "}
+    <Link href={`/admin/asistencia?${new URLSearchParams({desde:alertWindowFrom,hasta:today,alerta:"1"})}`} prefetch={false} className="text-link">
+     Solo alertas
+    </Link>.
+   </p>
+  )}
 
   {alerts.length>0&&(
    <section className="panel attendance-alerts" role="alert">
@@ -426,23 +408,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   )}
 
   <CollapsiblePanel
-   title={
-    soloAlertas
-     ?(from===to?`Alertas del ${from}`:`Alertas del ${from} al ${to}`)
-     :(from===to?`Jornadas del ${from}`:`Jornadas del ${from} al ${to}`)
-   }
+   title={from===to?`Jornadas del ${from}`:`Jornadas del ${from} al ${to}`}
    open
   >
-   {soloAlertas?(
-    <p className="muted small" style={{marginTop:0}}>
-     Solo avisos activos (sin salida, marca sin foto o con horas extra) en {alertWindowFrom} → {today}.
-     Sin miniaturas de foto para cargar más rápido.
-     {" "}
-     <Link href={clearAlertasHref} prefetch={false} className="text-link" style={{marginTop:0}}>
-      Ver todas las jornadas
-     </Link>
-    </p>
-   ):null}
    {focusSession?(
     <p className="muted small" style={{marginTop:0}}>
      Filtrado desde aviso de salida faltante.
@@ -458,15 +426,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     </p>
    ):null}
    {!tableRows.length?(
-    <Empty text={soloAlertas?"No hay alertas activas en este rango.":"No hay jornadas en este rango."}/>
+    <Empty text="No hay jornadas en este rango."/>
    ):(
-    <Table headers={soloAlertas
-     ?["Empleado","Entrada","Salida","Jornada","Horas","Estado"]
-     :["Empleado","Fotos","Entrada","Salida","Jornada","Horas","Estado"]
-    }>
+    <Table headers={["Empleado","Fotos","Entrada","Salida","Jornada","Horas","Estado"]}>
      {tableRows.map(s=>{
       const hours=s.worked_hours===null?null:Number(s.worked_hours);
-      const classified=sessionShift(s.employee_id,s.started_at,s.ended_at);
+      const classified=shiftFor(s);
       const ot=classified&&hours!=null?overtimeHours(hours,classified):0;
       const isOt=ot>0;
       const empLabel=names.get(s.employee_id)??"Empleado";
@@ -477,22 +442,20 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         className={[isOt?"ot-row":"",focusSession===s.id?"session-focus":""].filter(Boolean).join(" ")||undefined}
        >
         <td>{empLabel}</td>
-        {!soloAlertas?(
-         <td>
-          <div className="photo-thumbs">
-           {(bySession.get(s.id)??[]).map(p=>(
-            <AttendancePhotoThumb
-             key={p.id}
-             id={p.id}
-             kindLabel={labels[p.kind]??p.kind}
-             title={`${labels[p.kind]??p.kind} · ${dateTime(p.occurred_at)}`}
-             status={p.photo}
-             eager={photoEager(p.occurred_at,photoNow)}
-            />
-           ))}
-          </div>
-         </td>
-        ):null}
+        <td>
+         <div className="photo-thumbs">
+          {(bySession.get(s.id)??[]).map(p=>(
+           <AttendancePhotoThumb
+            key={p.id}
+            id={p.id}
+            kindLabel={labels[p.kind]??p.kind}
+            title={`${labels[p.kind]??p.kind} · ${dateTime(p.occurred_at)}`}
+            status={p.photo}
+            eager={photoEager(p.occurred_at,photoNow)}
+           />
+          ))}
+         </div>
+        </td>
         <td>
          <div className="punch-cell">
           <span>{dateTime(s.started_at)}</span>
@@ -545,7 +508,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      })}
     </Table>
    )}
-   {!soloAlertas&&rows.length>=sessionLimit&&(
+   {rows.length>=sessionLimit&&(
     <p className="muted small">Se muestran las primeras {sessionLimit} jornadas. Reduce el rango o filtrá por empleado.</p>
    )}
   </CollapsiblePanel>
