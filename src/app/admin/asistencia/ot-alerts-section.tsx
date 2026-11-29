@@ -19,6 +19,8 @@ export async function OtAlertsSection({
   const otData=data as {items?:AttendanceOtItem[];people?:number};
   let items=(otData.items??[]) as AttendanceOtItem[];
   if(employee)items=items.filter(i=>i.employee_id===employee);
+  // Tope de filas en UI: evita pintar decenas de avisos OT de golpe.
+  items=items.slice(0,40);
   if(!items.length)return null;
 
   const people=employee?(items.length?1:0):Number(otData.people??0);

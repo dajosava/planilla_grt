@@ -5,18 +5,36 @@ import {parseKioskPresenceList,PRESENCE_STALE_SECONDS,type KioskPresenceList} fr
 
 export const dynamic="force-dynamic";
 
+/** Evita que un RPC lento (p. ej. alertas de asistencia) tumbe todo el admin. */
+function withTimeout<T>(promise:PromiseLike<T>,ms:number,fallback:T):Promise<T>{
+ return new Promise(resolve=>{
+  let done=false;
+  const timer=setTimeout(()=>{
+   if(done)return;
+   done=true;
+   resolve(fallback);
+  },ms);
+  Promise.resolve(promise).then(
+   v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)},
+   ()=>{if(done)return;done=true;clearTimeout(timer);resolve(fallback)},
+  );
+ });
+}
+
 export default async function Layout({children}:{children:React.ReactNode}){
  const {client,profile}=await requireRole("admin");
  let late=0,incidents=0,reminders=0,ot=0,attendance=0;
  let kioskPresence:KioskPresenceList|null=null;
  try{
+  const emptyRpc={data:null,error:null};
   const [a,b,c,d,e,f]=await Promise.all([
    client.from("tasks").select("id",{count:"exact",head:true}).in("status",["pending","in_progress"]).lt("due_at",new Date().toISOString()),
    client.from("incidents").select("id",{count:"exact",head:true}).in("status",["open","assigned"]).eq("severity","critical"),
-   client.rpc("count_reminder_alerts"),
-   client.rpc("count_pending_payroll_ot"),
-   client.rpc("count_attendance_alerts"),
-   client.rpc("list_kiosk_presence",{p_stale_seconds:PRESENCE_STALE_SECONDS}),
+   withTimeout(Promise.resolve(client.rpc("count_reminder_alerts")),4_000,emptyRpc),
+   withTimeout(Promise.resolve(client.rpc("count_pending_payroll_ot")),4_000,emptyRpc),
+   // El más pesado: no bloquear el shell más de unos segundos.
+   withTimeout(Promise.resolve(client.rpc("count_attendance_alerts")),4_000,{data:0,error:null}),
+   withTimeout(Promise.resolve(client.rpc("list_kiosk_presence",{p_stale_seconds:PRESENCE_STALE_SECONDS})),4_000,emptyRpc),
   ]);
   late=a.count??0;incidents=b.count??0;
   reminders=typeof c.data==="number"?c.data:0;

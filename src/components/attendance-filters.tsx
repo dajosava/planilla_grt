@@ -1,5 +1,6 @@
 "use client";
 
+import {useAdminBadges} from "@/components/admin-badges";
 import {useAttendanceNavigate} from "@/components/attendance-loading-gate";
 
 type Preset={label:string;from:string;to:string};
@@ -14,7 +15,6 @@ export function AttendanceFilters({
  employee,
  employees,
  soloAlertas=false,
- alertCount=0,
  alertWindowFrom,
 }:{
  presets:Preset[];
@@ -25,12 +25,11 @@ export function AttendanceFilters({
  employees:EmployeeOpt[];
  /** Solo jornadas con aviso (sin salida, sin foto, extras). */
  soloAlertas?:boolean;
- /** Cantidad de avisos activos (mismo total que el badge del menú). */
- alertCount?:number;
  /** Inicio de la ventana de 7 días del contador global. */
  alertWindowFrom:string;
 }){
  const navigate=useAttendanceNavigate();
+ const {attendance:alertCount}=useAdminBadges();
 
  function hrefFor(desde:string,hasta:string,opts?:{empleado?:string;alerta?:boolean}){
   const p=new URLSearchParams({desde,hasta});
@@ -52,10 +51,10 @@ export function AttendanceFilters({
 
  function toggleAlertas(){
   if(soloAlertas){
-   navigate(hrefFor(from,to,{alerta:false}));
+   navigate(hrefFor(today,today,{alerta:false}));
    return;
   }
-  // Misma ventana que count_attendance_alerts / badge del menú.
+  // Misma ventana que el badge del menú, con queries acotados en el server.
   navigate(hrefFor(alertWindowFrom,today,{alerta:true}));
  }
 
@@ -68,7 +67,7 @@ export function AttendanceFilters({
       type="button"
       className={`badge${p.from===from&&p.to===to?" selected":""}`}
       aria-pressed={p.from===from&&p.to===to}
-      onClick={()=>navigate(hrefFor(p.from,p.to))}
+      onClick={()=>navigate(hrefFor(p.from,p.to,{alerta:false}))}
      >
       {p.label}
      </button>

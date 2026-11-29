@@ -7,6 +7,7 @@ import {
  ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,
 } from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
+import {AdminBadgesProvider,type AdminBadges} from "@/components/admin-badges";
 import {KioskConnectionStatus} from "@/components/kiosk-connection-status";
 import type {KioskPresenceList} from "@/lib/kiosk-presence";
 import {CommandPalette} from "./command-palette";
@@ -48,7 +49,7 @@ export function AdminShell({
  children,displayName,logoutAction,badges={late:0,incidents:0,reminders:0,ot:0,attendance:0},kioskPresence=null,
 }:{
  children:React.ReactNode;displayName:string;logoutAction:()=>Promise<void>;
- badges?:{late:number;incidents:number;reminders:number;ot:number;attendance:number};
+ badges?:AdminBadges;
  kioskPresence?:KioskPresenceList|null;
 }){
  const path=usePathname();
@@ -77,7 +78,8 @@ export function AdminShell({
   if(crumbs[acc])trail.push({href:acc,label:crumbs[acc]});
  }
 
- return <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
+ return <AdminBadgesProvider badges={badges}>
+ <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
   <div className={`sidebar-backdrop${open?" open":""}`} onClick={()=>setOpen(false)} aria-hidden={!open}/>
   <aside className={`sidebar${open?" open":""}`} aria-label="Navegación principal">
    <Link href="/admin" className="brand" onClick={()=>setOpen(false)}>
@@ -155,5 +157,6 @@ export function AdminShell({
    })}
   </nav>
   <CommandPalette open={cmdk} onClose={()=>setCmdk(false)}/>
- </div>;
+ </div>
+ </AdminBadgesProvider>;
 }
