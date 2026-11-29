@@ -79,7 +79,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  }
  const employee=typeof params.empleado==="string"&&/^[0-9a-f-]{36}$/i.test(params.empleado)?params.empleado:"";
  const focusSession=typeof params.sesion==="string"&&/^[0-9a-f-]{36}$/i.test(params.sesion)?params.sesion:"";
+ const soloAlertas=params.alerta==="1";
  const tab=params.tab==="ajustes"?"ajustes":"jornadas";
+ /** Misma ventana que el badge del menú (hoy − 6 → hoy). */
+ const alertWindowFrom=addDays(today,-6);
+ // Si Solo alertas llega con “Hoy” (un día), ampliar a los 7 días del contador del menú.
+ if(soloAlertas&&from===today&&to===today){
+  from=alertWindowFrom;
+ }
 
  const rangeDays=daysBetween(from,to);
  // Buffer −1 día: jornadas nocturnas que empiezan el día anterior y terminan en el rango.
@@ -105,10 +112,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  let empData:EmpRow[]=[];
  let eventsData:EvRow[]=[];
  let acksData:{kind:string;ref_id:string}[]=[];
+ /** Mismo total que el badge del menú (`count_attendance_alerts`: 7 días). */
+ let alertCount=0;
  let loadWarning:string|null=null;
 
  try{
-  const [sessions,open,emp,events,acks]=await Promise.all([
+  const [sessions,open,emp,events,acks,alertTotal]=await Promise.all([
    query,
    client.from("effective_sessions").select(SESSION_COLS)
     .is("ended_at",null)
@@ -117,6 +126,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    client.from("employees").select("id,code,full_name").order("full_name"),
    eventsQuery,
    client.from("attendance_alert_acks").select("kind,ref_id").in("kind",["missing_photo","missing_exit"]).limit(500),
+   client.rpc("count_attendance_alerts"),
   ]);
   if(sessions.error||open.error||emp.error){
    loadWarning="No se pudieron cargar todas las jornadas. Probá Hoy o filtrá por un empleado.";
@@ -129,6 +139,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   empData=(emp.data??[]) as EmpRow[];
   eventsData=(events.data??[]) as EvRow[];
   acksData=(acks.data??[]) as {kind:string;ref_id:string}[];
+  alertCount=typeof alertTotal.data==="number"?alertTotal.data:0;
  }catch{
   loadWarning="Hubo un problema de conexión al cargar asistencia. Mostramos lo disponible; reintentá si falta data.";
  }
@@ -190,6 +201,26 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    } satisfies PunchEvent];
   });
  }catch{/* sin panel de fotos faltantes */}
+
+ const photoMissingSessions=new Set(noPhoto.map(p=>p.session_id));
+ const rowHasWarning=(s:(typeof rows)[number])=>{
+  if(missingExit(s))return true;
+  if(photoMissingSessions.has(s.id))return true;
+  const hours=s.worked_hours===null?null:Number(s.worked_hours);
+  const classified=sessionShift(s.employee_id,s.started_at,s.ended_at);
+  const ot=classified&&hours!=null?overtimeHours(hours,classified):0;
+  return ot>0;
+ };
+ const warningRows=rows.filter(rowHasWarning);
+ /** En “Solo alertas” incluimos también salidas faltantes que no caen en el rango de fechas. */
+ const tableRows=(()=>{
+  if(!soloAlertas)return rows;
+  const byId=new Map(warningRows.map(s=>[s.id,s]));
+  for(const a of alerts){
+   if(!byId.has(a.id))byId.set(a.id,a);
+  }
+  return [...byId.values()].sort((a,b)=>b.started_at.localeCompare(a.started_at));
+ })();
  const correctable=[...alerts,...rows.filter(r=>!alerts.some(a=>a.id===r.id))];
  const correctableOptions:CorrectableSession[]=correctable.map(s=>{
   const breakMin=Math.round(Number(s.break_seconds??0)/60);
@@ -211,6 +242,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const tabHref=(id:"jornadas"|"ajustes")=>{
   const p=new URLSearchParams({desde:from,hasta:to,...(employee?{empleado:employee}:{})});
   if(id==="ajustes")p.set("tab","ajustes");
+  if(soloAlertas&&id==="jornadas")p.set("alerta","1");
   return `/admin/asistencia?${p}`;
  };
  const presets=[
@@ -219,6 +251,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   {label:"Últimos 5 días",from:addDays(today,-4),to:today},
   {label:"Este mes",from:today.slice(0,8)+"01",to:today},
  ];
+ const clearAlertasHref=`/admin/asistencia?${new URLSearchParams({
+  desde:from,
+  hasta:to,
+  ...(employee?{empleado:employee}:{}),
+ })}`;
 
  const photoNow=Date.now();
 
@@ -268,7 +305,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     </div>
    </Panel>
   ):(
-  <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}`}>
+  <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}|${soloAlertas?"1":"0"}`}>
   <AttendanceFilters
    presets={presets}
    from={from}
@@ -276,6 +313,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    today={today}
    employee={employee}
    employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
+   soloAlertas={soloAlertas}
+   alertCount={alertCount}
+   alertWindowFrom={alertWindowFrom}
   />
 
   {rangeClamped?(
@@ -354,9 +394,23 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   )}
 
   <CollapsiblePanel
-   title={from===to?`Jornadas del ${from}`:`Jornadas del ${from} al ${to}`}
+   title={
+    soloAlertas
+     ?(from===to?`Alertas del ${from}`:`Alertas del ${from} al ${to}`)
+     :(from===to?`Jornadas del ${from}`:`Jornadas del ${from} al ${to}`)
+   }
    open
   >
+   {soloAlertas?(
+    <p className="muted small" style={{marginTop:0}}>
+     Solo avisos activos (sin salida, sin foto o con horas extra).
+     El menú cuenta {alertCount} en los últimos 7 días ({alertWindowFrom} → {today}).
+     {" "}
+     <Link href={clearAlertasHref} prefetch={false} className="text-link" style={{marginTop:0}}>
+      Ver todas las jornadas
+     </Link>
+    </p>
+   ):null}
    {focusSession?(
     <p className="muted small" style={{marginTop:0}}>
      Filtrado desde aviso de salida faltante.
@@ -371,9 +425,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      </Link>
     </p>
    ):null}
-   {!rows.length?<Empty text="No hay jornadas en este rango."/>:(
+   {!tableRows.length?(
+    <Empty text={soloAlertas?"No hay alertas activas en este rango.":"No hay jornadas en este rango."}/>
+   ):(
     <Table headers={["Empleado","Fotos","Entrada","Salida","Jornada","Horas","Estado"]}>
-     {rows.map(s=>{
+     {tableRows.map(s=>{
       const hours=s.worked_hours===null?null:Number(s.worked_hours);
       const classified=sessionShift(s.employee_id,s.started_at,s.ended_at);
       const ot=classified&&hours!=null?overtimeHours(hours,classified):0;
@@ -452,7 +508,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      })}
     </Table>
    )}
-   {rows.length===500&&<p className="muted small">Se muestran las primeras 500 jornadas. Reduce el rango para ver el resto.</p>}
+   {!soloAlertas&&rows.length===500&&<p className="muted small">Se muestran las primeras 500 jornadas. Reduce el rango para ver el resto.</p>}
   </CollapsiblePanel>
   </AttendanceLoadingGate>
   )}

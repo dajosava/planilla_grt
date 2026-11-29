@@ -302,6 +302,30 @@ h3{font-size:1rem;margin:0;color:var(--text)}
 .attendance-filter-presets a.badge.selected:hover{
   background:var(--green-dark);color:#FFFFFF;
 }
+.attendance-filter-presets .badge.alerts-filter{
+  display:inline-flex;align-items:center;gap:6px;
+}
+.attendance-filter-presets .badge.alerts-filter:not(.selected){
+  border-color:rgba(245,165,36,.45);color:#F5D78E;
+}
+.attendance-filter-presets .badge.alerts-filter:not(.selected):hover{
+  border-color:rgba(245,165,36,.8);color:#FFE6A8;background:#1B3A66;
+}
+.attendance-filter-presets .badge.alerts-filter.selected{
+  background:#B45309;border-color:#B45309;color:#FFFFFF;
+}
+.attendance-filter-presets .badge.alerts-filter.selected:hover{
+  background:#92400E;color:#FFFFFF;
+}
+.alerts-filter-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:1.25rem;height:1.25rem;padding:0 5px;border-radius:999px;
+  font-size:11px;font-weight:700;line-height:1;
+  background:rgba(0,0,0,.28);color:inherit;
+}
+.attendance-filter-presets .badge.alerts-filter:not(.selected) .alerts-filter-count{
+  background:rgba(245,165,36,.22);color:#F5D78E;
+}
 .attendance-filters{
   display:flex;flex-wrap:nowrap;align-items:end;justify-content:flex-end;margin:0;gap:8px;flex:0 1 auto;
 }
