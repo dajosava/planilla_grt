@@ -1,13 +1,10 @@
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
-import {Heading,CollapsiblePanel,Table,Empty} from "@/components/admin-ui";
+import {Heading,CollapsiblePanel,Table} from "@/components/admin-ui";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
-import {Badge} from "@/components/ui/badge";
-import {DeleteAttendance} from "@/components/delete-attendance";
-import {EditSessionModal} from "@/components/edit-session-modal";
+import {AlertsOtBulkTable,type AlertOtRow} from "@/components/alerts-ot-bulk-table";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
-import {deleteAttendanceSession} from "../actions";
 import {dateTime,dateCR,todayCR,labels} from "@/lib/format";
 
 export const maxDuration=20;
@@ -242,80 +239,23 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    )}
 
    <CollapsiblePanel title={`Jornadas con aviso · ${alertWindowFrom} → ${today}`} open>
-    {!tableRows.length?(
-     <Empty text="No hay jornadas con aviso en esta ventana."/>
-    ):(
-     <Table headers={["Empleado","Entrada","Salida","Horas","Estado","Acciones"]}>
-      {tableRows.map(s=>{
-       const hours=s.worked_hours===null?null:Number(s.worked_hours);
-       const isOt=hours!=null&&hours>OT_HINT_HOURS;
-       const isMissing=missingExit(s);
-       const empLabel=names.get(s.employee_id)??"Empleado";
-       const otRef=otAckRef(s);
-       const otPending=isOt&&!ackedOt.has(otRef);
-       const breakMin=Math.round(Number(s.break_seconds??0)/60);
-       return (
-        <tr key={s.id} className={isOt?"ot-row":undefined}>
-         <td>{empLabel}</td>
-         <td>
-          <div className="punch-cell">
-           <span>{dateTime(s.started_at)}</span>
-           <DeleteAttendance
-            sessionId={s.id}
-            employeeLabel={empLabel}
-            timeLabel={dateTime(s.started_at)}
-            mode="entry"
-            action={deleteAttendanceSession}
-           />
-          </div>
-         </td>
-         <td>
-          <div className="punch-cell">
-           {s.ended_at?(
-            <>
-             <span>{dateTime(s.ended_at)}</span>
-             <DeleteAttendance
-              sessionId={s.id}
-              employeeLabel={empLabel}
-              timeLabel={dateTime(s.ended_at)}
-              mode="exit"
-              action={deleteAttendanceSession}
-             />
-            </>
-           ):(
-            <span className="text-attention">Sin salida</span>
-           )}
-          </div>
-         </td>
-         <td>
-          {hours===null?"—":hours.toFixed(2)}
-          {isOt&&<small className="text-attention"> · +{(hours-8).toFixed(2)} h (≈)</small>}
-         </td>
-         <td>
-          {isMissing?<Badge tone="pending">Falta salida</Badge>:
-           otPending?<Badge tone="pending">Con extras</Badge>:
-           isOt?<Badge tone="approved">Extras aceptadas</Badge>:
-           <Badge tone="pending">Aviso</Badge>}
-         </td>
-         <td>
-          <div className="row-actions alert-row-actions">
-           {otPending?(
-            <AckAttendanceAlert kind="ot_day" refId={otRef} label="Aceptar extras"/>
-           ):null}
-           <EditSessionModal
-            sessionId={s.id}
-            employeeLabel={empLabel}
-            startedAt={s.started_at}
-            endedAt={s.ended_at}
-            breakMinutes={breakMin}
-           />
-          </div>
-         </td>
-        </tr>
-       );
-      })}
-     </Table>
-    )}
+    <AlertsOtBulkTable rows={tableRows.map(s=>{
+     const hours=s.worked_hours===null?null:Number(s.worked_hours);
+     const isOt=hours!=null&&hours>OT_HINT_HOURS;
+     const otRef=otAckRef(s);
+     return {
+      id:s.id,
+      employeeLabel:names.get(s.employee_id)??"Empleado",
+      startedAt:s.started_at,
+      endedAt:s.ended_at,
+      hours,
+      isOt,
+      isMissing:missingExit(s),
+      otPending:isOt&&!ackedOt.has(otRef),
+      otRef,
+      breakMinutes:Math.round(Number(s.break_seconds??0)/60),
+     } satisfies AlertOtRow;
+    })}/>
    </CollapsiblePanel>
   </AttendanceLoadingGate>
  </>;
