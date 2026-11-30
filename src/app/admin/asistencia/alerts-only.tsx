@@ -1,18 +1,17 @@
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
-import {Heading,CollapsiblePanel,Table} from "@/components/admin-ui";
+import {Heading,CollapsiblePanel,Table,Empty} from "@/components/admin-ui";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
 import {AlertsOtBulkTable,type AlertOtRow} from "@/components/alerts-ot-bulk-table";
+import {AttendanceOtAlert,type AttendanceOtItem} from "@/components/attendance-ot-alert";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
 import {dateTime,dateCR,todayCR,labels} from "@/lib/format";
 
-export const maxDuration=20;
+export const maxDuration=25;
 
 const MAX_OPEN_HOURS=12;
 const SESSION_COLS="id,employee_id,started_at,ended_at,break_seconds,worked_hours,adjusted";
-/** Umbral rápido (sin classifyShift): diurna 8 h + gracia 0.5 h. */
-const OT_HINT_HOURS=8.5;
 
 const addDays=(date:string,days:number)=>{
  const d=new Date(date+"T00:00:00Z");
@@ -33,8 +32,8 @@ type SessRow={
 };
 
 /**
- * Vista “Solo alertas”: consultas mínimas, sin fotos, sin RPC de OT ni classifyShift
- * (ese bucle minuto-a-minuto tumba Netlify en ~25 s).
+ * Vista “Solo alertas”: misma ventana y mismas reglas que el badge del menú
+ * (sin salida + sin foto + OT por jornada CR vía RPC lite).
  */
 export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  const {client}=await requireRole("admin");
@@ -52,22 +51,14 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  };
 
  let openData:SessRow[]=[];
- let otData:SessRow[]=[];
  let empData:EmpRow[]=[];
  let acksData:{kind:string;ref_id:string}[]=[];
  let noPhoto:MissingRow[]=[];
+ let otItems:AttendanceOtItem[]=[];
  let loadWarning:string|null=null;
+ let otRpcMissing=false;
 
  try{
-  let otQ=client.from("effective_sessions").select(SESSION_COLS)
-   .not("ended_at","is",null)
-   .gt("worked_hours",OT_HINT_HOURS)
-   .gte("started_at",startCR(alertWindowFrom))
-   .lt("started_at",startCR(addDays(today,1)))
-   .order("started_at",{ascending:false})
-   .limit(60);
-  if(employee)otQ=otQ.eq("employee_id",employee);
-
   let missingQ=client.from("punch_photos")
    .select("event_id,status,attendance_events!inner(id,session_id,employee_id,kind,occurred_at)")
    .eq("status","missing")
@@ -76,24 +67,23 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    .limit(30);
   if(employee)missingQ=missingQ.eq("attendance_events.employee_id",employee);
 
-  const [open,ot,emp,acks,missing]=await Promise.all([
+  const [open,emp,acks,missing,otLite]=await Promise.all([
    client.from("effective_sessions").select(SESSION_COLS)
     .is("ended_at",null)
     .order("started_at")
     .limit(40),
-   otQ,
    client.from("employees").select("id,code,full_name").order("full_name").limit(200),
    client.from("attendance_alert_acks").select("kind,ref_id")
     .in("kind",["missing_photo","missing_exit","ot_day"])
     .limit(300),
    missingQ,
+   client.rpc("list_attendance_ot_day_alerts_lite",{p_from:alertWindowFrom,p_to:today}),
   ]);
 
-  if(open.error||ot.error||emp.error){
+  if(open.error||emp.error){
    loadWarning="No se pudieron cargar todos los avisos. Reintentá o filtrá por empleado.";
   }
   openData=(open.data??[]) as SessRow[];
-  otData=(ot.data??[]) as SessRow[];
   empData=(emp.data??[]) as EmpRow[];
   acksData=(acks.data??[]) as {kind:string;ref_id:string}[];
 
@@ -112,27 +102,44 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
     occurred_at:String(e.occurred_at??""),
    }];
   });
+
+  if(otLite.error){
+   const msg=otLite.error.message??"";
+   otRpcMissing=/list_attendance_ot_day_alerts_lite|schema cache|Could not find the function/i.test(msg);
+   loadWarning=otRpcMissing
+    ?"Falta aplicar la migración 202611300003_list_ot_alerts_lite.sql (lista de extras = badge)."
+    :(loadWarning??"No se pudieron cargar las horas extra pendientes.");
+  }else if(otLite.data&&typeof otLite.data==="object"){
+   const payload=otLite.data as {items?:AttendanceOtItem[];ok?:boolean};
+   let items=(payload.items??[]) as AttendanceOtItem[];
+   if(employee)items=items.filter(i=>i.employee_id===employee);
+   otItems=items.slice(0,80);
+  }
  }catch{
   loadWarning="Hubo un problema de conexión al cargar avisos.";
  }
 
  const ackedExit=new Set(acksData.filter(a=>a.kind==="missing_exit").map(a=>a.ref_id));
- const ackedOt=new Set(acksData.filter(a=>a.kind==="ot_day").map(a=>a.ref_id));
- const otAckRef=(s:SessRow)=>`${s.employee_id}|${dateCR(s.started_at)}`;
  const names=new Map(empData.map(e=>[e.id,`${e.full_name} (${e.code})`]));
  const missingExit=(s:SessRow)=>
   !s.ended_at&&(s.started_at<startCR(today)||openHours(s.started_at)>MAX_OPEN_HOURS);
  const alerts=openData.filter(s=>missingExit(s)&&!ackedExit.has(s.id)&&(!employee||s.employee_id===employee));
 
- const byId=new Map<string,SessRow>();
- for(const s of alerts)byId.set(s.id,s);
- for(const s of otData){
-  if(employee&&s.employee_id!==employee)continue;
-  // Si ya aceptaron el aviso OT y no falta salida, no lo listamos de nuevo.
-  if(ackedOt.has(otAckRef(s))&&!missingExit(s))continue;
-  byId.set(s.id,s);
- }
- const tableRows=[...byId.values()].sort((a,b)=>b.started_at.localeCompare(a.started_at));
+ const editRows:AlertOtRow[]=alerts.map(s=>({
+  id:s.id,
+  employeeLabel:names.get(s.employee_id)??"Empleado",
+  startedAt:s.started_at,
+  endedAt:s.ended_at,
+  hours:s.worked_hours===null?null:Number(s.worked_hours),
+  isOt:false,
+  isMissing:true,
+  otPending:false,
+  otRef:`${s.employee_id}|${dateCR(s.started_at)}`,
+  breakMinutes:Math.round(Number(s.break_seconds??0)/60),
+ }));
+
+ const otPeople=new Set(otItems.map(i=>i.employee_id)).size;
+ const totalShown=alerts.length+noPhoto.length+otItems.length;
 
  const presets=[
   {label:"Hoy",from:today,to:today},
@@ -165,7 +172,7 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    }
   />
 
-  <AttendanceLoadingGate paramsKey={`alerts|${employee}|${alertWindowFrom}`}>
+  <AttendanceLoadingGate paramsKey={`alerts|${employee}|${alertWindowFrom}|${otItems.length}`}>
    <AttendanceFilters
     presets={presets}
     from={alertWindowFrom}
@@ -182,8 +189,8 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
    ):null}
 
    <p className="muted small">
-    Vista rápida ({alertWindowFrom} → {today}): sin fotos. Podés <strong>aceptar extras</strong> o{" "}
-    <strong>editar/cerrar</strong> la jornada aquí mismo.
+    Vista rápida ({alertWindowFrom} → {today}): mismos avisos que el badge del menú
+    {totalShown>0?` · ${totalShown} en pantalla`:""}.
     {" "}
     <Link href={clearHref} prefetch={false} className="text-link">Ver todas · Hoy</Link>
    </p>
@@ -238,25 +245,19 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
     </section>
    )}
 
-   <CollapsiblePanel title={`Jornadas con aviso · ${alertWindowFrom} → ${today}`} open>
-    <AlertsOtBulkTable rows={tableRows.map(s=>{
-     const hours=s.worked_hours===null?null:Number(s.worked_hours);
-     const isOt=hours!=null&&hours>OT_HINT_HOURS;
-     const otRef=otAckRef(s);
-     return {
-      id:s.id,
-      employeeLabel:names.get(s.employee_id)??"Empleado",
-      startedAt:s.started_at,
-      endedAt:s.ended_at,
-      hours,
-      isOt,
-      isMissing:missingExit(s),
-      otPending:isOt&&!ackedOt.has(otRef),
-      otRef,
-      breakMinutes:Math.round(Number(s.break_seconds??0)/60),
-     } satisfies AlertOtRow;
-    })}/>
-   </CollapsiblePanel>
+   {otItems.length>0?(
+    <AttendanceOtAlert items={otItems} people={otPeople}/>
+   ):!otRpcMissing&&alerts.length===0&&noPhoto.length===0?(
+    <CollapsiblePanel title={`Avisos · ${alertWindowFrom} → ${today}`} open>
+     <Empty text="No hay avisos pendientes en esta ventana (coincide con el badge si está en 0)."/>
+    </CollapsiblePanel>
+   ):null}
+
+   {editRows.length>0?(
+    <CollapsiblePanel title="Cerrar / editar jornadas abiertas" open={false}>
+     <AlertsOtBulkTable rows={editRows}/>
+    </CollapsiblePanel>
+   ):null}
   </AttendanceLoadingGate>
  </>;
 }
