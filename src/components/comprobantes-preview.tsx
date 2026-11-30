@@ -95,11 +95,15 @@ export function ComprobantesPreview({
  totalNet,
  isDraft=false,
  mailReady=false,
+ company="",
+ periodLabel="",
 }:{
  items:ComprobantePreviewItem[];
  totalNet:number;
  isDraft?:boolean;
  mailReady?:boolean;
+ company?:string;
+ periodLabel?:string;
 }){
  const [openId,setOpenId]=useState<string|null>(null);
  const selected=items.find(i=>i.id===openId)??null;
@@ -111,10 +115,12 @@ export function ComprobantesPreview({
   return()=>window.removeEventListener("keydown",onKey);
  },[openId]);
 
+ const bankHeaders=["Código","Empleado","Adelanto","Extras","CCSS","Otras ded.","Neto"];
+
  return (
   <>
    <div className="no-print report-summary">
-    <Table headers={["Código","Empleado","Adelanto","Extras","CCSS","Otras ded.","Neto"]}>
+    <Table headers={bankHeaders}>
      {items.map(i=>(
       <tr
        key={i.id}
@@ -139,12 +145,46 @@ export function ComprobantesPreview({
     </Table>
     <h2>Total neto: {money(totalNet)}</h2>
     <p className="small muted">
-     Tocá un empleado para ver su comprobante y enviarlo por correo. Para imprimir todos usá{" "}
-     <strong>Imprimir / guardar PDF</strong>.
+     Tocá un empleado para ver su comprobante y enviarlo por correo.
+     Usá <strong>Imprimir lista para banco</strong> para el listado de depósitos, o{" "}
+     <strong>Imprimir / guardar PDF</strong> para las colillas.
     </p>
    </div>
 
-   {/* Solo impresión: todos los comprobantes, sin modal */}
+   {/* Impresión lista banco: solo esta tabla */}
+   <div className="bank-list-print print-only" aria-hidden="true">
+    <header className="bank-list-print-head">
+     <p className="bank-list-print-eyebrow">GASOLINERA RÍO TEMPISQUE · PUEBLO VIEJO, NICOYA</p>
+     <h1>Lista de pagos para el banco{company?` · ${company}`:""}</h1>
+     {periodLabel?<p>Período: {periodLabel} · Moneda: CRC</p>:null}
+    </header>
+    <table className="bank-list-table">
+     <thead>
+      <tr>{bankHeaders.map(h=><th key={h}>{h}</th>)}</tr>
+     </thead>
+     <tbody>
+      {items.map(i=>(
+       <tr key={`bank-${i.id}`}>
+        <td>{i.employee_code}</td>
+        <td>{i.employee_name}</td>
+        <td className="num">{money(i.base_cents)}</td>
+        <td className="num">{money(i.extras_cents)}</td>
+        <td className="num">{money(i.ccss_cents)}</td>
+        <td className="num">{money(i.other_ded_cents)}</td>
+        <td className="num"><strong>{money(i.net_cents)}</strong></td>
+       </tr>
+      ))}
+     </tbody>
+     <tfoot>
+      <tr>
+       <td colSpan={6}><strong>Total neto a depositar</strong></td>
+       <td className="num"><strong>{money(totalNet)}</strong></td>
+      </tr>
+     </tfoot>
+    </table>
+   </div>
+
+   {/* Impresión colillas individuales */}
    <div className="comprobante-stack print-only" aria-hidden="true">
     {items.map(i=>(
      <ComprobantePago key={i.id} {...i.slip}/>

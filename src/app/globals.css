@@ -1767,6 +1767,21 @@ button.photo-thumb{
   .mobile-cards{display:grid;gap:10px}
 }
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
+.bank-list-print-head{margin:0 0 16px;color:#111}
+.bank-list-print-eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#333}
+.bank-list-print-head h1{margin:0 0 6px;font-size:18px;color:#111}
+.bank-list-print-head p{margin:0;font-size:12px;color:#333}
+.bank-list-table{
+  width:100%;border-collapse:collapse;font-size:12px;color:#111;background:#fff;
+  font-family:Arial,Helvetica,sans-serif;
+}
+.bank-list-table th,.bank-list-table td{
+  border:1px solid #333;padding:7px 8px;vertical-align:middle;text-align:left;
+}
+.bank-list-table th{font-weight:700;background:#f3f4f6}
+.bank-list-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bank-list-table tfoot td{font-weight:700;border-top:2px solid #111}
+
 @media print{
   body{background:white;color:black}
   .sidebar,.topbar,.ops-toolbar,.ops-nav-bar,.menu-toggle,.sidebar-backdrop,.bottom-nav,.no-print,.view-toggle{display:none!important}
@@ -1782,5 +1797,12 @@ button.photo-thumb{
     box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
   .comprobante:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
+  /* Por defecto (Ctrl+P): colillas. Lista banco solo con el botón dedicado. */
+  .bank-list-print{display:none!important}
+  html.print-mode-bank .comprobante-stack{display:none!important}
+  html.print-mode-bank .bank-list-print{display:block!important}
+  html.print-mode-slips .bank-list-print{display:none!important}
+  html.print-mode-slips .comprobante-stack{display:flex!important}
+  .bank-list-table th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4;margin:12mm}
 }

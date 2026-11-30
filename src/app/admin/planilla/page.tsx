@@ -214,6 +214,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
      />
      <div className="button-row">
       <a className="button" href={"/admin/planilla/"+selected.id+"/reporte"}>Comprobantes / PDF</a>
+      <a className="button secondary" href={"/admin/planilla/"+selected.id+"/reporte"}>Lista para banco (imprimir)</a>
       <a className="button secondary" href={"/api/reportes/"+selected.id}>CSV para Excel / banco</a>
       <DeletePayroll
        id={selected.id}

@@ -78,7 +78,10 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
     <h1>{isDraft?"Vista previa de comprobantes":"Reporte de pagos"} · {company}</h1>
     <p>Período: {periodo} · Moneda: CRC{isDraft?" · Borrador (aún no cerrado)":""}</p>
    </div>
-   <PrintButton/>
+   <div className="button-row" style={{margin:0}}>
+    <PrintButton mode="bank" label="Imprimir lista para banco"/>
+    <PrintButton mode="slips" label="Imprimir / guardar PDF"/>
+   </div>
   </div>
   {isDraft&&(
    <p className="alert no-print" role="status">
@@ -91,6 +94,8 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    totalNet={totalNet}
    isDraft={isDraft}
    mailReady={mailConfigured()}
+   company={company}
+   periodLabel={periodo}
   />
  </article>;
 }
