@@ -16,6 +16,8 @@ export function AttendanceFilters({
  employees,
  soloAlertas=false,
  alertWindowFrom,
+ tab="jornadas",
+ showAlertasFilter=true,
 }:{
  presets:Preset[];
  from:string;
@@ -27,6 +29,10 @@ export function AttendanceFilters({
  soloAlertas?:boolean;
  /** Inicio de la ventana de 7 días del contador global. */
  alertWindowFrom:string;
+ /** Conserva la pestaña al filtrar (jornadas | ajustes). */
+ tab?: "jornadas"|"ajustes";
+ /** Ocultar "Solo alertas" (p. ej. en ajustes de jornada). */
+ showAlertasFilter?:boolean;
 }){
  const navigate=useAttendanceNavigate();
  const {attendance:alertCount}=useAdminBadges();
@@ -37,6 +43,7 @@ export function AttendanceFilters({
   if(emp)p.set("empleado",emp);
   const keepAlertas=opts?.alerta??soloAlertas;
   if(keepAlertas)p.set("alerta","1");
+  if(tab==="ajustes")p.set("tab","ajustes");
   return `/admin/asistencia?${p}`;
  }
 
@@ -46,7 +53,7 @@ export function AttendanceFilters({
   const desde=String(fd.get("desde")??"").trim()||today;
   const hasta=String(fd.get("hasta")??"").trim()||today;
   const emp=String(fd.get("empleado")??"").trim();
-  navigate(hrefFor(desde,hasta,{empleado:emp}));
+  navigate(hrefFor(desde,hasta,{empleado:emp,alerta:false}));
  }
 
  function toggleAlertas(){
@@ -72,22 +79,24 @@ export function AttendanceFilters({
       {p.label}
      </button>
     ))}
-    <button
-     type="button"
-     className={`badge alerts-filter${soloAlertas?" selected":""}`}
-     aria-pressed={soloAlertas}
-     title={`Muestra los ${alertCount} avisos activos de los últimos 7 días (mismo total que el menú)`}
-     onClick={toggleAlertas}
-    >
-     {soloAlertas?"Ver todas":"Solo alertas"}
-     {alertCount>0?(
-      <span className="alerts-filter-count" aria-label={`${alertCount} avisos`}>
-       {alertCount}
-      </span>
-     ):null}
-    </button>
+    {showAlertasFilter?(
+     <button
+      type="button"
+      className={`badge alerts-filter${soloAlertas?" selected":""}`}
+      aria-pressed={soloAlertas}
+      title={`Muestra los ${alertCount} avisos activos de los últimos 7 días (mismo total que el menú)`}
+      onClick={toggleAlertas}
+     >
+      {soloAlertas?"Ver todas":"Solo alertas"}
+      {alertCount>0?(
+       <span className="alerts-filter-count" aria-label={`${alertCount} avisos`}>
+        {alertCount}
+       </span>
+      ):null}
+     </button>
+    ):null}
    </div>
-   <form className="attendance-filters" onSubmit={onFilterSubmit}>
+   <form className="attendance-filters" onSubmit={onFilterSubmit} key={`${from}|${to}|${employee}|${tab}`}>
     <label>Desde<input type="date" name="desde" defaultValue={from} max={today}/></label>
     <label>Hasta<input type="date" name="hasta" defaultValue={to} max={today}/></label>
     <label>Empleado

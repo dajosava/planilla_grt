@@ -1674,6 +1674,20 @@ button.photo-thumb{
 }
 .comprobante-modal-heading{margin:0;font-size:15px;font-weight:700;color:var(--text)}
 .comprobante-modal-close{display:inline-flex;align-items:center;gap:6px}
+.comprobante-mail-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+}
+.comprobante-mail-form{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;
+}
+.comprobante-mail-to{
+  flex:1 1 220px;margin:0;display:flex;flex-direction:column;gap:4px;
+  font-size:13px;font-weight:600;color:var(--muted);
+}
+.comprobante-mail-to input{font-weight:500;color:var(--text)}
+.comprobante-mail-form button{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+}
 .comprobante-modal-body{overflow:auto}
 .comprobante{
   background:#FFFFFF;color:#111111;border:2px solid #111111;border-radius:0;

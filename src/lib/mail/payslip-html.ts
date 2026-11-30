@@ -45,7 +45,9 @@ export function buildPayslipEmailHtml(opts:{
  const net=Math.max(0,totalIncome-totalDed);
  const netPay=money(net);
 
- const subject=`Comprobante de pago · ${opts.periodLabel} · ${opts.employeeName}`;
+ // Asunto en texto plano: EmailJS escapa HTML en params (ej. / → &#x2F;).
+ const subjectPeriod=opts.periodLabel.replaceAll("/","-");
+ const subject=`Comprobante de pago · ${subjectPeriod} · ${opts.employeeName}`;
 
  const html=`<!DOCTYPE html>
 <html lang="es">

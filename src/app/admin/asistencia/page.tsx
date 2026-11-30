@@ -283,6 +283,23 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   />
 
   {tab==="ajustes"?(
+  <AttendanceLoadingGate paramsKey={`ajustes|${from}|${to}|${employee}`}>
+   <AttendanceFilters
+    presets={presets}
+    from={from}
+    to={to}
+    today={today}
+    employee={employee}
+    employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
+    alertWindowFrom={alertWindowFrom}
+    tab="ajustes"
+    showAlertasFilter={false}
+   />
+   {rangeClamped?(
+    <p className="muted small" role="status">
+     El rango se limitó a los últimos {MAX_RANGE_DAYS} días ({from} → {to}) para que la página cargue sin errores.
+    </p>
+   ):null}
    <Panel title="Ajustes de jornada">
     <div className="attendance-adjust-block" style={{borderTop:"none",paddingTop:0}}>
      <h3>Registrar jornada faltante</h3>
@@ -290,7 +307,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       Cuando no hubo marcación en la tablet. Queda como ajustada (sin fotos). Horario Costa Rica.
      </p>
      <ActionForm action={createManualSession} submit="Registrar jornada">
-      <EmployeeSelect employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}/>
+      <EmployeeSelect
+       employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
+       defaultEmployeeId={employee||undefined}
+      />
       <label>Entrada<input name="started_at" type="datetime-local" required/></label>
       <label>Salida<input name="ended_at" type="datetime-local" required/></label>
       <label>Descanso total (minutos)
@@ -306,10 +326,18 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      <p className="muted small">
       Podés ajustar la misma jornada más de una vez. Al elegirla se cargan entrada/salida actuales (hora CR).
       Las jornadas nocturnas se listan con ambas fechas (ej. 15/11 10:11 p. m. → 16/11 5:09 a. m.).
+      {employee||from!==today||to!==today
+       ?` Listado filtrado: ${from} → ${to}${employee?" · empleado seleccionado":""} (${correctableOptions.length}).`
+       :null}
      </p>
-     <CorrectSessionForm sessions={correctableOptions}/>
+     {correctableOptions.length===0?(
+      <Empty text="No hay jornadas en este rango. Cambiá fechas o empleado arriba."/>
+     ):(
+      <CorrectSessionForm sessions={correctableOptions}/>
+     )}
     </div>
    </Panel>
+  </AttendanceLoadingGate>
   ):(
   <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}`}>
   <AttendanceFilters

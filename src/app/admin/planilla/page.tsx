@@ -81,9 +81,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
    <ActionForm action={createPayroll} submit={`Crear quincena · ${company}`}>
     <input type="hidden" name="company" value={company}/>
     <label>Mes<input name="month" type="month" defaultValue={todayCR().slice(0,7)} required/></label>
-    <label>Quincena<select name="half" defaultValue={Number(todayCR().slice(8,10))<=15?"1":"2"} required>
-     <option value="1">1ª quincena (1–15)</option>
-     <option value="2">2ª quincena (16–fin de mes)</option>
+    <label>Quincena<select name="half" defaultValue={Number(todayCR().slice(8,10))<=14?"1":"2"} required>
+     <option value="1">1ª (último día mes ant. → 14)</option>
+     <option value="2">2ª (15 → penúltimo día del mes)</option>
     </select></label>
    </ActionForm>
   </CollapsiblePanel>

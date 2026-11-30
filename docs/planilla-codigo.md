@@ -276,8 +276,10 @@ Función: `aguinaldoCents(ordinaryAccum, overtimeAccum)`
 ### Fechas de quincena
 
 ```ts
-fortnightBounds("2026-10", 1) → { start: "2026-10-01", end: "2026-10-15" }
-fortnightBounds("2026-10", 2) → { start: "2026-10-16", end: "2026-10-31" }
+fortnightBounds("2026-10", 1) → { start: "2026-09-30", end: "2026-10-14" }
+fortnightBounds("2026-10", 2) → { start: "2026-10-15", end: "2026-10-30" }
+fortnightBounds("2026-03", 1) → { start: "2026-02-28", end: "2026-03-14" }
+fortnightBounds("2026-03", 2) → { start: "2026-03-15", end: "2026-03-30" }
 ```
 
 ---
@@ -338,10 +340,19 @@ flowchart TD
   I --> J[Reporte HTML + CSV]
 ```
 
+### Ventanas de quincena (asistencia por fecha de **entrada** CR)
+
+| Half | `period_start` … `period_end` | Cierre típico |
+|---|---|---|
+| 1 | Último día del mes anterior → día **14** | Día **15**, cuando ya está la salida del turno nocturno del 14 (~10 p. m. → ~7 a. m.) |
+| 2 | Día **15** → **penúltimo** del mes | Desde el último día del mes (ese día ya pertenece a la 1ª del mes siguiente) |
+
+`guard_payroll_close` exige que haya pasado la medianoche CR de `period_end + 1`. Las quincenas **ya creadas** conservan sus fechas; el cambio aplica a **nuevas** corridas (`202611300001_payroll_quincena_windows.sql`).
+
 ### Crear quincena
 
 1. Formulario: mes (`YYYY-MM`) + quincena 1 o 2.  
-2. Action `createPayroll` → RPC `create_payroll_fortnight(p_month, p_half)`.  
+2. Action `createPayroll` → RPC `create_payroll_fortnight(p_month, p_half, p_company)`.  
 3. DB inserta ítems con adelanto, valor hora, CCSS inicial y `addition/deduction` coherentes.
 
 ### Actualizar ítem
@@ -360,7 +371,7 @@ Igual que antes: todos `reviewed`, sin jornadas abiertas ni ausencias pending, p
 
 | Función | Firma esencial | Efecto |
 |---|---|---|
-| `create_payroll_fortnight` | `(p_month date, p_half int)` | Quincena 1–15 o 16–fin |
+| `create_payroll_fortnight` | `(p_month date, p_half int, p_company text)` | Q1: último día mes ant.→14; Q2: 15→penúltimo |
 | `create_payroll` | `(p_month date)` | Mes completo (`kind=monthly`, legacy/tests) |
 | `update_payroll_item` | `(id, ot_h, dbl_h, other_pay, shortage, receipt, other_ded, note, reviewed)` | Recalcula desglose + CCSS |
 | `sync_payroll_ot_from_attendance` | `(p_run_id uuid)` | Llena `payroll_ot_days` con OT según 8/7/6 |
@@ -446,7 +457,8 @@ Aplicar en Supabase (orden):
 
 1. `202610180001_payroll_fortnight.sql` — planilla quincenal  
 2. migraciones OT asistencia (`202610190006` … `202610190015`) si aún no están  
-3. **`202611150001_shift_classification_cr.sql`** — clasificación CR y umbrales 8/7/6
+3. **`202611150001_shift_classification_cr.sql`** — clasificación CR y umbrales 8/7/6  
+4. **`202611300001_payroll_quincena_windows.sql`** — ventanas Q1/Q2 (último día→14 / 15→penúltimo)
 
 ---
 

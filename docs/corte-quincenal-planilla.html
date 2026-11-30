@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Corte quincenal — Río Tempisque</title>
+<style>
+  :root {
+    --ink: #14212b;
+    --muted: #5a6b76;
+    --line: #d5dde3;
+    --bg: #eef3f5;
+    --card: #fff;
+    --navy: #163447;
+    --q1: #0d7a6f;
+    --q1-soft: #d8f0ec;
+    --q2: #1a5f8f;
+    --q2-soft: #d9eaf6;
+    --bridge: #c45c16;
+    --bridge-soft: #ffe8d6;
+    --night: #2c3e50;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.4;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 16px 56px; }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .brand {
+    margin: 0 0 6px;
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--q1);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    color: var(--navy);
+  }
+  .subtitle { margin: 0 auto; max-width: 40ch; color: var(--muted); font-size: .98rem; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0 8px;
+  }
+  .leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: .88rem;
+    font-weight: 600;
+  }
+  .swatch {
+    width: 14px; height: 14px; border-radius: 4px;
+  }
+  .swatch.q1 { background: var(--q1); }
+  .swatch.q2 { background: var(--q2); }
+  .swatch.bridge { background: var(--bridge); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    color: var(--navy);
+    text-align: center;
+  }
+
+  /* Big rule cards */
+  .duo {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) { .duo { grid-template-columns: 1fr 1fr; } }
+  .card-rule {
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    border: 2px solid transparent;
+  }
+  .card-rule.q1 { background: var(--q1-soft); border-color: #9fd4cb; }
+  .card-rule.q2 { background: var(--q2-soft); border-color: #9fc2df; }
+  .card-rule .num {
+    display: inline-block;
+    background: #fff;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: .85rem;
+    padding: 4px 12px;
+    margin-bottom: 10px;
+  }
+  .card-rule.q1 .num { color: var(--q1); }
+  .card-rule.q2 .num { color: var(--q2); }
+  .card-rule .range {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    margin: 0 0 6px;
+  }
+  .card-rule.q1 .range { color: var(--q1); }
+  .card-rule.q2 .range { color: var(--q2); }
+  .card-rule p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+  /* Visual month strip */
+  .strip-wrap { overflow-x: auto; padding-bottom: 4px; }
+  .month-strip {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(42px, 1fr));
+    gap: 4px;
+    min-width: 720px;
+  }
+  .day {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: .78rem;
+    font-weight: 700;
+    color: #fff;
+    position: relative;
+  }
+  .day small {
+    font-size: .62rem;
+    font-weight: 600;
+    opacity: .9;
+  }
+  .day.q1 { background: var(--q1); }
+  .day.q2 { background: var(--q2); }
+  .day.bridge {
+    background: var(--bridge);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bridge);
+  }
+  .day.ghost {
+    background: #eceff2;
+    color: var(--muted);
+  }
+  .day .tip {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: .65rem;
+    font-weight: 700;
+    color: var(--bridge);
+  }
+
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px 0 6px;
+    flex-wrap: wrap;
+  }
+  .arrow-box {
+    background: var(--night);
+    color: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: .88rem;
+    font-weight: 600;
+    text-align: center;
+    max-width: 200px;
+  }
+  .arrow-box span { display: block; font-size: .75rem; font-weight: 500; opacity: .8; margin-top: 2px; }
+  .arrow {
+    font-size: 1.4rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* Timeline graphic */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  @media (min-width: 640px) {
+    .flow {
+      grid-template-columns: 1fr 28px 1fr 28px 1fr;
+      align-items: stretch;
+      max-width: none;
+    }
+  }
+  .flow-step {
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    border: 1px solid var(--line);
+    background: #f8fafb;
+  }
+  .flow-step .clock {
+    font-size: 1.5rem;
+    margin-bottom: 4px;
+  }
+  .flow-step strong { display: block; font-size: .95rem; margin-bottom: 4px; color: var(--navy); }
+  .flow-step p { margin: 0; font-size: .82rem; color: var(--muted); }
+  .flow-join {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--q1);
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+  @media (min-width: 640px) { .flow-join { display: flex; } }
+  .flow-mobile-join {
+    text-align: center;
+    color: var(--q1);
+    font-weight: 800;
+    font-size: 1.1rem;
+    padding: 2px 0;
+  }
+  @media (min-width: 640px) { .flow-mobile-join { display: none; } }
+
+  /* Year grid */
+  .year {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 700px) { .year { grid-template-columns: 1fr 1fr; } }
+  .ym {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .ym-head {
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: .92rem;
+  }
+  .ym-body { padding: 10px; display: grid; gap: 6px; }
+  .bar {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 8px;
+    align-items: center;
+    font-size: .82rem;
+  }
+  .bar .label {
+    font-weight: 800;
+    font-size: .72rem;
+    text-align: center;
+    color: #fff;
+    border-radius: 4px;
+    padding: 4px 0;
+  }
+  .bar .label.q1 { background: var(--q1); }
+  .bar .label.q2 { background: var(--q2); }
+  .bar .track {
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar .track.q1 { background: var(--q1-soft); color: #0a5c54; }
+  .bar .track.q2 { background: var(--q2-soft); color: #134a70; }
+  .ym-foot {
+    font-size: .75rem;
+    color: var(--bridge);
+    font-weight: 700;
+    padding: 0 10px 10px;
+  }
+
+  .remember {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) { .remember { grid-template-columns: repeat(3, 1fr); } }
+  .chip {
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    border: 1px dashed var(--line);
+    background: #f8fafb;
+  }
+  .chip .big {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .chip p { margin: 0; font-size: .85rem; color: var(--muted); }
+
+  footer {
+    text-align: center;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: .8rem;
+  }
+
+  @media print {
+    body { background: #fff; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="brand">Gasolinera Río Tempisque</p>
+      <h1>Corte de planilla quincenal</h1>
+      <p class="subtitle">Qué días entran en cada pago · Calendario 2027</p>
+      <div class="legend">
+        <span class="leg"><i class="swatch q1"></i> 1ª quincena</span>
+        <span class="leg"><i class="swatch q2"></i> 2ª quincena</span>
+        <span class="leg"><i class="swatch bridge"></i> Pasa al mes siguiente</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Las dos mitades del mes</h2>
+      <div class="duo">
+        <div class="card-rule q1">
+          <div class="num">1ª quincena</div>
+          <p class="range">Último día → 14</p>
+          <p>Cierre típico: día 15</p>
+        </div>
+        <div class="card-rule q2">
+          <div class="num">2ª quincena</div>
+          <p class="range">15 → penúltimo</p>
+          <p>El último día abre el mes siguiente</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ejemplo visual · febrero 2027</h2>
+      <div class="strip-wrap">
+        <div class="month-strip" aria-label="Febrero 2027">
+          <div class="day q1"><span>31</span><small>ene</small></div>
+          <div class="day q1">1</div>
+          <div class="day q1">…</div>
+          <div class="day q1">13</div>
+          <div class="day q1">14</div>
+          <div class="day q2">15</div>
+          <div class="day q2">16</div>
+          <div class="day q2">…</div>
+          <div class="day q2">26</div>
+          <div class="day q2">27</div>
+          <div class="day bridge">28<span class="tip">→ 1ª marzo</span></div>
+          <div class="day ghost">1</div>
+          <div class="day ghost">…</div>
+          <div class="day ghost">14</div>
+        </div>
+      </div>
+
+      <div class="arrow-row">
+        <div class="arrow-box">Entra 14 · 10 p. m.<span>turno nocturno</span></div>
+        <div class="arrow">→</div>
+        <div class="arrow-box">Sale 15 · 7 a. m.<span>cuenta en la 1ª</span></div>
+        <div class="arrow">→</div>
+        <div class="arrow-box" style="background:var(--q1)">Cerrar el 15<span>cuando ya salió</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cómo se cierra la 1ª</h2>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="clock">🌙</div>
+          <strong>14 · noche</strong>
+          <p>Última entrada de la 1ª</p>
+        </div>
+        <div class="flow-mobile-join">↓</div>
+        <div class="flow-join">→</div>
+        <div class="flow-step">
+          <div class="clock">☀️</div>
+          <strong>15 · mañana</strong>
+          <p>Sale el nocturno (~7 a. m.)</p>
+        </div>
+        <div class="flow-mobile-join">↓</div>
+        <div class="flow-join">→</div>
+        <div class="flow-step">
+          <div class="clock">✅</div>
+          <strong>15 · durante el día</strong>
+          <p>Revisar y cerrar planilla</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Para no olvidar</h2>
+      <div class="remember">
+        <div class="chip">
+          <div class="big">14</div>
+          <p>Cierra la 1ª<br/>(incluye nocturno)</p>
+        </div>
+        <div class="chip">
+          <div class="big">15</div>
+          <p>Abre la 2ª<br/>y se cierra la 1ª</p>
+        </div>
+        <div class="chip">
+          <div class="big">Último</div>
+          <p>Va a la 1ª<br/>del mes siguiente</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Calendario 2027</h2>
+      <div class="year">
+
+        <div class="ym">
+          <div class="ym-head">Enero</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 dic 2026 → 14 ene</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 ene</span></div>
+          </div>
+          <div class="ym-foot">31 ene → 1ª febrero</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Febrero</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 ene → 14 feb</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 27 feb</span></div>
+          </div>
+          <div class="ym-foot">28 feb → 1ª marzo</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Marzo</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">28 feb → 14 mar</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 mar</span></div>
+          </div>
+          <div class="ym-foot">31 mar → 1ª abril</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Abril</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 mar → 14 abr</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 29 abr</span></div>
+          </div>
+          <div class="ym-foot">30 abr → 1ª mayo</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Mayo</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">30 abr → 14 may</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 may</span></div>
+          </div>
+          <div class="ym-foot">31 may → 1ª junio</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Junio</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 may → 14 jun</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 29 jun</span></div>
+          </div>
+          <div class="ym-foot">30 jun → 1ª julio</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Julio</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">30 jun → 14 jul</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 jul</span></div>
+          </div>
+          <div class="ym-foot">31 jul → 1ª agosto</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Agosto</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 jul → 14 ago</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 ago</span></div>
+          </div>
+          <div class="ym-foot">31 ago → 1ª septiembre</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Septiembre</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 ago → 14 sep</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 29 sep</span></div>
+          </div>
+          <div class="ym-foot">30 sep → 1ª octubre</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Octubre</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">30 sep → 14 oct</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 oct</span></div>
+          </div>
+          <div class="ym-foot">31 oct → 1ª noviembre</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Noviembre</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">31 oct → 14 nov</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 29 nov</span></div>
+          </div>
+          <div class="ym-foot">30 nov → 1ª diciembre</div>
+        </div>
+
+        <div class="ym">
+          <div class="ym-head">Diciembre</div>
+          <div class="ym-body">
+            <div class="bar"><span class="label q1">1ª</span><span class="track q1">30 nov → 14 dic</span></div>
+            <div class="bar"><span class="label q2">2ª</span><span class="track q2">15 → 30 dic</span></div>
+          </div>
+          <div class="ym-foot">31 dic → 1ª enero 2028</div>
+        </div>
+
+      </div>
+    </section>
+
+    <footer>Río Tempisque · Guía visual del corte quincenal · 2027 · Ctrl+P para imprimir</footer>
+  </div>
+</body>
+</html>

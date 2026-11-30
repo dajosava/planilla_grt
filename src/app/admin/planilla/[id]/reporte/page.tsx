@@ -2,6 +2,7 @@ import {notFound} from "next/navigation";
 import {z} from "zod";
 import {requireRole} from "@/lib/auth";
 import {PrintButton} from "@/components/print-button";
+import {mailConfigured} from "@/lib/mail/emailjs";
 import {
  formatSlipPeriod,
  linesFromPayrollItem,
@@ -21,7 +22,7 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
 
  const {data,error}=await client
   .from("payroll_items")
-  .select("*,employees:employee_id(position,department)")
+  .select("*,employees:employee_id(position,department,email)")
   .eq("run_id",id)
   .order("employee_name");
  if(error)throw new Error("No se pudo generar el reporte");
@@ -35,6 +36,10 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
   const emp=Array.isArray(i.employees)?i.employees[0]:i.employees;
   const position=String((emp as {position?:string}|null)?.position??"");
   const department=String((emp as {department?:string}|null)?.department??company);
+  const employeeEmail=(
+   String(i.employee_email||"").trim()
+   ||String((emp as {email?:string}|null)?.email||"").trim()
+  ).toLowerCase();
   const {income,deductions}=linesFromPayrollItem(i);
   const extras=Number(i.ot_amount_cents??0)+Number(i.double_amount_cents??0)+Number(i.other_pay_cents??0);
   const otherDed=Number(i.shortage_cents??0)+Number(i.receipt_cents??0)+Number(i.other_deduction_cents??0);
@@ -42,6 +47,8 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    id:i.id,
    employee_code:i.employee_code,
    employee_name:i.employee_name,
+   employee_email:employeeEmail,
+   email_status:i.email_status==null?null:String(i.email_status),
    base_cents:Number(i.base_cents),
    extras_cents:extras,
    ccss_cents:Number(i.ccss_cents??0),
@@ -79,6 +86,11 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    </p>
   )}
 
-  <ComprobantesPreview items={items} totalNet={totalNet}/>
+  <ComprobantesPreview
+   items={items}
+   totalNet={totalNet}
+   isDraft={isDraft}
+   mailReady={mailConfigured()}
+  />
  </article>;
 }

@@ -241,7 +241,9 @@ No se puede cerrar una planilla si hay ausencias pendientes que bloqueen el cier
 ### 8.1 Crear una quincena
 
 1. Elegir empresa (Gasolinera / Supermercado / Transporte).
-2. Indicar mes (`YYYY-MM`) y quincena **1** (1–15) o **2** (16–fin de mes).
+2. Indicar mes (`YYYY-MM`) y quincena:
+   - **1ª:** último día del mes anterior → **14** (el turno nocturno del 14 que sale ~7 a. m. del 15 cuenta en esta quincena; el admin cierra el **15** cuando esa marca esté lista).
+   - **2ª:** **15** → **penúltimo** día del mes (el **último** día del mes entra en la 1ª del mes siguiente).
 3. El sistema crea un borrador con **todos los empleados activos** de esa sociedad:
 
 | Concepto | Cálculo automático |

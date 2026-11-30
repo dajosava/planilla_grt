@@ -193,13 +193,31 @@ export function labelAguinaldo(year:number):string{
  return `Aguinaldo ${year}`;
 }
 
-/** Fechas de una quincena en CR a partir de YYYY-MM y half 1|2. */
+/**
+ * Fechas de una quincena en CR a partir de YYYY-MM y half 1|2.
+ * 1ª: último día del mes anterior → día 14 (cierre típico el 15).
+ * 2ª: día 15 → penúltimo día del mes (el último día abre la 1ª siguiente).
+ */
 export function fortnightBounds(yearMonth:string,half:1|2):{start:string;end:string}{
  if(!/^\d{4}-\d{2}$/.test(yearMonth))throw new Error("Mes inválido.");
  const [y,m]=yearMonth.split("-").map(Number);
  const lastDay=new Date(Date.UTC(y,m,0)).getUTCDate();
- if(half===1)return {start:`${yearMonth}-01`,end:`${yearMonth}-15`};
- return {start:`${yearMonth}-16`,end:`${yearMonth}-${String(lastDay).padStart(2,"0")}`};
+ const pad=(d:number)=>String(d).padStart(2,"0");
+ if(half===1){
+  const prev=new Date(Date.UTC(y,m-1,0)); // último día del mes anterior
+  const py=prev.getUTCFullYear();
+  const pm=prev.getUTCMonth()+1;
+  const pd=prev.getUTCDate();
+  return {
+   start:`${py}-${pad(pm)}-${pad(pd)}`,
+   end:`${yearMonth}-14`,
+  };
+ }
+ if(lastDay<16)throw new Error("Mes inválido para 2ª quincena.");
+ return {
+  start:`${yearMonth}-15`,
+  end:`${yearMonth}-${pad(lastDay-1)}`,
+ };
 }
 
 export function labelFortnight(periodStart:string,periodEnd:string):string{

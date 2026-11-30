@@ -16,6 +16,33 @@ function dbError(error:{message:string;code?:string;details?:string}|null){
  if(error.code==="P0001"||error.code==="42883")throw new Error(error.message);
  throw new Error(error.message||"No se pudo guardar. Revisa los datos y los permisos.");
 }
+
+type DbClient=Awaited<ReturnType<typeof requireRole>>["client"];
+
+/** Marca estado de correo; si falta la RPC, intenta UPDATE directo. */
+async function markPayrollItemEmail(
+ client:DbClient,
+ itemId:string,
+ status:"pending"|"sent"|"failed"|"skipped",
+ errMsg="",
+):Promise<{ok:boolean;missingRpc:boolean}>{
+ const {error}=await client.rpc("mark_payroll_item_email",{
+  p_id:itemId,p_status:status,p_error:errMsg,
+ });
+ if(!error)return {ok:true,missingRpc:false};
+ const missing=/mark_payroll_item_email|schema cache|Could not find the function/i.test(error.message??"");
+ if(missing){
+  const patch:Record<string,unknown>={
+   email_status:status,
+   email_error:errMsg,
+  };
+  if(status==="sent")patch.email_sent_at=new Date().toISOString();
+  const {error:updErr}=await client.from("payroll_items").update(patch).eq("id",itemId);
+  if(!updErr)return {ok:true,missingRpc:true};
+  return {ok:false,missingRpc:true};
+ }
+ return {ok:false,missingRpc:false};
+}
 export async function createEmployee(_:ActionState,form:FormData):Promise<ActionState>{
  const {client}=await requireRole("admin");
  try{
@@ -169,7 +196,7 @@ export async function ackAttendanceAlertBulk(_:ActionState,form:FormData):Promis
    :`${ok} avisos marcados como revisados.`};
  }catch(e){return failure(e)}
 }
-export async function createPayroll(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const month=z.string().regex(/^\d{4}-\d{2}$/).parse(form.get("month"));const half=z.coerce.number().int().refine((n):n is 1|2=>n===1||n===2).parse(form.get("half"));const company=companySchema.parse(form.get("company"));dateSchema.parse(month+"-01");const {error}=await client.rpc("create_payroll_fortnight",{p_month:month+"-01",p_half:half,p_company:company});dbError(error);revalidatePath("/admin/planilla");return {success:`Quincena ${half} de ${company} creada. Se calcularon extras según jornada diurna/mixta/nocturna (límites 8/7/6 h).`}}catch(e){return failure(e)}}
+export async function createPayroll(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const month=z.string().regex(/^\d{4}-\d{2}$/).parse(form.get("month"));const half=z.coerce.number().int().refine((n):n is 1|2=>n===1||n===2).parse(form.get("half"));const company=companySchema.parse(form.get("company"));dateSchema.parse(month+"-01");const {error}=await client.rpc("create_payroll_fortnight",{p_month:month+"-01",p_half:half,p_company:company});dbError(error);revalidatePath("/admin/planilla");return {success:half===1?`1ª quincena de ${company} creada (último día del mes anterior → 14). Revisá marcas del turno nocturno del 14 antes de cerrar el 15.`:`2ª quincena de ${company} creada (15 → penúltimo día del mes). El último día del mes entra en la 1ª siguiente.`}}catch(e){return failure(e)}}
 export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{
  const id=z.uuid().parse(form.get("id"));
  const otHours=z.coerce.number().min(0).max(400).parse(form.get("ot_hours")||"0");
@@ -295,6 +322,95 @@ export async function sendPayrollPayslips(_:ActionState,form:FormData):Promise<A
   ].filter(Boolean);
   if(failed&&!sent)return {error:`No se pudo enviar. ${parts.join(" · ")}`};
   return {success:`Colillas procesadas: ${parts.join(" · ")||"sin cambios"}.`};
+ }catch(e){return failure(e)}
+}
+
+/** Envía una sola colilla desde la vista previa (borrador o cerrada). Destino editable. */
+export async function sendOnePayslip(_:ActionState,form:FormData):Promise<ActionState>{
+ const {client}=await requireRole("admin");
+ try{
+  const {mailConfigured,sendWithEmailJs}=await import("@/lib/mail/emailjs");
+  const {buildPayslipEmailHtml}=await import("@/lib/mail/payslip-html");
+  const {formatSlipPeriod,linesFromPayrollItem}=await import("@/components/comprobante-pago");
+  const {emailSchema}=await import("@/lib/schemas");
+
+  if(!mailConfigured()){
+   return {error:"Falta configurar EmailJS (SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY y PRIVATE_KEY)."};
+  }
+
+  const itemId=z.uuid().parse(form.get("item_id"));
+  const toOverride=String(form.get("to_email")??"").trim();
+
+  const {data:item,error:itemErr}=await client
+   .from("payroll_items")
+   .select("*,employees:employee_id(position,department,email),payroll_runs:run_id(id,status,company,period_start,period_end)")
+   .eq("id",itemId)
+   .single();
+  dbError(itemErr);
+  if(!item)return {error:"No se encontró el comprobante."};
+
+  const runRaw=item.payroll_runs;
+  const run=Array.isArray(runRaw)?runRaw[0]:runRaw;
+  if(!run||(run.status!=="draft"&&run.status!=="closed")){
+   return {error:"La quincena no está disponible para envío."};
+  }
+
+  const emp=Array.isArray(item.employees)?item.employees[0]:item.employees;
+  const fallback=(String(item.employee_email||"").trim()||String((emp as {email?:string}|null)?.email||"").trim()).toLowerCase();
+  let to:string;
+  try{
+   to=emailSchema.parse(toOverride||fallback);
+  }catch{
+   return {error:"Indicá un correo válido en «Enviar a»."};
+  }
+
+  const company=String(run.company??"Gasolinera");
+  const companyTitle=`GASOLINERA RÍO TEMPISQUE · ${company.toUpperCase()}`;
+  const periodo=formatSlipPeriod(run.period_start,run.period_end);
+  const position=String((emp as {position?:string}|null)?.position??"");
+  const department=String((emp as {department?:string}|null)?.department??company);
+  const {income,deductions}=linesFromPayrollItem(item);
+  const mail=buildPayslipEmailHtml({
+   companyName:companyTitle,
+   employeeName:item.employee_name,
+   employeeCode:item.employee_code,
+   department,
+   position,
+   section:company,
+   periodLabel:periodo,
+   income,
+   deductions,
+   note:item.note,
+  });
+
+  try{
+   await sendWithEmailJs({
+    toEmail:to,
+    toName:item.employee_name,
+    subject:mail.subject,
+    period:periodo,
+    netPay:mail.netPay,
+    html:mail.html,
+    text:mail.text,
+   });
+  }catch(e){
+   const msg=e instanceof Error?e.message:"No se pudo enviar";
+   await markPayrollItemEmail(client,item.id,"failed",msg.slice(0,500));
+   revalidatePath("/admin/planilla");
+   revalidatePath(`/admin/planilla/${run.id}/reporte`);
+   return {error:`No se pudo enviar a ${to}. ${msg.slice(0,200)}`};
+  }
+
+  const marked=await markPayrollItemEmail(client,item.id,"sent");
+  revalidatePath("/admin/planilla");
+  revalidatePath(`/admin/planilla/${run.id}/reporte`);
+  const draftNote=run.status==="draft"?" (quincena en borrador)":"";
+  if(!marked.ok){
+   return {
+    success:`Colilla enviada a ${to}${draftNote}. No se pudo guardar el estado: ejecutá en Supabase la migración 202611040001_payroll_payslip_email.sql`,
+   };
+  }
+  return {success:`Colilla enviada a ${to}${draftNote}.`};
  }catch(e){return failure(e)}
 }
 

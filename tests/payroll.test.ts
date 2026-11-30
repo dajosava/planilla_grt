@@ -94,9 +94,12 @@ describe("Lógica quincenal GRT (Excel)",()=>{
   expect(crcToCentsSigned("0")).toBe(0);
  });
 
- it("límites de quincena",()=>{
-  expect(fortnightBounds("2026-10",1)).toEqual({start:"2026-10-01",end:"2026-10-15"});
-  expect(fortnightBounds("2026-10",2)).toEqual({start:"2026-10-16",end:"2026-10-31"});
-  expect(fortnightBounds("2026-02",2)).toEqual({start:"2026-02-16",end:"2026-02-28"});
+ it("límites de quincena (último día mes ant.→14 / 15→penúltimo)",()=>{
+  expect(fortnightBounds("2026-10",1)).toEqual({start:"2026-09-30",end:"2026-10-14"});
+  expect(fortnightBounds("2026-10",2)).toEqual({start:"2026-10-15",end:"2026-10-30"});
+  expect(fortnightBounds("2026-02",1)).toEqual({start:"2026-01-31",end:"2026-02-14"});
+  expect(fortnightBounds("2026-02",2)).toEqual({start:"2026-02-15",end:"2026-02-27"});
+  expect(fortnightBounds("2026-03",1)).toEqual({start:"2026-02-28",end:"2026-03-14"});
+  expect(fortnightBounds("2026-03",2)).toEqual({start:"2026-03-15",end:"2026-03-30"});
  });
 });

@@ -5,6 +5,7 @@ import type {ActionState} from "@/components/action-form";
 import {ActionForm} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
 import {money,dateOnly} from "@/lib/format";
+import {overtimeAmountCents} from "@/lib/payroll";
 import {
  updatePayroll,syncPayrollOt,approvePayrollOt,rejectPayrollOt,
 } from "@/app/admin/actions";
@@ -58,6 +59,50 @@ function StatusBadge({item}:{item:PayrollListItem}){
  return <Badge tone={item.reviewed?"approved":"pending"}>{item.reviewed?"Revisado":"Pendiente"}</Badge>;
 }
 
+function otPayCents(hours:number,hourlyCents:number){
+ if(!(hours>0)||!(hourlyCents>0))return 0;
+ try{return overtimeAmountCents(hours,hourlyCents)}catch{return 0}
+}
+
+/** Aprobar OT con horas editables y total a pagar en vivo (1.5×). */
+function ApproveOtAdjustForm({
+ itemId,defaultHours,hourlyCents,
+}:{
+ itemId:string;
+ defaultHours:number;
+ hourlyCents:number;
+}){
+ const [hours,setHours]=useState(defaultHours);
+ const pay=otPayCents(Number.isFinite(hours)?hours:0,hourlyCents);
+ return (
+  <ActionForm
+   action={approvePayrollOt}
+   submit={pay>0?`Aprobar con ajuste · ${money(pay)}`:"Aprobar con ajuste"}
+  >
+   <input type="hidden" name="id" value={itemId}/>
+   <label>Horas a pagar
+    <input
+     name="hours"
+     type="number"
+     min="0"
+     max="400"
+     step="0.01"
+     required
+     value={Number.isFinite(hours)?hours:""}
+     onChange={e=>{
+      const v=e.target.value===""?NaN:Number(e.target.value);
+      setHours(v);
+     }}
+    />
+   </label>
+   <p className="muted small" style={{margin:0,gridColumn:"1 / -1"}}>
+    Total a pagar: <strong className="tabular">{money(pay)}</strong>
+    {" "}(1.5× · valor hora {money(hourlyCents)})
+   </p>
+  </ActionForm>
+ );
+}
+
 function EditPayrollItemModal({
  item,isDraft,onClose,
 }:{
@@ -72,6 +117,9 @@ function EditPayrollItemModal({
  const otRejected=item.ot_status==="rejected";
  const extras=extrasCents(item);
  const otherDed=otherDedCents(item);
+ const suggestedOt=Number(item.suggested_ot_hours??0);
+ const hourlyCents=Number(item.hourly_rate_cents??0);
+ const suggestedPay=otPayCents(suggestedOt,hourlyCents);
 
  useEffect(()=>{
   if(state.success){
@@ -131,26 +179,41 @@ function EditPayrollItemModal({
 
     {otPending&&isDraft&&(
      <div className="alert" role="status" style={{marginTop:14,textAlign:"left"}}>
-      <strong>Sugerido desde asistencia:</strong> {Number(item.suggested_ot_hours??0).toFixed(2)} h extra
+      <strong>Sugerido desde asistencia:</strong> {suggestedOt.toFixed(2)} h extra
+      {suggestedPay>0?(
+       <> · total a pagar <strong className="tabular">{money(suggestedPay)}</strong> (1.5×)</>
+      ):null}
       {days.length>0&&(
        <ul className="ot-day-list">
-        {days.map(d=>(
-         <li key={d.work_date}>
-          {dateOnly(d.work_date)}: trabajó {Number(d.worked_hours).toFixed(2)} h → extra {Number(d.ot_hours).toFixed(2)} h
-         </li>
-        ))}
+        {days.map(d=>{
+         const dayOt=Number(d.ot_hours);
+         const dayPay=otPayCents(dayOt,hourlyCents);
+         return (
+          <li key={d.work_date}>
+           {dateOnly(d.work_date)}: trabajó {Number(d.worked_hours).toFixed(2)} h → extra {dayOt.toFixed(2)} h
+           {dayPay>0?` · ${money(dayPay)}`:""}
+          </li>
+         );
+        })}
        </ul>
       )}
+      <p className="muted small" style={{margin:"8px 0 0"}}>
+       Valor hora {money(hourlyCents)} × 1.5 = {money(Math.round(hourlyCents*1.5))} / h extra
+      </p>
       <div className="row-actions payroll-modal-ot-actions">
-       <ActionForm action={approvePayrollOt} submit={`Aprobar ${Number(item.suggested_ot_hours??0).toFixed(2)} h`}>
+       <ActionForm
+        action={approvePayrollOt}
+        submit={suggestedPay>0
+         ?`Aprobar ${suggestedOt.toFixed(2)} h · ${money(suggestedPay)}`
+         :`Aprobar ${suggestedOt.toFixed(2)} h`}
+       >
         <input type="hidden" name="id" value={item.id}/>
        </ActionForm>
-       <ActionForm action={approvePayrollOt} submit="Aprobar con ajuste">
-        <input type="hidden" name="id" value={item.id}/>
-        <label>Horas a pagar
-         <input name="hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.suggested_ot_hours??0)} required/>
-        </label>
-       </ActionForm>
+       <ApproveOtAdjustForm
+        itemId={item.id}
+        defaultHours={suggestedOt}
+        hourlyCents={hourlyCents}
+       />
        <ActionForm action={rejectPayrollOt} submit="Rechazar extras">
         <input type="hidden" name="id" value={item.id}/>
        </ActionForm>

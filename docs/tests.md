@@ -61,7 +61,7 @@ No hace falta Supabase cloud ni `.env`: las pruebas de base usan PGlite y aplica
 - Bruto/neto sin flotantes; deducciones no pueden superar el bruto.
 - Quincena Excel GRT: adelanto = salario/2, valor hora ~₡1,725, CCSS 10.83%.
 - Extras 1.5×, doble 2×, faltantes/facturas, exento CCSS.
-- Aguinaldo (período legal dic–nov) y límites de quincena (1–15 / 16–fin).
+- Aguinaldo (período legal dic–nov) y límites de quincena (último día mes ant.→14 / 15→penúltimo).
 - Escape CSV seguro.
 
 ### `shift-cr.test.ts` — Código de Trabajo CR
