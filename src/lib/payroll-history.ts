@@ -20,6 +20,8 @@ export type PayrollHistoryRow={
  ot_amount_cents:number;
  double_hours:number;
  double_amount_cents:number;
+ holiday_ot_hours:number;
+ holiday_ot_amount_cents:number;
  other_pay_cents:number;
  ccss_cents:number;
  shortage_cents:number;
@@ -107,7 +109,7 @@ export async function fetchPayrollHistory(
 
  const runMap=new Map(runList.map(r=>[r.id,r]));
  const {data:items,error:itemErr}=await client.from("payroll_items")
-  .select("id,run_id,employee_id,employee_code,employee_name,base_cents,ot_hours,ot_amount_cents,double_hours,double_amount_cents,other_pay_cents,ccss_cents,shortage_cents,receipt_cents,other_deduction_cents,net_cents,note")
+  .select("id,run_id,employee_id,employee_code,employee_name,base_cents,ot_hours,ot_amount_cents,double_hours,double_amount_cents,holiday_ot_hours,holiday_ot_amount_cents,other_pay_cents,ccss_cents,shortage_cents,receipt_cents,other_deduction_cents,net_cents,note")
   .in("run_id",[...runMap.keys()])
   .in("employee_id",filters.empIds)
   .order("employee_name");
@@ -133,6 +135,8 @@ export async function fetchPayrollHistory(
    ot_amount_cents:Number(i.ot_amount_cents??0),
    double_hours:Number(i.double_hours??0),
    double_amount_cents:Number(i.double_amount_cents??0),
+   holiday_ot_hours:Number(i.holiday_ot_hours??0),
+   holiday_ot_amount_cents:Number(i.holiday_ot_amount_cents??0),
    other_pay_cents:Number(i.other_pay_cents??0),
    ccss_cents:Number(i.ccss_cents??0),
    shortage_cents:Number(i.shortage_cents??0),
@@ -153,7 +157,8 @@ export async function fetchPayrollHistory(
 export function payrollHistoryToCsv(rows:PayrollHistoryRow[]):string{
  const header=[
   "Código","Empleado","Sociedad","Periodo inicio","Periodo fin","Estado",
-  "Adelanto CRC","Horas extra","Monto extra","Horas doble","Monto doble","Otros pagos",
+  "Adelanto CRC","Horas extra","Monto extra","Horas ordinarias feriado","Recargo/pago feriado",
+  "Horas extra feriado","Monto extra feriado 3x","Otros pagos",
   "CCSS","Faltantes","Facturas","Otras deducciones","Neto CRC","Notas",
  ];
  const body=rows.map(r=>[
@@ -163,6 +168,8 @@ export function payrollHistoryToCsv(rows:PayrollHistoryRow[]):string{
   (r.ot_amount_cents/100).toFixed(2),
   String(r.double_hours),
   (r.double_amount_cents/100).toFixed(2),
+  String(r.holiday_ot_hours),
+  (r.holiday_ot_amount_cents/100).toFixed(2),
   (r.other_pay_cents/100).toFixed(2),
   (r.ccss_cents/100).toFixed(2),
   (r.shortage_cents/100).toFixed(2),

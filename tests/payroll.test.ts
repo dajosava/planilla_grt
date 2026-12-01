@@ -4,6 +4,7 @@ import {
  calculateFortnight,hourlyRateCents,fortnightAdvanceCents,ccssCents,
  aguinaldoCents,aguinaldoPeriod,defaultAguinaldoYear,labelAguinaldo,
  fortnightBounds,DEFAULT_HOURS_MONTH,CCSS_RATE,
+ holidayRegularAmountCents,holidayOvertimeAmountCents,
 } from "../src/lib/payroll";
 
 describe("Planilla con centavos enteros",()=>{
@@ -47,12 +48,25 @@ describe("Lógica quincenal GRT (Excel)",()=>{
   expect(Math.abs(r.netCents-18714818)).toBeLessThanOrEqual(1);
  });
 
- it("extras 1.5× y doble 2×",()=>{
+ it("extras 1.5× y recargo ordinario de feriado 1× para mensual",()=>{
   const r=calculateFortnight({monthlySalaryCents:salary,otHours:2,doubleHours:1});
   expect(r.otAmountCents).toBe(Math.round(2*172500*1.5)); // ₡5,175
-  expect(r.doubleRateCents).toBe(345000);
-  expect(r.doubleAmountCents).toBe(345000);
+  expect(r.doubleRateCents).toBe(172500);
+  expect(r.doubleAmountCents).toBe(172500);
   expect(r.additionCents).toBe(r.otAmountCents+r.doubleAmountCents);
+ });
+
+ it("MTSS: feriado mensual suma 1× ordinario y 3× extraordinario",()=>{
+  const hourly=200000; // ₡2.000
+  expect(holidayRegularAmountCents(8,hourly)).toBe(1_600_000); // +₡16.000
+  expect(holidayOvertimeAmountCents(1,hourly)).toBe(600_000); // +₡6.000
+  expect(
+   holidayRegularAmountCents(8,hourly)+holidayOvertimeAmountCents(1,hourly),
+  ).toBe(2_200_000); // +₡22.000
+ });
+
+ it("empleado por horas recibe 2× las ordinarias de feriado",()=>{
+  expect(holidayRegularAmountCents(8,200000,true)).toBe(3_200_000);
  });
 
  it("faltantes y facturas suman a deducciones con CCSS",()=>{

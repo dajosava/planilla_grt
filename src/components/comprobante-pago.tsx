@@ -130,6 +130,9 @@ export function linesFromPayrollItem(i:{
  ot_amount_cents?:number|null;
  double_hours?:number|null;
  double_amount_cents?:number|null;
+ holiday_ot_hours?:number|null;
+ holiday_ot_amount_cents?:number|null;
+ pay_by_hours?:boolean|null;
  other_pay_cents?:number|null;
  ccss_cents?:number|null;
  shortage_cents?:number|null;
@@ -144,7 +147,18 @@ export function linesFromPayrollItem(i:{
  if(otH>0||otAmt>0)income.push({label:"Horas extra (1.5×)",hours:otH?otH.toFixed(2):"",amountCents:otAmt});
  const dblH=Number(i.double_hours||0);
  const dblAmt=Number(i.double_amount_cents||0);
- if(dblH>0||dblAmt>0)income.push({label:"Horas doble / feriado (2×)",hours:dblH?dblH.toFixed(2):"",amountCents:dblAmt});
+ if(dblH>0||dblAmt>0)income.push({
+  label:i.pay_by_hours?"Horas ordinarias en feriado (2×)":"Recargo por feriado (1× adicional)",
+  hours:dblH?dblH.toFixed(2):"",
+  amountCents:dblAmt,
+ });
+ const holidayOtH=Number(i.holiday_ot_hours||0);
+ const holidayOtAmt=Number(i.holiday_ot_amount_cents||0);
+ if(holidayOtH>0||holidayOtAmt>0)income.push({
+  label:"Horas extra en feriado (3×)",
+  hours:holidayOtH?holidayOtH.toFixed(2):"",
+  amountCents:holidayOtAmt,
+ });
  const other=Number(i.other_pay_cents||0);
  if(other>0)income.push({label:"Otros pagos / comisiones",hours:"",amountCents:other});
 

@@ -437,7 +437,9 @@ export async function syncPayrollOt(_:ActionState,form:FormData):Promise<ActionS
   revalidatePath("/admin/asistencia");
   const pending=typeof data==="object"&&data&&"pending" in data?Number((data as {pending:number}).pending):0;
   const holidayDays=typeof data==="object"&&data&&"holiday_days" in data?Number((data as {holiday_days:number}).holiday_days):0;
-  const holidayNote=holidayDays>0?` · ${holidayDays} día(s) feriado aplicados a pago doble.`:".";
+  const holidayNote=holidayDays>0
+   ?` · ${holidayDays} jornada(s) en feriado: recargo ordinario + extras feriado 3× aplicados.`
+   :".";
   return {success:pending>0
    ?`Asistencia sincronizada. ${pending} empleado(s) con horas extra pendientes de aprobar${holidayNote}`
    :`Asistencia sincronizada. No hay horas extra nuevas por aprobar${holidayNote}`};

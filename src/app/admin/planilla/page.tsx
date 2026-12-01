@@ -38,7 +38,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
  const reviewPct=count?Math.round(reviewed*100/count):0;
  const totalNet=list.reduce((s,i)=>s+Number(i.net_cents),0);
  const totalAdvance=list.reduce((s,i)=>s+Number(i.base_cents),0);
- const totalExtras=list.reduce((s,i)=>s+Number(i.ot_amount_cents??0)+Number(i.double_amount_cents??0)+Number(i.other_pay_cents??0),0);
+ const totalExtras=list.reduce((s,i)=>
+  s+Number(i.ot_amount_cents??0)
+   +Number(i.double_amount_cents??0)
+   +Number(i.holiday_ot_amount_cents??0)
+   +Number(i.other_pay_cents??0),0);
  const totalCcss=list.reduce((s,i)=>s+Number(i.ccss_cents??0),0);
  const totalOtherDed=list.reduce((s,i)=>s+Number(i.shortage_cents??0)+Number(i.receipt_cents??0)+Number(i.other_deduction_cents??0),0);
  const pendingOt=list.filter(i=>i.ot_status==="pending");
@@ -147,6 +151,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
        ot_amount_cents:i.ot_amount_cents==null?null:Number(i.ot_amount_cents),
        double_hours:i.double_hours==null?null:Number(i.double_hours),
        double_amount_cents:i.double_amount_cents==null?null:Number(i.double_amount_cents),
+       holiday_ot_hours:i.holiday_ot_hours==null?null:Number(i.holiday_ot_hours),
+       holiday_ot_amount_cents:i.holiday_ot_amount_cents==null?null:Number(i.holiday_ot_amount_cents),
        other_pay_cents:i.other_pay_cents==null?null:Number(i.other_pay_cents),
        ccss_cents:i.ccss_cents==null?null:Number(i.ccss_cents),
        shortage_cents:i.shortage_cents==null?null:Number(i.shortage_cents),

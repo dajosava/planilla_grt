@@ -41,7 +41,10 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    ||String((emp as {email?:string}|null)?.email||"").trim()
   ).toLowerCase();
   const {income,deductions}=linesFromPayrollItem(i);
-  const extras=Number(i.ot_amount_cents??0)+Number(i.double_amount_cents??0)+Number(i.other_pay_cents??0);
+  const extras=Number(i.ot_amount_cents??0)
+   +Number(i.double_amount_cents??0)
+   +Number(i.holiday_ot_amount_cents??0)
+   +Number(i.other_pay_cents??0);
   const otherDed=Number(i.shortage_cents??0)+Number(i.receipt_cents??0)+Number(i.other_deduction_cents??0);
   return {
    id:i.id,

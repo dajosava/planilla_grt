@@ -174,7 +174,7 @@ horas_extra_sugeridas = max(0, horas_trabajadas_del_día − límite_ordinario)
 2. Navegá el mes (carrusel) y tocá los días feriados; podés ponerles un nombre.
 3. Esos días quedan guardados en la tabla `holidays` (fecha + nombre).
 4. **No se asocian al empleado uno por uno:** el feriado es global del negocio.
-5. Al sincronizar la planilla (ver §8.2), el sistema cruza **fecha de trabajo (Costa Rica)** con `holidays` y las horas de ese día pasan a **pago doble**.
+5. Al sincronizar la planilla (ver §8.2), el sistema cruza la **fecha de entrada en Costa Rica** con `holidays` y separa horas ordinarias y extraordinarias del feriado.
 
 ### Datos importantes al registrar
 
@@ -261,10 +261,12 @@ En la quincena (borrador):
 
 1. Usar **Actualizar extras desde asistencia** (`sync_payroll_ot_from_attendance`).
 2. Por cada empleado y cada **día trabajado** dentro del período de la quincena:
-   - Si esa fecha está en **Feriados** → **todas** las horas del día van a `double_hours` (pago doble). Ese día **no** genera OT 1.5×.
-   - Si no es feriado → se calculan horas ordinarias + extras sugeridas (límites 8/7/6).
+   - Si esa fecha está en **Feriados**, el sistema usa la jornada real (límite 8/7/6 o horario programado) y separa:
+     - **Horas ordinarias:** mensual suma solo el recargo 1× (el otro 1× ya está en el adelanto); por horas recibe 2× porque no están en un adelanto.
+     - **Horas extraordinarias del feriado:** se pagan a **3×** (`1.5 × hora doble`).
+   - Si no es feriado → se calculan horas ordinarias + extras sugeridas a 1.5×.
 3. Las extras 1.5× quedan en estado **pendiente de aprobación**.
-4. Las horas de feriado se escriben directo en el ítem (`double_hours` / `double_amount_cents`) y aparecen en el comprobante como **Horas doble / feriado (2×)**.
+4. Los conceptos de feriado se cargan automáticamente y aparecen como **Recargo por feriado** y **Horas extra en feriado (3×)**.
 
 **Asociación feriado ↔ planilla**
 
@@ -273,10 +275,10 @@ En la quincena (borrador):
 | Empleados → Feriados | Catálogo de fechas (`holidays.holiday_date`) |
 | Asistencia | Horas reales por día (`effective_sessions`, fecha CR de entrada) |
 | Quincena | Define el rango `period_start` … `period_end` |
-| Sync | Cruza día trabajado ∩ feriado ∩ período → suma horas a doble |
-| Comprobante | Muestra la línea de horas doble / feriado |
+| Sync | Cruza día trabajado ∩ feriado ∩ período → separa ordinarias y extras |
+| Comprobante | Muestra recargo ordinario y extra de feriado 3× |
 
-No hace falta vincular feriado a un empleado: si trabajó ese día, aplica el doble.
+No hace falta vincular feriado a un empleado. Si descansó, recibe su quincena normal y no se agrega recargo.
 
 #### Workflow: feriado → planilla → comprobante
 
@@ -285,14 +287,14 @@ flowchart TD
   A[Empleados: marcar feriado en calendario] --> B[Tablet: empleado marca entrada/salida ese día]
   B --> C[Planilla borrador: Actualizar extras desde asistencia]
   C --> D{¿Ese día es feriado?}
-  D -->|Sí| E[Horas del día → pago doble automático]
+  D -->|Sí| E[Ordinarias → recargo; extras → 3×]
   D -->|No| F[OT 1.5× sugerida → pendiente de aprobar]
   E --> G[Revisar ítem / ajustar si hace falta]
   F --> H[Aprobar o rechazar OT]
   H --> G
   G --> I[Marcar empleado revisado]
   I --> J[Cerrar quincena]
-  J --> K[Comprobante: Horas doble / feriado 2×]
+  J --> K[Comprobante: recargo feriado + extra feriado 3×]
 ```
 
 **Pasos operativos**
@@ -300,14 +302,15 @@ flowchart TD
 1. **Antes del feriado (o cuando se publique):** en `/admin/empleados?tab=feriados` marcar el día.
 2. **El día feriado:** el personal marca normalmente en la tablet.
 3. **Al armar/cerrar la quincena:** crear la planilla (si no existe) y pulsar **Actualizar extras desde asistencia**.
-4. **Pago doble por feriado:** queda cargado solo; **no** aparece en la cola de “aprobar extras”.
+4. **Pago de feriado:** el recargo ordinario y la extra 3× quedan cargados automáticamente; **no** pasan por la cola de OT normal.
 5. **Extras 1.5× de otros días:** sí hay que **aprobarlas** (o rechazarlas) antes de poder cerrar.
-6. **Revisión:** el admin puede abrir el ítem y ver/editar `Horas doble` si hace falta corregir.
-7. **Cierre:** con ítems revisados y sin OT pendiente → cerrar → el comprobante muestra la línea de feriado.
+6. **Revisión:** el admin puede abrir el ítem y ver las horas ordinarias y extraordinarias del feriado.
+7. **Cierre:** con ítems revisados y sin OT pendiente → cerrar → el comprobante muestra ambos conceptos.
 
 | Concepto | ¿Pasa por aprobar/rechazar? | Dónde se ve |
 |---|---|---|
-| Horas en día feriado (2×) | **No** — automático al sync | Ítem planilla + comprobante |
+| Ordinarias de feriado (recargo 1× mensual / pago 2× por horas) | **No** — automático | Ítem + comprobante |
+| Extras de feriado (3×) | **No** — automático | Ítem + comprobante |
 | Horas extra normales (1.5×) | **Sí** — pendiente hasta aprobar | Alertas / cola OT + comprobante |
 
 ### 8.3 Aceptar / rechazar horas extra
@@ -329,7 +332,7 @@ Marcaciones (tablet / ajustes)
         ↓
 Planilla: “Actualizar extras desde asistencia”
         ↓
-  ┌─ Día feriado → horas a pago doble (2×)
+  ┌─ Día feriado → ordinarias con recargo + extras a 3×
   └─ Día normal  → OT sugerida 1.5× (pendiente de aprobar)
         ↓
 Admin aprueba / rechaza OT / ajusta montos
@@ -338,7 +341,7 @@ RPC update_payroll_item recalcula neto
         ↓
 Marcar empleado como revisado
         ↓
-Cerrar quincena → comprobante con “Horas doble / feriado (2×)”
+Cerrar quincena → comprobante con recargo feriado + extra feriado 3×
 ```
 
 Otros conceptos manuales frecuentes:

@@ -75,6 +75,25 @@ export function doubleAmountCents(doubleHours:number,doubleRateCents:number):num
  return Math.round(doubleHours*doubleRateCents);
 }
 
+/** Recargo por horas ordinarias trabajadas en feriado.
+ * Mensual: suma 1× (el otro 1× ya está en el salario base).
+ * Por horas: suma 2× porque esas horas no están incluidas en un adelanto.
+ */
+export function holidayRegularAmountCents(
+ hours:number,
+ hourlyCents:number,
+ payByHours=false,
+):number{
+ if(hours<0)throw new Error("Las horas de feriado no pueden ser negativas.");
+ return Math.round(hours*hourlyCents*(payByHours?2:1));
+}
+
+/** Hora extraordinaria en feriado: 1.5 × hora doble = 3× valor hora. */
+export function holidayOvertimeAmountCents(hours:number,hourlyCents:number):number{
+ if(hours<0)throw new Error("Las horas extra de feriado no pueden ser negativas.");
+ return Math.round(hours*hourlyCents*3);
+}
+
 /** CCSS solo sobre el adelanto (como en Excel actual). */
 export function ccssCents(advanceCents:number,exempt=false):number{
  if(exempt)return 0;
@@ -86,8 +105,9 @@ export type FortnightInput={
  hoursMonth?:number;
  otHours?:number;
  doubleHours?:number;
- /** Si no se pasa, usa 2× valor hora */
+ /** Compatibilidad: tarifa del recargo ordinario de feriado; por defecto 1×. */
  doubleRateCents?:number;
+ holidayOtHours?:number;
  otherPayCents?:number;
  shortageCents?:number;
  receiptCents?:number;
@@ -105,6 +125,8 @@ export type FortnightResult={
  doubleHours:number;
  doubleRateCents:number;
  doubleAmountCents:number;
+ holidayOtHours:number;
+ holidayOtAmountCents:number;
  otherPayCents:number;
  additionCents:number;
  ccssCents:number;
@@ -123,15 +145,17 @@ export function calculateFortnight(input:FortnightInput):FortnightResult{
  const advance=fortnightAdvanceCents(input.monthlySalaryCents);
  const otHours=input.otHours??0;
  const doubleHours=input.doubleHours??0;
- const doubleRate=input.doubleRateCents??hourly*2;
+ const doubleRate=input.doubleRateCents??hourly;
+ const holidayOtHours=input.holidayOtHours??0;
  const otAmount=overtimeAmountCents(otHours,hourly);
  const doubleAmount=doubleAmountCents(doubleHours,doubleRate);
+ const holidayOtAmount=holidayOvertimeAmountCents(holidayOtHours,hourly);
  const otherPay=input.otherPayCents??0;
  const shortage=input.shortageCents??0;
  const receipt=input.receiptCents??0;
  const otherDed=input.otherDeductionCents??0;
  const ccss=ccssCents(advance,input.exemptFromCcss??false);
- const addition=otAmount+doubleAmount+otherPay;
+ const addition=otAmount+doubleAmount+holidayOtAmount+otherPay;
  const deduction=ccss+shortage+receipt+otherDed;
  const {grossCents,netCents}=calculatePayroll({
   baseCents:advance,
@@ -148,6 +172,8 @@ export function calculateFortnight(input:FortnightInput):FortnightResult{
   doubleHours,
   doubleRateCents:doubleRate,
   doubleAmountCents:doubleAmount,
+  holidayOtHours,
+  holidayOtAmountCents:holidayOtAmount,
   otherPayCents:otherPay,
   additionCents:addition,
   ccssCents:ccss,

@@ -100,15 +100,16 @@ daily_wage_cents = round( monthly_salary_cents / 30.42 )
 
 Función: `dailyWageCents(salary)`
 
-### Extras y doble (monto)
+### Extras normales y feriado (monto)
 
 ```text
-ot_amount_cents     = round( ot_hours × hourly_rate_cents × 1.5 )
-double_rate_cents   = hourly_rate_cents × 2   (por defecto)
-double_amount_cents = round( double_hours × double_rate_cents )
+ot_amount_cents             = round( ot_hours × hourly_rate_cents × 1.5 )
+double_amount_cents mensual = round( holiday_regular_hours × hourly_rate_cents × 1 )
+double_amount_cents por hora= round( holiday_regular_hours × hourly_rate_cents × 2 )
+holiday_ot_amount_cents     = round( holiday_ot_hours × hourly_rate_cents × 3 )
 ```
 
-Funciones: `overtimeAmountCents`, `doubleAmountCents`
+Funciones: `overtimeAmountCents`, `holidayRegularAmountCents`, `holidayOvertimeAmountCents`.
 
 Las **horas** extra sugeridas ya no son siempre `trabajadas − 8`: dependen del tipo de jornada (§3.1).
 
@@ -209,7 +210,7 @@ Implementación:
 - El clasificador trabaja sobre un intervalo continuo; los descansos ya están descontados en `worked_hours` de `effective_sessions` para el **monto de OT**, pero el conteo de minutos nocturnos del tipo usa la ventana entrada–salida (sin restar break minuto a minuto).
 - Migraciones: `202611150001_shift_classification_cr.sql`, `202611160001_ot_grace_30min.sql`, `202611160002_ot_from_punch_only.sql`, `202611160003_early_day_tolerance.sql`.
 
-#### Feriados → pago doble en planilla
+#### Feriados → recargo ordinario + extraordinaria 3×
 
 Catálogo global (no por empleado):
 
@@ -218,7 +219,7 @@ Catálogo global (no por empleado):
 | Tabla | `public.holidays` (`holiday_date` PK, `name`) |
 | UI | `/admin/empleados?tab=feriados` → `HolidaysCalendar` |
 | RPCs | `list_holidays(year)`, `upsert_holiday(date, name)`, `delete_holiday(date)` |
-| Migración | `202611250001_holidays.sql` |
+| Migraciones | `202611250001_holidays.sql` + `202612010001_mtss_holiday_pay.sql` |
 
 En `sync_payroll_ot_from_attendance(p_run_id)`:
 
@@ -228,20 +229,25 @@ para cada ítem (empleado) de la quincena:
     work_date = fecha CR de started_at
     hours     = suma worked_hours ese día (tope 24)
 
+    ctx = shift_ot_context(...)       # jornada 8/7/6 o programada
+    ordinary = hours − ctx.otHours
+
     si work_date ∈ holidays:
-      double_hours += hours          # todo el día a 2×
-      # no genera payroll_ot_days ni OT 1.5×
+      double_hours += ordinary        # ordinarias de feriado
+      holiday_ot_hours += ctx.otHours # extraordinarias de feriado
+      # no genera OT normal 1.5×
     si no:
       OT vía shift_ot_context → payroll_ot_days / suggested_ot_hours
-      ordinary_hours += hours − ot
+      ordinary_hours += ordinary
 
-  double_amount_cents = round(double_hours × coalesce(double_rate_cents, hourly_rate_cents×2))
-  update payroll_items.double_hours / double_amount_cents
+  # mensual: base ya cubre 1× de la ordinaria
+  double_amount_cents = round(double_hours × hourly_rate_cents × (pay_by_hours ? 2 : 1))
+  holiday_ot_amount_cents = round(holiday_ot_hours × hourly_rate_cents × 3)
 ```
 
-**Comprobante:** `linesFromPayrollItem` → línea `Horas doble / feriado (2×)` si `double_hours` o `double_amount_cents` > 0 (`src/components/comprobante-pago.tsx`).
+**Comprobante:** `linesFromPayrollItem` muestra `Recargo por feriado (1× adicional)` y `Horas extra en feriado (3×)`. Para pago por horas, la ordinaria dice `Horas ordinarias en feriado (2×)`.
 
-**Importante:** el vínculo es por **fecha**, no por ID de empleado. Si el día está marcado feriado y el colaborador trabajó, el sync escribe el doble en su `payroll_items`. Re-sincronizar en borrador **recalcula** `double_hours` desde asistencia + feriados (sobrescribe el valor previo de ese campo en el sync).
+**Importante:** el vínculo es por **fecha**, no por ID de empleado. Si descansó, no se agrega nada: el mensual conserva el feriado dentro del adelanto. Re-sincronizar en borrador recalcula ambos conceptos desde asistencia.
 
 ### CCSS
 
@@ -311,7 +317,8 @@ Ya existían: `monthly_salary_cents`, cédula, email, etc.
 | `hours_month` | Snapshot de `employees.hours_per_month` |
 | `hourly_rate_cents` | Snapshot calculado |
 | `ot_hours` / `ot_amount_cents` | Captura admin → monto 1.5× |
-| `double_hours` / `double_rate_cents` / `double_amount_cents` | Captura admin → monto 2× |
+| `double_hours` / `double_amount_cents` | Ordinarias de feriado → recargo 1× mensual / pago 2× por horas |
+| `holiday_ot_hours` / `holiday_ot_amount_cents` | Extraordinarias de feriado → pago 3× |
 | `other_pay_cents` | Otros pagos manuales |
 | `ccss_cents` | Auto sobre `base_cents` |
 | `shortage_cents` | Faltantes pista |
@@ -459,6 +466,7 @@ Aplicar en Supabase (orden):
 2. migraciones OT asistencia (`202610190006` … `202610190015`) si aún no están  
 3. **`202611150001_shift_classification_cr.sql`** — clasificación CR y umbrales 8/7/6  
 4. **`202611300001_payroll_quincena_windows.sql`** — ventanas Q1/Q2 (último día→14 / 15→penúltimo)
+5. **`202612010001_mtss_holiday_pay.sql`** — ordinarias de feriado con recargo y extraordinarias a 3×
 
 ---
 

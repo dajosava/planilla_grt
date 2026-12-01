@@ -22,6 +22,8 @@ export type PayrollListItem={
  ot_amount_cents:number|null;
  double_hours:number|null;
  double_amount_cents:number|null;
+ holiday_ot_hours:number|null;
+ holiday_ot_amount_cents:number|null;
  other_pay_cents:number|null;
  ccss_cents:number|null;
  shortage_cents:number|null;
@@ -43,7 +45,10 @@ function normalizeQuery(value:string){
 }
 
 function extrasCents(i:PayrollListItem){
- return Number(i.ot_amount_cents??0)+Number(i.double_amount_cents??0)+Number(i.other_pay_cents??0);
+ return Number(i.ot_amount_cents??0)
+  +Number(i.double_amount_cents??0)
+  +Number(i.holiday_ot_amount_cents??0)
+  +Number(i.other_pay_cents??0);
 }
 
 function otherDedCents(i:PayrollListItem){
@@ -240,8 +245,17 @@ function EditPayrollItemModal({
         <input name="ot_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.ot_hours??0)}/>
         <small className="muted">Si las editás manualmente se consideran aprobadas.</small>
        </label>
-       <label>Horas doble (2×)
+       <label>Horas ordinarias en feriado
         <input name="double_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.double_hours??0)}/>
+        <small className="muted">
+         {item.pay_by_hours
+          ?"Pago total 2× (no están incluidas en adelanto)."
+          :"Recargo 1×; el salario base ya cubre el otro 1×."}
+        </small>
+       </label>
+       <label>Horas extra en feriado (3×)
+        <input type="number" value={Number(item.holiday_ot_hours??0)} readOnly disabled/>
+        <small className="muted">Automáticas según asistencia y tipo de jornada.</small>
        </label>
        <label>Otros pagos (CRC)
         <input name="other_pay" type="number" min="0" step="0.01" defaultValue={(Number(item.other_pay_cents??0))/100}/>
