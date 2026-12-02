@@ -111,7 +111,7 @@ adelanto_quincenal = base_mes / 2
 = SUBTOTAL
 
 deducciones:
-  ccss              = adelanto_quincenal × 10.83%   # solo sobre el adelanto
+  ccss              = SUBTOTAL × 10.83%   # política vigente del sistema
   faltantes_pista   = manual
   facturas_recibos  = manual
   otras_deducciones = manual
@@ -216,7 +216,7 @@ function aguinaldo(ordinaryAccum: number, overtimeAccum: number) {
 1. Pago **quincenal**.
 2. **Adelanto base** = `salario_mensual / 2` (no prorrateado por asistencia en el Excel).
 3. **Extras** a `1.5 ×` precio hora; **doble ocasional** en columnas aparte.
-4. **CCSS 10.83%** solo sobre el adelanto quincenal (no sobre extras en los archivos actuales).
+4. **CCSS 10.83%** sobre el total salarial de la quincena: adelanto + extras + feriados + otros pagos. Esta política vigente reemplaza el cálculo limitado al adelanto observado en los archivos Excel originales.
 5. Deducciones operativas manuales: faltantes de pista, facturas/recibos, otras.
 6. Aguinaldo = doceavo de ordinarios + doceavo de extras.
 7. Empleados con excepción (salario distinto / sin CCSS) deben poder configurarse.

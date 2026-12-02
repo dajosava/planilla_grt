@@ -26,7 +26,7 @@ describe("Pago por horas — fórmulas de planilla",()=>{
   expect(otAmount).toBe(450000); // ₡4,500
  });
 
- it("mensual sigue usando adelanto y CCSS sobre adelanto",()=>{
+ it("mensual sin extras usa adelanto como total sujeto a CCSS",()=>{
   const r=calculateFortnight({monthlySalaryCents:41975593,exemptFromCcss:false});
   expect(r.advanceCents).toBeGreaterThan(0);
   expect(r.ccssCents).toBeGreaterThan(0);

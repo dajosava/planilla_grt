@@ -31,7 +31,7 @@ describe("Lógica quincenal GRT (Excel)",()=>{
   expect(hourlyRateCents(salary,243.36)).toBe(172500); // ₡1,725
  });
 
- it("CCSS solo sobre adelanto",()=>{
+ it("CCSS calcula 10.83% sobre el ingreso salarial indicado",()=>{
   const advance=fortnightAdvanceCents(salary);
   expect(ccssCents(advance)).toBe(Math.round(advance*0.1083));
   expect(ccssCents(advance,true)).toBe(0);
@@ -54,6 +54,7 @@ describe("Lógica quincenal GRT (Excel)",()=>{
   expect(r.doubleRateCents).toBe(172500);
   expect(r.doubleAmountCents).toBe(172500);
   expect(r.additionCents).toBe(r.otAmountCents+r.doubleAmountCents);
+  expect(r.ccssCents).toBe(Math.round((r.advanceCents+r.additionCents)*0.1083));
  });
 
  it("MTSS: feriado mensual suma 1× ordinario y 3× extraordinario",()=>{

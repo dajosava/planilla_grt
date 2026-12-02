@@ -127,7 +127,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     />
     <KpiCard
      label="CCSS (10.83%)" value={money(totalCcss)} tone="amber" icon={<Shield size={18}/>}
-     sub="Solo sobre el adelanto quincenal"
+     sub="Sobre adelanto + extras + feriados + otros pagos"
     />
     <KpiCard
      label="Otras deducciones" value={money(totalOtherDed)} tone={totalOtherDed>0?"danger":"navy"} icon={<Receipt size={18}/>}

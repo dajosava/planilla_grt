@@ -211,7 +211,7 @@ export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionS
   p_shortage:shortage,p_receipt:receipt,p_other_deduction:otherDeduction,
   p_note:note,p_reviewed:form.get("reviewed")==="on",
  });
- dbError(error);revalidatePath("/admin/planilla");return {success:"Conceptos guardados (CCSS recalculada sobre el adelanto)."}
+ dbError(error);revalidatePath("/admin/planilla");return {success:"Conceptos guardados (CCSS recalculada sobre el total de ingresos)."}
 }catch(e){return failure(e)}}
 export async function closePayroll(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const id=z.uuid().parse(form.get("id"));const {error}=await client.rpc("close_payroll",{p_id:id});dbError(error);revalidatePath("/admin/planilla");return {success:"Planilla cerrada. Ya puedes descargar el reporte o enviar las colillas."}}catch(e){return failure(e)}}
 
@@ -411,6 +411,67 @@ export async function sendOnePayslip(_:ActionState,form:FormData):Promise<Action
    };
   }
   return {success:`Colilla enviada a ${to}${draftNote}.`};
+ }catch(e){return failure(e)}
+}
+
+/** Envío temporal y manual del comprobante de Aguinaldo 2026. */
+export async function sendAguinaldo2026Email(_:ActionState,form:FormData):Promise<ActionState>{
+ const {client}=await requireRole("admin");
+ try{
+  const {mailConfigured,sendWithEmailJs}=await import("@/lib/mail/emailjs");
+  const {buildAguinaldo2026EmailHtml}=await import("@/lib/mail/aguinaldo-2026-html");
+
+  if(!mailConfigured()){
+   return {error:"Falta configurar EmailJS (SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY y PRIVATE_KEY)."};
+  }
+
+  const employeeId=z.uuid().parse(form.get("employee_id"));
+  const company=companySchema.parse(form.get("company"));
+  const amountCents=crcToCents(String(form.get("amount")??""));
+  if(!Number.isSafeInteger(amountCents)||amountCents<=0){
+   return {error:"Indicá un monto de aguinaldo mayor que cero."};
+  }
+
+  const {data:employee,error}=await client
+   .from("employees")
+   .select("id,code,full_name,email,department,position,active")
+   .eq("id",employeeId)
+   .eq("department",company)
+   .eq("active",true)
+   .single();
+  dbError(error);
+  if(!employee)return {error:"No se encontró el colaborador activo en la sociedad seleccionada."};
+
+  let to:string;
+  try{
+   to=emailSchema.parse(employee.email);
+  }catch{
+   return {error:`${employee.full_name} no tiene un correo válido registrado.`};
+  }
+
+  const mail=buildAguinaldo2026EmailHtml({
+   employeeName:employee.full_name,
+   employeeCode:employee.code,
+   company,
+   position:employee.position??"",
+   amountCents,
+  });
+  try{
+   await sendWithEmailJs({
+    toEmail:to,
+    toName:employee.full_name,
+    subject:mail.subject,
+    period:"01-12-2025 al 30-11-2026",
+    netPay:mail.netPay,
+    html:mail.html,
+    text:mail.text,
+   });
+  }catch(e){
+   const message=e instanceof Error?e.message:"No se pudo enviar";
+   return {error:`No se pudo enviar a ${to}. ${message.slice(0,200)}`};
+  }
+
+  return {success:`Comprobante de Aguinaldo 2026 enviado a ${to}.`};
  }catch(e){return failure(e)}
 }
 

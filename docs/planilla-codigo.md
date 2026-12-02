@@ -253,17 +253,17 @@ para cada ítem (empleado) de la quincena:
 
 ```text
 si exempt_from_ccss → ccss = 0
-si no               → ccss = round( advance_cents × 0.1083 )
+si no               → ccss = round( (base_cents + addition_cents) × 0.1083 )
 ```
 
-**Importante:** la CCSS se aplica **solo sobre el adelanto**, no sobre extras (como el Excel actual).
+La base incluye adelanto, OT normal, recargo ordinario de feriado, OT de feriado 3× y otros pagos. El trigger `payroll_item_ccss_total` mantiene este cálculo en todas las rutas de actualización. Las planillas cerradas anteriores no se recalculan.
 
-Función: `ccssCents(advance, exempt?)`
+Función: `ccssCents(grossSalary, exempt?)`. Migración: `202612020001_ccss_total_quincena.sql`.
 
 ### Neto quincenal (`calculateFortnight`)
 
 ```text
-addition_cents  = ot_amount + double_amount + other_pay
+addition_cents  = ot_amount + holiday_regular_amount + holiday_ot_amount + other_pay
 deduction_cents = ccss + shortage + receipt + other_deduction
 gross_cents     = advance + addition
 net_cents       = gross − deduction
@@ -467,6 +467,7 @@ Aplicar en Supabase (orden):
 3. **`202611150001_shift_classification_cr.sql`** — clasificación CR y umbrales 8/7/6  
 4. **`202611300001_payroll_quincena_windows.sql`** — ventanas Q1/Q2 (último día→14 / 15→penúltimo)
 5. **`202612010001_mtss_holiday_pay.sql`** — ordinarias de feriado con recargo y extraordinarias a 3×
+6. **`202612020001_ccss_total_quincena.sql`** — CCSS sobre el total de ingresos
 
 ---
 

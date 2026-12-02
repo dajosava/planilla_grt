@@ -250,7 +250,7 @@ No se puede cerrar una planilla si hay ausencias pendientes que bloqueen el cier
 |---|---|
 | Adelanto (mensuales) | Salario mensual ÷ 2 |
 | Valor hora | Salario ÷ horas/mes (redondeo a colón) |
-| CCSS 10.83 % | Sobre el adelanto (0 si exento / por horas) |
+| CCSS 10.83 % | Sobre el total de ingresos: adelanto + extras + feriados + otros pagos (0 si exento / por horas) |
 | Pago por horas | Horas ordinarias del período × tarifa |
 
 Los montos quedan en **snapshot**: si después cambiás el salario del empleado, **no** se recalculan quincenas ya creadas.
@@ -387,6 +387,8 @@ Salario mensual ejemplo ₡419,755.93:
 | CCSS 10.83 % | ₡22,730 |
 | Neto sin extras | ₡187,148 |
 | 2 h extra (×1.5) | ₡5,175 adicionales |
+
+Cuando existen extras, recargos de feriado u otros pagos, la CCSS 10.83 % se recalcula sobre el **total de ingresos de la quincena**, no solamente sobre el adelanto.
 
 Detalle de fórmulas: `docs/planilla-codigo.md`.
 

@@ -6,12 +6,14 @@ import {ActionForm} from "@/components/action-form";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {Badge} from "@/components/ui/badge";
 import {DeleteAguinaldo} from "@/components/delete-aguinaldo";
+import {Aguinaldo2026Email} from "@/components/aguinaldo-2026-email";
 import {
  createAguinaldo,syncAguinaldo,updateAguinaldoItem,closeAguinaldo,deleteAguinaldo,
 } from "../../actions";
 import {COMPANIES,parseCompany} from "@/lib/companies";
 import {money,labels,dateOnly} from "@/lib/format";
 import {aguinaldoPeriod,defaultAguinaldoYear,labelAguinaldo} from "@/lib/payroll";
+import {mailConfigured} from "@/lib/mail/emailjs";
 
 export default async function Page({
  searchParams,
@@ -29,6 +31,14 @@ export default async function Page({
   .eq("company",company)
   .order("year",{ascending:false});
  if(error)throw new Error("No se pudo cargar el aguinaldo. Aplicá la migración 202610200001_aguinaldo.sql.");
+
+ const {data:employees,error:employeesError}=await client
+  .from("employees")
+  .select("id,code,full_name,email,department,position")
+  .eq("active",true)
+  .eq("department",company)
+  .order("full_name");
+ if(employeesError)throw new Error("No se pudieron cargar los colaboradores para el envío.");
 
  const selected=runs?.find(r=>r.id===params.run)??runs?.[0]??null;
  const {data:items,error:itemError}=selected
@@ -51,6 +61,15 @@ export default async function Page({
    title="Aguinaldo"
    description="Acumulación legal (1 dic → 30 nov): bruto salarial ÷ 12. Incluye base, horas extra y otros pagos (comisiones/bonos) de quincenas cerradas."
    actions={<>
+    <Aguinaldo2026Email
+     employees={(employees??[]).map(employee=>({
+      ...employee,
+      email:employee.email??"",
+      position:employee.position??"",
+     }))}
+     company={company}
+     mailReady={mailConfigured()}
+    />
     <Link className="button secondary" href="/admin/planilla">Volver a planilla</Link>
     <Link className="button secondary" href="/admin/planilla/historial">Historial de pagos</Link>
    </>}

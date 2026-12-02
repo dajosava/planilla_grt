@@ -94,10 +94,10 @@ export function holidayOvertimeAmountCents(hours:number,hourlyCents:number):numb
  return Math.round(hours*hourlyCents*3);
 }
 
-/** CCSS solo sobre el adelanto (como en Excel actual). */
-export function ccssCents(advanceCents:number,exempt=false):number{
+/** CCSS sobre el total salarial: base + extras + feriados + otros pagos. */
+export function ccssCents(grossSalaryCents:number,exempt=false):number{
  if(exempt)return 0;
- return Math.round(advanceCents*CCSS_RATE);
+ return Math.round(grossSalaryCents*CCSS_RATE);
 }
 
 export type FortnightInput={
@@ -154,8 +154,8 @@ export function calculateFortnight(input:FortnightInput):FortnightResult{
  const shortage=input.shortageCents??0;
  const receipt=input.receiptCents??0;
  const otherDed=input.otherDeductionCents??0;
- const ccss=ccssCents(advance,input.exemptFromCcss??false);
  const addition=otAmount+doubleAmount+holidayOtAmount+otherPay;
+ const ccss=ccssCents(advance+addition,input.exemptFromCcss??false);
  const deduction=ccss+shortage+receipt+otherDed;
  const {grossCents,netCents}=calculatePayroll({
   baseCents:advance,
