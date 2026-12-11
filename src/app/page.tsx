@@ -8,7 +8,7 @@ export default function Home(){
   <h1>Gasolinera Río Tempisque</h1>
   <p className="muted">Marcación de asistencia y tareas del turno.</p>
   <div className="landing-options landing-options-single">
-   <Link className="option" href="/marcacion">
+   <Link className="option" href="/acceso-reloj">
     <span className="option-icon" aria-hidden="true"><ClipboardCheck size={22}/></span>
     <h2>Marcación y tareas</h2>
     <p>Marca asistencia y completa las tareas del turno.</p>

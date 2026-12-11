@@ -400,7 +400,12 @@ h3{font-size:1rem;margin:0;color:var(--text)}
   55%,100%{transform:scale(2.15);opacity:0}
 }
 .kiosk-conn.is-offline{
-  border-color:rgba(245,165,36,.4);background:var(--status-pending-soft);color:var(--status-pending-text);
+  border-color:rgba(229,72,77,.62);background:rgba(229,72,77,.16);color:#FF8A8F;
+  box-shadow:0 0 10px rgba(229,72,77,.12);
+}
+.kiosk-warning-dot{
+  width:8px;height:8px;border-radius:999px;background:#FF3B45;
+  box-shadow:0 0 8px rgba(255,59,69,.85);
 }
 @media(prefers-reduced-motion:reduce){
  .kiosk-heartbeat-dot,.kiosk-heartbeat-dot::after{animation:none}
@@ -987,6 +992,12 @@ tr:last-child td{border-bottom:0}
   display:block;width:min(180px,70%);height:auto;margin:0 auto 18px;
   background:#FFFFFF;border-radius:12px;padding:10px 12px;
 }
+.kiosk-login-card{
+  --login-navy-2:#202023;--login-navy-3:#2B2B2F;--login-line:#44444A;
+  --login-muted:#A1A1A7;--login-copy:#B5B5BA;--login-green:#20B874;--login-green-soft:#39FF88;
+}
+.kiosk-login-card>.muted{margin:0 0 22px}
+.kiosk-login-card .admin-login-pass-toggle{width:auto}
 
 /* Login admin — panel unificado (sin corte central) */
 .admin-login{

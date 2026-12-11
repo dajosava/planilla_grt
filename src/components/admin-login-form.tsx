@@ -2,11 +2,11 @@
 
 import {useActionState,useState} from "react";
 import {Eye,EyeOff} from "lucide-react";
-import {login} from "@/app/login/actions";
+import {kioskLogin,login} from "@/app/login/actions";
 import type {ActionState} from "@/components/action-form";
 
-export function AdminLoginForm(){
- const [state,formAction,pending]=useActionState(login,{} as ActionState);
+export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
+ const [state,formAction,pending]=useActionState(mode==="kiosk"?kioskLogin:login,{} as ActionState);
  const [showPass,setShowPass]=useState(false);
 
  return (
@@ -48,7 +48,9 @@ export function AdminLoginForm(){
     </div>
    </div>
 
-   <p className="admin-login-hint">Si olvidó la clave, consulte al administrador.</p>
+   <p className="admin-login-hint">
+    {mode==="kiosk"?"Use la cuenta asignada a la tablet de marcación.":"Si olvidó la clave, consulte al administrador."}
+   </p>
 
    {state.error?(
     <p role="alert" className="alert error admin-login-alert">{state.error}</p>

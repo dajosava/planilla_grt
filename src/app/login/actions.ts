@@ -16,6 +16,21 @@ export async function login(_:ActionState,form:FormData):Promise<ActionState>{
  redirect(data?.role==="kiosk"?"/marcacion":"/admin",RedirectType.replace);
 }
 
+export async function kioskLogin(_:ActionState,form:FormData):Promise<ActionState>{
+ const email=String(form.get("email")??"").trim();
+ const password=String(form.get("password")??"");
+ if(!email||!password)return {error:"Ingresa el correo y la contraseña del reloj."};
+ const client=await supabase();
+ const {data:auth,error}=await client.auth.signInWithPassword({email,password});
+ if(error||!auth.user)return {error:"No se pudo iniciar sesión. Revisa las credenciales del reloj."};
+ const {data:profile}=await client.from("profiles").select("role").eq("id",auth.user.id).single();
+ if(profile?.role!=="kiosk"){
+  await client.auth.signOut();
+  return {error:"Esta cuenta no está autorizada para la pantalla de marcación."};
+ }
+ redirect("/marcacion",RedirectType.replace);
+}
+
 export async function logout(){
  const client=await supabase();
  await client.auth.signOut();
