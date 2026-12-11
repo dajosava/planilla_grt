@@ -4,11 +4,8 @@ import {EmptyState} from "@/components/ui/empty-state";
 
 export function Heading({title,description,actions}:{title:string;description?:string;actions?:ReactNode}){
  return <div className="page-heading">
-  <p className="eyebrow">GASOLINERA RÍO TEMPISQUE</p>
-  <div className="page-heading-row">
-   <h1>{title}</h1>
-   {actions?<div className="actions">{actions}</div>:null}
-  </div>
+  <span className="page-heading-title" aria-hidden="true">{title}</span>
+  {actions?<div className="page-heading-row"><div className="actions">{actions}</div></div>:null}
   {description?<p className="muted page-heading-desc">{description}</p>:null}
  </div>;
 }

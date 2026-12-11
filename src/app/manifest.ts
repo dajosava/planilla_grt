@@ -10,8 +10,8 @@ export default function manifest():MetadataRoute.Manifest{
   display:"standalone",
   display_override:["standalone","minimal-ui"],
   orientation:"any",
-  background_color:"#0A1628",
-  theme_color:"#0A1628",
+  background_color:"#151517",
+  theme_color:"#151517",
   lang:"es-CR",
   categories:["business","productivity"],
   icons:[

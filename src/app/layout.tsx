@@ -1,8 +1,10 @@
 import type {Metadata,Viewport} from "next";
-import {Inter} from "next/font/google";
+import {Geist,Geist_Mono,Inter} from "next/font/google";
 import {SerwistProvider} from "@serwist/turbopack/react";
 import "./globals.css";
 
+const geist=Geist({subsets:["latin"],variable:"--font-geist",display:"swap"});
+const geistMono=Geist_Mono({subsets:["latin"],variable:"--font-geist-mono",display:"swap"});
 const inter=Inter({subsets:["latin"],variable:"--font-inter",display:"swap"});
 
 const APP_NAME="Gasolinera Río Tempisque";
@@ -41,7 +43,7 @@ export const metadata:Metadata={
 };
 
 export const viewport:Viewport={
- themeColor:"#0A1628",
+ themeColor:"#151517",
  colorScheme:"dark",
  width:"device-width",
  initialScale:1,
@@ -52,8 +54,8 @@ export default function Layout({children}:{children:React.ReactNode}){
  const disableSw=process.env.NODE_ENV==="development";
 
  return (
-  <html lang="es" className={inter.variable}>
-   <body className={inter.className}>
+  <html lang="es" className={`${geist.variable} ${geistMono.variable} ${inter.variable}`}>
+   <body className={geist.className}>
     <SerwistProvider
      swUrl="/serwist/sw.js"
      disable={disableSw}

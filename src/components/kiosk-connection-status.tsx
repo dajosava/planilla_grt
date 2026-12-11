@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback,useEffect,useState} from "react";
-import {Wifi,WifiOff,Clock3} from "lucide-react";
+import {WifiOff,Clock3} from "lucide-react";
 import {
  parseKioskPresenceList,
  type KioskPresenceList,
@@ -68,7 +68,7 @@ export function KioskConnectionStatus({
    aria-live="polite"
   >
    <span className="kiosk-conn-icon" aria-hidden="true">
-    {online?<Wifi size={15}/>:primary?<WifiOff size={15}/>:<Clock3 size={15}/>}
+    {online?<span className="kiosk-heartbeat-dot"/>:primary?<WifiOff size={15}/>:<Clock3 size={15}/>}
    </span>
    <span className="kiosk-conn-text">
     {online?"Reloj en línea":primary?"Reloj sin señal":"Reloj sin datos"}

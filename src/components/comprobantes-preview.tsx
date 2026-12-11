@@ -154,9 +154,12 @@ export function ComprobantesPreview({
    {/* Impresión lista banco: solo esta tabla */}
    <div className="bank-list-print print-only" aria-hidden="true">
     <header className="bank-list-print-head">
-     <p className="bank-list-print-eyebrow">GASOLINERA RÍO TEMPISQUE · PUEBLO VIEJO, NICOYA</p>
-     <h1>Lista de pagos para el banco{company?` · ${company}`:""}</h1>
-     {periodLabel?<p>Período: {periodLabel} · Moneda: CRC</p>:null}
+     <img className="bank-list-print-logo" src="/logo2.png" alt="Gasolinera Río Tempisque"/>
+     <div>
+      <p className="bank-list-print-eyebrow">GASOLINERA RÍO TEMPISQUE · PUEBLO VIEJO, NICOYA</p>
+      <h1>Lista de pagos para el banco{company?` · ${company}`:""}</h1>
+      {periodLabel?<p>Período: {periodLabel} · Moneda: CRC</p>:null}
+     </div>
     </header>
     <table className="bank-list-table">
      <thead>

@@ -10,10 +10,10 @@ const STATUS_COLORS:Record<string,string>={
 };
 const STATUS_HEX:Record<string,string>={
  pending:"#F5A524",
- in_progress:"#4C9AFF",
+ in_progress:"#29B6F6",
  completed:"#2DD4BF",
  approved:"#2FCB86",
- rejected:"#FF6B6B",
+ rejected:"#E5484D",
 };
 const STATUS_LABEL:Record<string,string>={
  pending:"Pendiente",
@@ -39,7 +39,7 @@ export function StatusDonut({items}:{items:{status:string;count:number}[]}){
  const slices=items.filter(i=>i.count>0).reduce<{status:string;count:number;dash:number;gap:number;offset:number;color:string}[]>((acc,i)=>{
   const len=(i.count/total)*c;
   const offset=acc.reduce((s,x)=>s+x.dash,0);
-  acc.push({status:i.status,count:i.count,dash:len,gap:c-len,offset,color:STATUS_HEX[i.status]??"#8FA3BF"});
+  acc.push({status:i.status,count:i.count,dash:len,gap:c-len,offset,color:STATUS_HEX[i.status]??"#A1A1A7"});
   return acc;
  },[]);
  function filterBy(status:string){
@@ -61,7 +61,7 @@ export function StatusDonut({items}:{items:{status:string;count:number}[]}){
   <ul className="ops-chart-legend">
    {items.map(i=><li key={i.status}>
     <button type="button" onClick={()=>filterBy(i.status)} aria-pressed={params.get("estado")===i.status} title={`Filtrar por ${STATUS_LABEL[i.status]}`}>
-     <span className="swatch" style={{background:STATUS_HEX[i.status]??"#8FA3BF"}} aria-hidden="true"/>
+     <span className="swatch" style={{background:STATUS_HEX[i.status]??"#A1A1A7"}} aria-hidden="true"/>
      <span className="legend-label">{STATUS_LABEL[i.status]??i.status}</span>
      <strong className="tabular">{i.count}</strong>
     </button>

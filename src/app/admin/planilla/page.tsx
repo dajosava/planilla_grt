@@ -110,7 +110,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     </div>
    )}
 
-   <div className="stats">
+   <div className="stats payroll-stats">
     <KpiCard
      label="Empleados en nómina" value={count} tone="navy" icon={<Users size={18}/>}
      sub={<>{reviewed} de {count} revisados · {reviewPct}%</>}

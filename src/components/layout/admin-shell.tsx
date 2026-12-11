@@ -22,7 +22,7 @@ function setCollapsedStore(v:boolean){
 type BadgeKey="late"|"incidents"|"reminders"|"ot"|"attendance";
 type NavItem={href:string;label:string;icon:typeof LayoutDashboard;badgeKey?:BadgeKey};
 const groups:{label:string;items:NavItem[]}[]=[
- {label:"Ops",items:[
+ {label:"Operaciones",items:[
   {href:"/admin/operaciones",label:"Operaciones",icon:ClipboardCheck,badgeKey:"late"},
   {href:"/admin/incidentes",label:"Incidentes",icon:TriangleAlert,badgeKey:"incidents"},
  ]},
@@ -38,11 +38,11 @@ const groups:{label:string;items:NavItem[]}[]=[
 ];
 
 const crumbs:Record<string,string>={
- "/admin":"Resumen","/admin/operaciones":"Operaciones","/admin/operaciones/plantillas":"Plantillas",
+ "/admin":"Resumen de personal","/admin/operaciones":"Operaciones","/admin/operaciones/plantillas":"Plantillas de operaciones",
  "/admin/operaciones/tareas":"Tareas","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
  "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias",
- "/admin/planilla":"Planilla","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
- "/admin/recordatorios":"Recordatorios","/admin/auditoria":"Auditoría",
+ "/admin/planilla":"Planilla quincenal","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
+ "/admin/recordatorios":"Recordatorios y documentación","/admin/auditoria":"Auditoría",
 };
 
 export function AdminShell({
@@ -77,6 +77,13 @@ export function AdminShell({
   acc+=`/${p}`;
   if(crumbs[acc])trail.push({href:acc,label:crumbs[acc]});
  }
+ const isPayrollReport=/^\/admin\/planilla\/[^/]+\/reporte/.test(path);
+ const pageTitle=isPayrollReport
+  ?"Reporte de pagos"
+  :(trail.at(-1)?.label??"Administración");
+ const pageSection=path.startsWith("/admin/operaciones")||path.startsWith("/admin/incidentes")
+  ?"Operaciones"
+  :path.startsWith("/admin/planilla/")?"Planilla":"Administración";
 
  return <AdminBadgesProvider badges={badges}>
  <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
@@ -91,7 +98,7 @@ export function AdminShell({
      height={40}
      decoding="async"
     />
-    <div><strong>Gasolinera Río Tempisque</strong><span>Gestión de Operaciones y personal</span></div>
+    <div><strong>Gasolinera Río Tempisque</strong><span>Gestión de Operaciones y<br/>personal</span></div>
    </Link>
    {groups.map(g=><div className="nav-group" key={g.label}>
     <p className="nav-label">{g.label}</p>
@@ -123,13 +130,10 @@ export function AdminShell({
       {collapsed?<PanelLeft size={18}/>:<PanelLeftClose size={18}/>}
      </button>
      <style>{`@media(min-width:1025px){#desktop-collapse{display:grid!important;place-items:center}}`}</style>
-     <nav className="breadcrumbs" aria-label="Migas de pan">
-      <Link href="/admin">Admin</Link>
-      {trail.map((c,i)=><span key={c.href} style={{display:"contents"}}>
-       <span aria-hidden="true">/</span>
-       {i===trail.length-1?<span className="current">{c.label}</span>:<Link href={c.href}>{c.label}</Link>}
-      </span>)}
-     </nav>
+     <div className="topbar-page-heading">
+      <span>{pageSection}</span>
+      <h1>{pageTitle}</h1>
+     </div>
     </div>
     <div className="topbar-right">
      <KioskConnectionStatus initial={kioskPresence}/>
@@ -147,6 +151,7 @@ export function AdminShell({
 
   <nav className="bottom-nav" aria-label="Accesos rápidos">
    {[
+    {href:"/admin",label:"Resumen",icon:LayoutDashboard},
     {href:"/admin/operaciones",label:"Ops",icon:ClipboardCheck},
     {href:"/admin/incidentes",label:"Alertas",icon:TriangleAlert},
     {href:"/admin/asistencia",label:"Asistencia",icon:Clock3},

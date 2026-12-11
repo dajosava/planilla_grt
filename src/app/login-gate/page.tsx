@@ -13,9 +13,9 @@ function BrandArt(){
   <svg viewBox="0 0 640 340" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" className="admin-login-art">
    <defs>
     <linearGradient id="admin-login-deck-fade" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0%" stopColor="#07101F" stopOpacity="1"/>
-     <stop offset="40%" stopColor="#0B1730" stopOpacity="0.75"/>
-     <stop offset="100%" stopColor="#0B1730" stopOpacity="0"/>
+     <stop offset="0%" stopColor="#29292E" stopOpacity="1"/>
+     <stop offset="40%" stopColor="#242429" stopOpacity="0.82"/>
+     <stop offset="100%" stopColor="#242429" stopOpacity="0"/>
     </linearGradient>
     <radialGradient id="admin-login-sun" cx="50%" cy="50%" r="50%">
      <stop offset="0%" stopColor="#FFC84A" stopOpacity="1"/>
@@ -26,7 +26,7 @@ function BrandArt(){
     </radialGradient>
    </defs>
    <circle cx="440" cy="215" r="136" fill="url(#admin-login-sun)"/>
-   <g stroke="#07101F" strokeWidth="1.6" fill="none">
+   <g stroke="#34343A" strokeWidth="1.8" fill="none">
     <line x1="308" y1="48" x2="340" y2="262"/>
     <line x1="308" y1="48" x2="395" y2="262"/>
     <line x1="308" y1="48" x2="450" y2="262"/>
@@ -39,8 +39,8 @@ function BrandArt(){
     <line x1="308" y1="48" x2="111" y2="262"/>
     <line x1="308" y1="48" x2="56" y2="262"/>
    </g>
-   <polygon points="300,34 316,34 322,262 294,262" fill="#07101F"/>
-   <rect x="0" y="256" width="640" height="10" fill="#07101F"/>
+   <polygon points="300,34 316,34 322,262 294,262" fill="#29292E"/>
+   <rect x="0" y="256" width="640" height="10" fill="#29292E"/>
    <rect x="0" y="266" width="640" height="74" fill="url(#admin-login-deck-fade)"/>
   </svg>
  );

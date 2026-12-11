@@ -77,8 +77,8 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
  return <article className="report">
   <div className="report-toolbar no-print">
    <div>
-    <p className="eyebrow">GASOLINERA RÍO TEMPISQUE · PUEBLO VIEJO, NICOYA</p>
-    <h1>{isDraft?"Vista previa de comprobantes":"Reporte de pagos"} · {company}</h1>
+    <p className="eyebrow">{isDraft?"VISTA PREVIA DE COMPROBANTES":"REPORTE CERRADO"} · RÍO TEMPISQUE</p>
+    <h2 className="report-context-title">{company}</h2>
     <p>Período: {periodo} · Moneda: CRC{isDraft?" · Borrador (aún no cerrado)":""}</p>
    </div>
    <div className="button-row" style={{margin:0}}>
