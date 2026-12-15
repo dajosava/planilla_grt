@@ -12,6 +12,7 @@ export function EmployeePayFields({
  vacationMode="none",
  vacationBalance=0,
  exemptDefault=false,
+ nightShiftDefault=false,
 }:{
  payByHours?:boolean;
  salaryDefault?:string|number;
@@ -21,9 +22,11 @@ export function EmployeePayFields({
  vacationMode?:"none"|"create"|"edit";
  vacationBalance?:number;
  exemptDefault?:boolean;
+ nightShiftDefault?:boolean;
 }){
  const [payByHours,setPayByHours]=useState(!!initialPayByHours);
  const [exempt,setExempt]=useState(!!initialPayByHours||!!exemptDefault);
+ const [nightShift,setNightShift]=useState(!!nightShiftDefault);
 
  function onPayByHoursChange(checked:boolean){
   setPayByHours(checked);
@@ -32,15 +35,6 @@ export function EmployeePayFields({
 
  return (
   <>
-   <label className="checkbox" style={{alignSelf:"center"}}>
-    <input
-     name="pay_by_hours"
-     type="checkbox"
-     checked={payByHours}
-     onChange={e=>onPayByHoursChange(e.target.checked)}
-    />
-    <span>Pago por horas (sin salario mensual fijo)</span>
-   </label>
    {payByHours?(
     <label>Precio por hora (CRC)
      <input
@@ -95,24 +89,48 @@ export function EmployeePayFields({
      <small className="muted">Solo consulta. Para acreditar o descontar usá “Ajustar saldo de vacaciones”.</small>
     </label>
    ):null}
-   {payByHours?(
-    <>
-     <input type="hidden" name="exempt_from_ccss" value="on"/>
-     <p className="muted small" style={{margin:0,alignSelf:"center"}}>
-      Exento de CCSS (automático en pago por horas: no se rebaja en planilla).
-     </p>
-    </>
-   ):(
-    <label className="checkbox" style={{alignSelf:"center"}}>
+
+   <div className="employee-flags">
+    <label className="checkbox">
      <input
-      name="exempt_from_ccss"
+      name="pay_by_hours"
       type="checkbox"
-      checked={exempt}
-      onChange={e=>setExempt(e.target.checked)}
+      checked={payByHours}
+      onChange={e=>onPayByHoursChange(e.target.checked)}
      />
-     <span>Exento de CCSS</span>
+     <span>Pago por horas (sin salario mensual fijo)</span>
     </label>
-   )}
+    {payByHours?(
+     <>
+      <input type="hidden" name="exempt_from_ccss" value="on"/>
+      <p className="muted small employee-flags-note">
+       Exento de CCSS (automático en pago por horas: no se rebaja en planilla).
+      </p>
+     </>
+    ):(
+     <label className="checkbox">
+      <input
+       name="exempt_from_ccss"
+       type="checkbox"
+       checked={exempt}
+       onChange={e=>setExempt(e.target.checked)}
+      />
+      <span>Exento de CCSS</span>
+     </label>
+    )}
+    <label className="checkbox">
+     <input
+      name="night_shift"
+      type="checkbox"
+      checked={nightShift}
+      onChange={e=>setNightShift(e.target.checked)}
+     />
+     <span>Turno de noche</span>
+    </label>
+    <small className="muted employee-flags-hint">
+     Turno de noche: 6 h ordinarias (1×) por quincena. Editable en planilla.
+    </small>
+   </div>
   </>
  );
 }

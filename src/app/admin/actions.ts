@@ -50,6 +50,7 @@ export async function createEmployee(_:ActionState,form:FormData):Promise<Action
    ...fields(form),
    exempt_from_ccss:form.get("exempt_from_ccss")==="on",
    pay_by_hours:form.get("pay_by_hours")==="on",
+   night_shift:form.get("night_shift")==="on",
   });
   const {error}=await client.rpc("create_employee",{
    p_code:v.code,
@@ -66,6 +67,7 @@ export async function createEmployee(_:ActionState,form:FormData):Promise<Action
    p_exempt_ccss:v.pay_by_hours?true:v.exempt_from_ccss,
    p_pay_by_hours:v.pay_by_hours,
    p_hourly_rate:v.pay_by_hours?crcToCents(v.hourly_rate||"0"):0,
+   p_night_shift:v.night_shift,
   });
   dbError(error);
   revalidatePath("/admin");
@@ -202,6 +204,7 @@ export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionS
  const otHours=z.coerce.number().min(0).max(400).parse(form.get("ot_hours")||"0");
  const otDoubleHours=z.coerce.number().min(0).max(400).parse(form.get("ot_double_hours")||"0");
  const otTripleHours=z.coerce.number().min(0).max(400).parse(form.get("ot_triple_hours")||"0");
+ const restDayOtHours=z.coerce.number().min(0).max(400).parse(form.get("rest_day_ot_hours")||"0");
  const doubleHours=z.coerce.number().min(0).max(400).parse(form.get("double_hours")||"0");
  const otherPay=crcToCents(String(form.get("other_pay")||"0"));
  const shortage=crcToCents(String(form.get("shortage")||"0"));
@@ -213,6 +216,7 @@ export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionS
   p_shortage:shortage,p_receipt:receipt,p_other_deduction:otherDeduction,
   p_note:note,p_reviewed:form.get("reviewed")==="on",
   p_ot_double_hours:otDoubleHours,p_ot_triple_hours:otTripleHours,
+  p_rest_day_ot_hours:restDayOtHours,
  });
  dbError(error);revalidatePath("/admin/planilla");return {success:"Conceptos guardados (CCSS recalculada sobre el total de ingresos)."}
 }catch(e){return failure(e)}}
@@ -649,7 +653,12 @@ export async function deleteAguinaldo(_:ActionState,form:FormData):Promise<Actio
 export async function updateEmployee(_:ActionState,form:FormData):Promise<ActionState>{
  const {client}=await requireRole("admin");
  try{
-  const raw={...fields(form),exempt_from_ccss:form.get("exempt_from_ccss")==="on",pay_by_hours:form.get("pay_by_hours")==="on"};
+  const raw={
+   ...fields(form),
+   exempt_from_ccss:form.get("exempt_from_ccss")==="on",
+   pay_by_hours:form.get("pay_by_hours")==="on",
+   night_shift:form.get("night_shift")==="on",
+  };
   const v=z.object({
    id:z.uuid(),
    full_name:z.string().trim().min(3).max(120),
@@ -663,6 +672,7 @@ export async function updateEmployee(_:ActionState,form:FormData):Promise<Action
    hours_month:z.coerce.number().min(1).max(400).default(243.36),
    exempt_from_ccss:z.coerce.boolean().default(false),
    pay_by_hours:z.coerce.boolean().default(false),
+   night_shift:z.coerce.boolean().default(false),
   }).superRefine((val,ctx)=>{
    if(val.pay_by_hours){
     if(!val.hourly_rate||val.hourly_rate==="0"||!/^\d{1,9}(\.\d{1,2})?$/.test(val.hourly_rate)){
@@ -685,6 +695,7 @@ export async function updateEmployee(_:ActionState,form:FormData):Promise<Action
    p_exempt_ccss:v.pay_by_hours?true:v.exempt_from_ccss,
    p_pay_by_hours:v.pay_by_hours,
    p_hourly_rate:v.pay_by_hours?crcToCents(v.hourly_rate||"0"):0,
+   p_night_shift:v.night_shift,
   });
   dbError(error);
   revalidatePath("/admin/empleados");

@@ -136,6 +136,7 @@ export default async function Page({
       const extras=r.ot_amount_cents
        +r.ot_double_amount_cents
        +r.ot_triple_amount_cents
+       +r.rest_day_ot_amount_cents
        +r.double_amount_cents
        +r.holiday_ot_amount_cents
        +r.other_pay_cents;

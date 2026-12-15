@@ -44,6 +44,7 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
   const extras=Number(i.ot_amount_cents??0)
    +Number(i.ot_double_amount_cents??0)
    +Number(i.ot_triple_amount_cents??0)
+   +Number((i as {rest_day_ot_amount_cents?:number|null}).rest_day_ot_amount_cents??0)
    +Number(i.double_amount_cents??0)
    +Number(i.holiday_ot_amount_cents??0)
    +Number(i.other_pay_cents??0);

@@ -136,6 +136,8 @@ export function linesFromPayrollItem(i:{
  double_amount_cents?:number|null;
  holiday_ot_hours?:number|null;
  holiday_ot_amount_cents?:number|null;
+ rest_day_ot_hours?:number|null;
+ rest_day_ot_amount_cents?:number|null;
  pay_by_hours?:boolean|null;
  other_pay_cents?:number|null;
  ccss_cents?:number|null;
@@ -168,6 +170,13 @@ export function linesFromPayrollItem(i:{
   label:"Horas extra en feriado (3×)",
   hours:holidayOtH?holidayOtH.toFixed(2):"",
   amountCents:holidayOtAmt,
+ });
+ const restH=Number(i.rest_day_ot_hours||0);
+ const restAmt=Number(i.rest_day_ot_amount_cents||0);
+ if(restH>0||restAmt>0)income.push({
+  label:"Horas por no descanso (turno noche)",
+  hours:restH?restH.toFixed(2):"",
+  amountCents:restAmt,
  });
  const other=Number(i.other_pay_cents||0);
  if(other>0)income.push({label:"Otros pagos / comisiones",hours:"",amountCents:other});

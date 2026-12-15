@@ -42,6 +42,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
   s+Number(i.ot_amount_cents??0)
    +Number(i.ot_double_amount_cents??0)
    +Number(i.ot_triple_amount_cents??0)
+   +Number((i as {rest_day_ot_amount_cents?:number|null}).rest_day_ot_amount_cents??0)
    +Number(i.double_amount_cents??0)
    +Number(i.holiday_ot_amount_cents??0)
    +Number(i.other_pay_cents??0),0);
@@ -159,6 +160,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
        double_amount_cents:i.double_amount_cents==null?null:Number(i.double_amount_cents),
        holiday_ot_hours:i.holiday_ot_hours==null?null:Number(i.holiday_ot_hours),
        holiday_ot_amount_cents:i.holiday_ot_amount_cents==null?null:Number(i.holiday_ot_amount_cents),
+       rest_day_ot_hours:(i as {rest_day_ot_hours?:number|null}).rest_day_ot_hours==null
+        ?null
+        :Number((i as {rest_day_ot_hours?:number|null}).rest_day_ot_hours),
+       rest_day_ot_amount_cents:(i as {rest_day_ot_amount_cents?:number|null}).rest_day_ot_amount_cents==null
+        ?null
+        :Number((i as {rest_day_ot_amount_cents?:number|null}).rest_day_ot_amount_cents),
        other_pay_cents:i.other_pay_cents==null?null:Number(i.other_pay_cents),
        ccss_cents:i.ccss_cents==null?null:Number(i.ccss_cents),
        shortage_cents:i.shortage_cents==null?null:Number(i.shortage_cents),

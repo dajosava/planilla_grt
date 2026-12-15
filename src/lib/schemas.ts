@@ -19,6 +19,7 @@ export const employeeSchema=z.object({
  hours_month:z.coerce.number().min(1).max(400).optional().default(243.36),
  exempt_from_ccss:z.coerce.boolean().default(false),
  pay_by_hours:z.coerce.boolean().default(false),
+ night_shift:z.coerce.boolean().default(false),
 }).superRefine((v,ctx)=>{
  if(v.pay_by_hours){
   if(!v.hourly_rate||v.hourly_rate==="0"||!/^\d{1,9}(\.\d{1,2})?$/.test(v.hourly_rate)){

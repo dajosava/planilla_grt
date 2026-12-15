@@ -28,6 +28,8 @@ export type PayrollListItem={
  double_amount_cents:number|null;
  holiday_ot_hours:number|null;
  holiday_ot_amount_cents:number|null;
+ rest_day_ot_hours:number|null;
+ rest_day_ot_amount_cents:number|null;
  other_pay_cents:number|null;
  ccss_cents:number|null;
  shortage_cents:number|null;
@@ -52,6 +54,7 @@ function extrasCents(i:PayrollListItem){
  return Number(i.ot_amount_cents??0)
   +Number(i.ot_double_amount_cents??0)
   +Number(i.ot_triple_amount_cents??0)
+  +Number(i.rest_day_ot_amount_cents??0)
   +Number(i.double_amount_cents??0)
   +Number(i.holiday_ot_amount_cents??0)
   +Number(i.other_pay_cents??0);
@@ -332,6 +335,12 @@ function EditPayrollItemModal({
       <input type="hidden" name="id" value={item.id}/>
       <div className="form-grid modal-form-grid template-edit-form" style={{marginTop:14}}>
        <OtTypedHoursFields item={item} hourlyCents={hourlyCents}/>
+       <label>Recargo no descanso (turno noche)
+        <input name="rest_day_ot_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.rest_day_ot_hours??0)}/>
+        <small className="muted">
+         Horas ordinarias (1×). Suele ser 6 si tiene “Turno de noche”. Poné 0 para quitar el recargo.
+        </small>
+       </label>
        <label>Horas ordinarias en feriado
         <input name="double_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.double_hours??0)}/>
         <small className="muted">

@@ -27,6 +27,7 @@ export type EmployeeListItem={
  vacation_balance:number;
  exempt_from_ccss:boolean;
  pay_by_hours:boolean;
+ night_shift:boolean;
  hourly_rate_cents:number;
  active:boolean;
 };
@@ -74,6 +75,7 @@ function EditEmployeeModal({
       </div>
       <div className="modal-head-actions">
        {employee.pay_by_hours?<Badge tone="pending">Por horas</Badge>:null}
+       {employee.night_shift?<Badge tone="progress">Turno noche</Badge>:null}
        <Badge tone={employee.active?"approved":"pending"}>{employee.active?"Activo":"Inactivo"}</Badge>
        <button
         type="button"
@@ -112,6 +114,7 @@ function EditEmployeeModal({
        vacationMode="edit"
        vacationBalance={employee.vacation_balance}
        exemptDefault={employee.exempt_from_ccss}
+       nightShiftDefault={employee.night_shift}
       />
       {(state.error||state.success)&&(
        <div className="form-footer" style={{justifyContent:"flex-start"}}>
@@ -224,6 +227,7 @@ export function EmployeesDirectory({
        <span className="employee-dir-dept muted small">{e.department}</span>
        <span className="employee-dir-badges">
         {e.pay_by_hours?<Badge tone="pending">Por horas</Badge>:null}
+        {e.night_shift?<Badge tone="progress">Turno noche</Badge>:null}
         <Badge tone={e.active?"approved":"pending"}>{e.active?"Activo":"Inactivo"}</Badge>
        </span>
       </button>

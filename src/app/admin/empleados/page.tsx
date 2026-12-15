@@ -71,6 +71,7 @@ export default async function Page({
   vacation_balance:Number(e.vacation_balance),
   exempt_from_ccss:!!e.exempt_from_ccss,
   pay_by_hours:!!(e as {pay_by_hours?:boolean}).pay_by_hours,
+  night_shift:!!(e as {night_shift?:boolean}).night_shift,
   hourly_rate_cents:Number((e as {hourly_rate_cents?:number}).hourly_rate_cents??0),
   active:!!e.active,
  }));
