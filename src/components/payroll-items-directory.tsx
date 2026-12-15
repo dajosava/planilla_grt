@@ -78,6 +78,52 @@ function otPayCents(hours:number,hourlyCents:number){
  try{return overtimeAmountCents(hours,hourlyCents)}catch{return 0}
 }
 
+const NIGHT_SHIFT_REST_HOURS=6;
+
+function NightShiftRestDayFields({
+ item,hourlyCents,
+}:{
+ item:PayrollListItem;
+ hourlyCents:number;
+}){
+ const initialHours=Number(item.rest_day_ot_hours??0);
+ const [on,setOn]=useState(initialHours>0);
+ const [hours,setHours]=useState(initialHours>0?initialHours:NIGHT_SHIFT_REST_HOURS);
+ const h=on?Math.max(0,Number.isFinite(hours)?hours:0):0;
+ const pay=h>0&&hourlyCents>0?Math.round(h*hourlyCents):0;
+
+ function toggle(checked:boolean){
+  setOn(checked);
+  if(checked&&(!(hours>0)||!Number.isFinite(hours)))setHours(NIGHT_SHIFT_REST_HOURS);
+ }
+
+ return (
+  <div className="night-shift-rest">
+   <label className="ot-typed-check night-shift-rest-check">
+    <input type="checkbox" checked={on} onChange={e=>toggle(e.target.checked)}/>
+    <span>Turno de noche</span>
+   </label>
+   <label className="night-shift-rest-hours">
+    <span>Horas por no descanso (1×)</span>
+    <input
+     name="rest_day_ot_hours"
+     type="number"
+     min="0"
+     max="400"
+     step="0.01"
+     disabled={!on}
+     value={on?(Number.isFinite(hours)?hours:"") : 0}
+     onChange={e=>setHours(e.target.value===""?NaN:Number(e.target.value))}
+    />
+   </label>
+   <p className="muted small" style={{margin:0}}>
+    {on
+     ?<>Acredita {h||0} h ordinarias · <strong className="tabular">{money(pay)}</strong></>
+     :"Sin recargo. Al marcar se cargan 6 h a valor hora normal."}
+   </p>
+  </div>
+ );
+}
 
 function OtTypedHoursFields({
  item,hourlyCents,
@@ -335,12 +381,7 @@ function EditPayrollItemModal({
       <input type="hidden" name="id" value={item.id}/>
       <div className="form-grid modal-form-grid template-edit-form" style={{marginTop:14}}>
        <OtTypedHoursFields item={item} hourlyCents={hourlyCents}/>
-       <label>Recargo no descanso (turno noche)
-        <input name="rest_day_ot_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.rest_day_ot_hours??0)}/>
-        <small className="muted">
-         Horas ordinarias (1×). Suele ser 6 si tiene “Turno de noche”. Poné 0 para quitar el recargo.
-        </small>
-       </label>
+       <NightShiftRestDayFields item={item} hourlyCents={hourlyCents}/>
        <label>Horas ordinarias en feriado
         <input name="double_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.double_hours??0)}/>
         <small className="muted">
