@@ -5,7 +5,7 @@ import type {ActionState} from "@/components/action-form";
 import {ActionForm} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
 import {money,dateOnly} from "@/lib/format";
-import {overtimeAmountCents} from "@/lib/payroll";
+import {doubleOvertimeAmountCents,overtimeAmountCents,tripleOvertimeAmountCents} from "@/lib/payroll";
 import {
  updatePayroll,syncPayrollOt,approvePayrollOt,rejectPayrollOt,
 } from "@/app/admin/actions";
@@ -20,6 +20,10 @@ export type PayrollListItem={
  hourly_rate_cents:number|null;
  ot_hours:number|null;
  ot_amount_cents:number|null;
+ ot_double_hours:number|null;
+ ot_double_amount_cents:number|null;
+ ot_triple_hours:number|null;
+ ot_triple_amount_cents:number|null;
  double_hours:number|null;
  double_amount_cents:number|null;
  holiday_ot_hours:number|null;
@@ -46,6 +50,8 @@ function normalizeQuery(value:string){
 
 function extrasCents(i:PayrollListItem){
  return Number(i.ot_amount_cents??0)
+  +Number(i.ot_double_amount_cents??0)
+  +Number(i.ot_triple_amount_cents??0)
   +Number(i.double_amount_cents??0)
   +Number(i.holiday_ot_amount_cents??0)
   +Number(i.other_pay_cents??0);
@@ -67,6 +73,90 @@ function StatusBadge({item}:{item:PayrollListItem}){
 function otPayCents(hours:number,hourlyCents:number){
  if(!(hours>0)||!(hourlyCents>0))return 0;
  try{return overtimeAmountCents(hours,hourlyCents)}catch{return 0}
+}
+
+
+function OtTypedHoursFields({
+ item,hourlyCents,
+}:{
+ item:PayrollListItem;
+ hourlyCents:number;
+}){
+ const [simpleOn,setSimpleOn]=useState(Number(item.ot_hours??0)>0);
+ const [doubleOn,setDoubleOn]=useState(Number(item.ot_double_hours??0)>0);
+ const [tripleOn,setTripleOn]=useState(Number(item.ot_triple_hours??0)>0);
+ const [simpleH,setSimpleH]=useState(Number(item.ot_hours??0));
+ const [doubleH,setDoubleH]=useState(Number(item.ot_double_hours??0));
+ const [tripleH,setTripleH]=useState(Number(item.ot_triple_hours??0));
+ const s=simpleOn?Math.max(0,Number.isFinite(simpleH)?simpleH:0):0;
+ const d=doubleOn?Math.max(0,Number.isFinite(doubleH)?doubleH:0):0;
+ const t=tripleOn?Math.max(0,Number.isFinite(tripleH)?tripleH:0):0;
+ let pay=0;
+ try{
+  if(s>0&&hourlyCents>0)pay+=overtimeAmountCents(s,hourlyCents);
+  if(d>0&&hourlyCents>0)pay+=doubleOvertimeAmountCents(d,hourlyCents);
+  if(t>0&&hourlyCents>0)pay+=tripleOvertimeAmountCents(t,hourlyCents);
+ }catch{/* ignore */}
+ return <div className="ot-typed-hours">
+  <p className="ot-typed-hours-title">Horas extras</p>
+  <div className="ot-typed-hours-grid">
+   <label className="ot-typed-row">
+    <span className="ot-typed-check">
+     <input type="checkbox" checked={simpleOn} onChange={e=>{
+      setSimpleOn(e.target.checked);
+     }}/>
+     <span>Simples (1.5×)</span>
+    </span>
+    <input
+     name="ot_hours"
+     type="number"
+     min="0"
+     max="400"
+     step="0.01"
+     disabled={!simpleOn}
+     value={simpleOn?(Number.isFinite(simpleH)?simpleH:"") : 0}
+     onChange={e=>setSimpleH(e.target.value===""?NaN:Number(e.target.value))}
+    />
+   </label>
+   <label className="ot-typed-row">
+    <span className="ot-typed-check">
+     <input type="checkbox" checked={doubleOn} onChange={e=>setDoubleOn(e.target.checked)}/>
+     <span>Dobles (2×)</span>
+    </span>
+    <input
+     name="ot_double_hours"
+     type="number"
+     min="0"
+     max="400"
+     step="0.01"
+     disabled={!doubleOn}
+     value={doubleOn?(Number.isFinite(doubleH)?doubleH:"") : 0}
+     onChange={e=>setDoubleH(e.target.value===""?NaN:Number(e.target.value))}
+    />
+   </label>
+   <label className="ot-typed-row">
+    <span className="ot-typed-check">
+     <input type="checkbox" checked={tripleOn} onChange={e=>setTripleOn(e.target.checked)}/>
+     <span>Triples (3×)</span>
+    </span>
+    <input
+     name="ot_triple_hours"
+     type="number"
+     min="0"
+     max="400"
+     step="0.01"
+     disabled={!tripleOn}
+     value={tripleOn?(Number.isFinite(tripleH)?tripleH:"") : 0}
+     onChange={e=>setTripleH(e.target.value===""?NaN:Number(e.target.value))}
+    />
+   </label>
+  </div>
+  <p className="muted small ot-typed-hours-total">
+   Total extras tipificadas: <strong className="tabular">{money(pay)}</strong>
+   {" "}· valor hora {money(hourlyCents)}
+  </p>
+  <small className="muted">Marcá el tipo y la cantidad. Si las editás manualmente se consideran aprobadas.</small>
+ </div>;
 }
 
 /** Aprobar OT con horas editables y total a pagar en vivo (1.5×). */
@@ -241,10 +331,7 @@ function EditPayrollItemModal({
      >
       <input type="hidden" name="id" value={item.id}/>
       <div className="form-grid modal-form-grid template-edit-form" style={{marginTop:14}}>
-       <label>Horas extra (1.5×)
-        <input name="ot_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.ot_hours??0)}/>
-        <small className="muted">Si las editás manualmente se consideran aprobadas.</small>
-       </label>
+       <OtTypedHoursFields item={item} hourlyCents={hourlyCents}/>
        <label>Horas ordinarias en feriado
         <input name="double_hours" type="number" min="0" max="400" step="0.01" defaultValue={Number(item.double_hours??0)}/>
         <small className="muted">

@@ -40,6 +40,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
  const totalAdvance=list.reduce((s,i)=>s+Number(i.base_cents),0);
  const totalExtras=list.reduce((s,i)=>
   s+Number(i.ot_amount_cents??0)
+   +Number(i.ot_double_amount_cents??0)
+   +Number(i.ot_triple_amount_cents??0)
    +Number(i.double_amount_cents??0)
    +Number(i.holiday_ot_amount_cents??0)
    +Number(i.other_pay_cents??0),0);
@@ -149,6 +151,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
        hourly_rate_cents:i.hourly_rate_cents==null?null:Number(i.hourly_rate_cents),
        ot_hours:i.ot_hours==null?null:Number(i.ot_hours),
        ot_amount_cents:i.ot_amount_cents==null?null:Number(i.ot_amount_cents),
+       ot_double_hours:i.ot_double_hours==null?null:Number(i.ot_double_hours),
+       ot_double_amount_cents:i.ot_double_amount_cents==null?null:Number(i.ot_double_amount_cents),
+       ot_triple_hours:i.ot_triple_hours==null?null:Number(i.ot_triple_hours),
+       ot_triple_amount_cents:i.ot_triple_amount_cents==null?null:Number(i.ot_triple_amount_cents),
        double_hours:i.double_hours==null?null:Number(i.double_hours),
        double_amount_cents:i.double_amount_cents==null?null:Number(i.double_amount_cents),
        holiday_ot_hours:i.holiday_ot_hours==null?null:Number(i.holiday_ot_hours),

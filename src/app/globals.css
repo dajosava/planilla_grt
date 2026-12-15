@@ -176,7 +176,10 @@ h3{font-size:1rem;margin:0;color:var(--text)}
   border-bottom:1px solid var(--border);background:rgba(21,21,23,.96);
   display:flex;align-items:center;gap:14px;padding:0 24px;
 }
-.content{padding:32px 28px 56px;max-width:1220px;width:100%;margin:0 auto;min-width:0}
+.content{
+  width:100%;max-width:none;min-width:0;margin:0;
+  padding:32px clamp(18px,2vw,40px) 56px;
+}
 .page-heading{margin-bottom:20px}
 .page-heading-title{display:none}
 .page-heading-row{
@@ -554,6 +557,29 @@ a.kpi-card:hover,button.kpi-card:hover{background:var(--surface-2);border-color:
   display:inline-block;margin-right:2px;font-size:.62em;vertical-align:.22em;letter-spacing:0;
 }
 
+
+/* Extras tipificadas (simples / dobles / triples) */
+.ot-typed-hours{
+  grid-column:1 / -1;display:grid;gap:10px;padding:12px 14px;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface-2);
+}
+.ot-typed-hours-title{margin:0;font-size:13px;font-weight:700;color:var(--text)}
+.ot-typed-hours-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ot-typed-row{display:grid;gap:6px;margin:0}
+.ot-typed-check{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text)}
+.ot-typed-check input[type="checkbox"]{
+  -webkit-appearance:checkbox!important;appearance:auto!important;
+  width:14px!important;height:14px!important;min-width:14px!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;flex:0 0 14px;
+  accent-color:var(--green-400);cursor:pointer;color-scheme:light;
+}
+.ot-typed-row input[type=number]{width:100%}
+.ot-typed-row input[type=number]:disabled{opacity:.45}
+.ot-typed-hours-total{margin:0}
+@media(max-width:760px){
+  .ot-typed-hours-grid{grid-template-columns:1fr}
+}
 /* Resumen gerencial */
 .summary-hero{
   display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:0 0 20px;
@@ -2080,3 +2106,4 @@ button.photo-thumb{
   .bank-list-table th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4;margin:12mm}
 }
+

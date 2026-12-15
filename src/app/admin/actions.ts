@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 import {revalidatePath} from "next/cache";import {z} from "zod";import {requireRole} from "@/lib/auth";import {employeeSchema,dateSchema,cedulaSchema,emailSchema,companySchema} from "@/lib/schemas";import {crcToCents,crcToCentsSigned} from "@/lib/payroll";import type {ActionState} from "@/components/action-form";
 function fields(form:FormData){return Object.fromEntries(form.entries())}
 function failure(error:unknown):ActionState{if(error instanceof z.ZodError)return {error:"Revisa los campos del formulario."};return {error:error instanceof Error?error.message:"No se pudo guardar el registro."};}
@@ -200,6 +200,8 @@ export async function createPayroll(_:ActionState,form:FormData):Promise<ActionS
 export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{
  const id=z.uuid().parse(form.get("id"));
  const otHours=z.coerce.number().min(0).max(400).parse(form.get("ot_hours")||"0");
+ const otDoubleHours=z.coerce.number().min(0).max(400).parse(form.get("ot_double_hours")||"0");
+ const otTripleHours=z.coerce.number().min(0).max(400).parse(form.get("ot_triple_hours")||"0");
  const doubleHours=z.coerce.number().min(0).max(400).parse(form.get("double_hours")||"0");
  const otherPay=crcToCents(String(form.get("other_pay")||"0"));
  const shortage=crcToCents(String(form.get("shortage")||"0"));
@@ -210,6 +212,7 @@ export async function updatePayroll(_:ActionState,form:FormData):Promise<ActionS
   p_id:id,p_ot_hours:otHours,p_double_hours:doubleHours,p_other_pay:otherPay,
   p_shortage:shortage,p_receipt:receipt,p_other_deduction:otherDeduction,
   p_note:note,p_reviewed:form.get("reviewed")==="on",
+  p_ot_double_hours:otDoubleHours,p_ot_triple_hours:otTripleHours,
  });
  dbError(error);revalidatePath("/admin/planilla");return {success:"Conceptos guardados (CCSS recalculada sobre el total de ingresos)."}
 }catch(e){return failure(e)}}
@@ -688,3 +691,4 @@ export async function updateEmployee(_:ActionState,form:FormData):Promise<Action
   return {success:"Datos actualizados. Las planillas existentes conservan su información histórica."};
  }catch(e){return failure(e)}
 }
+

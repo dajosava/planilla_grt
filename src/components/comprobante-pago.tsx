@@ -128,6 +128,10 @@ export function linesFromPayrollItem(i:{
  base_cents:number;
  ot_hours?:number|null;
  ot_amount_cents?:number|null;
+ ot_double_hours?:number|null;
+ ot_double_amount_cents?:number|null;
+ ot_triple_hours?:number|null;
+ ot_triple_amount_cents?:number|null;
  double_hours?:number|null;
  double_amount_cents?:number|null;
  holiday_ot_hours?:number|null;
@@ -144,7 +148,13 @@ export function linesFromPayrollItem(i:{
  ];
  const otH=Number(i.ot_hours||0);
  const otAmt=Number(i.ot_amount_cents||0);
- if(otH>0||otAmt>0)income.push({label:"Horas extra (1.5×)",hours:otH?otH.toFixed(2):"",amountCents:otAmt});
+ if(otH>0||otAmt>0)income.push({label:"Horas extra simples (1.5×)",hours:otH?otH.toFixed(2):"",amountCents:otAmt});
+ const otDblH=Number(i.ot_double_hours||0);
+ const otDblAmt=Number(i.ot_double_amount_cents||0);
+ if(otDblH>0||otDblAmt>0)income.push({label:"Horas extra dobles (2×)",hours:otDblH?otDblH.toFixed(2):"",amountCents:otDblAmt});
+ const otTriH=Number(i.ot_triple_hours||0);
+ const otTriAmt=Number(i.ot_triple_amount_cents||0);
+ if(otTriH>0||otTriAmt>0)income.push({label:"Horas extra triples (3×)",hours:otTriH?otTriH.toFixed(2):"",amountCents:otTriAmt});
  const dblH=Number(i.double_hours||0);
  const dblAmt=Number(i.double_amount_cents||0);
  if(dblH>0||dblAmt>0)income.push({

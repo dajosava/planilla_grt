@@ -1,4 +1,4 @@
-import {z} from "zod";
+﻿import {z} from "zod";
 
 /** Constantes alineadas a xls_actual/LOGICA-PLANILLA.md */
 export const CCSS_RATE=0.1083;
@@ -68,6 +68,16 @@ export function dailyWageCents(monthlySalaryCents:number):number{
 export function overtimeAmountCents(otHours:number,hourlyCents:number):number{
  if(otHours<0)throw new Error("Las horas extra no pueden ser negativas.");
  return Math.round(otHours*hourlyCents*OT_FACTOR);
+}
+
+export function doubleOvertimeAmountCents(hours:number,hourlyCents:number):number{
+ if(hours<0)throw new Error("Las horas extra dobles no pueden ser negativas.");
+ return Math.round(hours*hourlyCents*2);
+}
+
+export function tripleOvertimeAmountCents(hours:number,hourlyCents:number):number{
+ if(hours<0)throw new Error("Las horas extra triples no pueden ser negativas.");
+ return Math.round(hours*hourlyCents*3);
 }
 
 export function doubleAmountCents(doubleHours:number,doubleRateCents:number):number{
@@ -249,3 +259,4 @@ export function fortnightBounds(yearMonth:string,half:1|2):{start:string;end:str
 export function labelFortnight(periodStart:string,periodEnd:string):string{
  return `${periodStart} → ${periodEnd}`;
 }
+
