@@ -2,10 +2,22 @@ import type {ReactNode} from "react";
 import {ChevronDown} from "lucide-react";
 import {EmptyState} from "@/components/ui/empty-state";
 
-export function Heading({title,description,actions}:{title:string;description?:string;actions?:ReactNode}){
+export function Heading({
+ title,description,actions,leading,
+}:{
+ title:string;
+ description?:string;
+ actions?:ReactNode;
+ leading?:ReactNode;
+}){
  return <div className="page-heading">
   <span className="page-heading-title" aria-hidden="true">{title}</span>
-  {actions?<div className="page-heading-row"><div className="actions">{actions}</div></div>:null}
+  {(leading||actions)?(
+   <div className="page-heading-row">
+    {leading??null}
+    {actions?<div className="actions">{actions}</div>:null}
+   </div>
+  ):null}
   {description?<p className="muted page-heading-desc">{description}</p>:null}
  </div>;
 }

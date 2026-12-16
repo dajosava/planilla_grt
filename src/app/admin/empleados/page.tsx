@@ -105,17 +105,19 @@ export default async function Page({
   />
 
   {tab==="directorio"&&(
-   <Panel title="">
-    <div className="empleados-dir-toolbar">
-     <EmployeesAreaFilter area={area} counts={counts} total={list.length}/>
-    </div>
-    {area?<p className="muted small">Mostrando {filtered.length} de {area}.</p>:null}
-    {!list.length?<Empty text="Registra el primer empleado para comenzar."/>:(
-     !filtered.length?<Empty text={area?`No hay empleados en ${area}.`:"No hay empleados."}/>:(
-      <EmployeesDirectory employees={directory} today={today}/>
-     )
-    )}
-   </Panel>
+   <div className="empleados-dir-fill">
+    <Panel title="">
+     <div className="empleados-dir-toolbar">
+      <EmployeesAreaFilter area={area} counts={counts} total={list.length}/>
+     </div>
+     {area?<p className="muted small">Mostrando {filtered.length} de {area}.</p>:null}
+     {!list.length?<Empty text="Registra el primer empleado para comenzar."/>:(
+      !filtered.length?<Empty text={area?`No hay empleados en ${area}.`:"No hay empleados."}/>:(
+       <EmployeesDirectory employees={directory} today={today}/>
+      )
+     )}
+    </Panel>
+   </div>
   )}
 
   {tab==="registrar"&&(

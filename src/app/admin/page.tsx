@@ -1,8 +1,10 @@
 import Link from "next/link";
-import {Users,Clock3,ClipboardList,AlarmClock} from "lucide-react";
+import {Users,Clock3} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {todayCR} from "@/lib/format";
+import {fortnightBounds} from "@/lib/payroll";
+import {classifyShift,overtimeHours} from "@/lib/shift-cr";
 import {PersonnelDayBoard,type DashboardSession} from "@/components/personnel-day-board";
 
 const startCR=(date:string)=>new Date(`${date}T00:00:00-06:00`).toISOString();
@@ -12,6 +14,48 @@ const addDays=(date:string,days:number)=>{
  return value.toISOString().slice(0,10);
 };
 const companyOrder=["Gasolinera","Supermercado","Transporte"];
+/** Soft budget: 2 h OT por empleado activo en la quincena. */
+const OT_INTERNAL_HOURS_PER_EMPLOYEE=2;
+
+function currentFortnight(today:string){
+ const y=Number(today.slice(0,4));
+ const m=Number(today.slice(5,7));
+ const d=Number(today.slice(8,10));
+ const lastDay=new Date(Date.UTC(y,m,0)).getUTCDate();
+ if(d===lastDay){
+  const nextM=m===12?1:m+1;
+  const nextY=m===12?y+1:y;
+  return fortnightBounds(`${nextY}-${String(nextM).padStart(2,"0")}`,1);
+ }
+ if(d<=14)return fortnightBounds(`${y}-${String(m).padStart(2,"0")}`,1);
+ return fortnightBounds(`${y}-${String(m).padStart(2,"0")}`,2);
+}
+
+function formatOtHours(hours:number){
+ const rounded=Math.round(hours*10)/10;
+ return Number.isInteger(rounded)?`${rounded} h`:`${rounded.toFixed(1)} h`;
+}
+
+/** Conteo de jornadas abiertas por hora (últimas N horas). */
+function openSessionsHourlyTrend(
+ sessions:Array<{started_at:string;ended_at:string|null}>,
+ now:Date,
+ buckets=12,
+){
+ const points:number[]=[];
+ for(let i=buckets-1;i>=0;i--){
+  const at=now.getTime()-i*3_600_000;
+  let open=0;
+  for(const session of sessions){
+   const start=new Date(session.started_at).getTime();
+   if(!Number.isFinite(start)||start>at)continue;
+   const end=session.ended_at?new Date(session.ended_at).getTime():Number.POSITIVE_INFINITY;
+   if(end>at)open+=1;
+  }
+  points.push(open);
+ }
+ return points;
+}
 
 function currentShift(now:Date){
  const hour=Number(new Intl.DateTimeFormat("en-US",{
@@ -37,7 +81,8 @@ export default async function Dashboard(){
  const tomorrow=addDays(today,1);
  const yesterday=addDays(today,-1);
  const sessionCols="id,employee_id,started_at,ended_at,worked_hours,adjusted,employees(full_name,department)";
- const [employees,openSessions,pending,todaySessions,reminderAlerts,draftRuns]=await Promise.all([
+ const fortnight=currentFortnight(today);
+ const [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await Promise.all([
   client.from("employees").select("id,department").eq("active",true).limit(300),
   client.from("effective_sessions").select(sessionCols).is("ended_at",null).order("started_at").limit(50),
   client.from("absences").select("id",{count:"exact",head:true}).eq("status","pending"),
@@ -47,18 +92,38 @@ export default async function Dashboard(){
    .lt("started_at",startCR(tomorrow))
    .order("started_at",{ascending:false})
    .limit(80),
-  client.rpc("count_reminder_alerts"),
   client.from("payroll_runs").select("id,company,period_start,period_end").eq("status","draft").order("period_start",{ascending:false}).limit(12),
+  client.from("payroll_runs")
+   .select("id")
+   .eq("period_start",fortnight.start)
+   .eq("period_end",fortnight.end)
+   .limit(12),
+  client.from("effective_sessions")
+   .select("employee_id,started_at,ended_at,worked_hours")
+   .gte("started_at",startCR(fortnight.start))
+   .lt("started_at",startCR(addDays(fortnight.end,1)))
+   .limit(800),
+  client.from("payroll_runs")
+   .select("id,company,period_start")
+   .eq("status","closed")
+   .order("period_start",{ascending:true})
+   .limit(240),
  ]);
- if([employees,openSessions,pending,todaySessions,draftRuns].some(result=>result.error)){
+ if([employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns].some(result=>result.error)){
   throw new Error("No se pudo cargar el resumen. Revisa las migraciones de Supabase.");
  }
- const alerts=typeof reminderAlerts.data==="number"?reminderAlerts.data:0;
  const runIds=(draftRuns.data??[]).map(run=>run.id);
+ const periodRunIds=(periodRuns.data??[]).map(run=>run.id);
  const payrollItems=runIds.length
   ?await client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500)
   :{data:[],error:null};
  if(payrollItems.error)throw new Error("No se pudo revisar el estado de la planilla.");
+ const periodOtItems=periodRunIds.length
+  ?await client.from("payroll_items").select(
+   "ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status,payroll_ot_days(work_date,ot_hours)",
+  ).in("run_id",periodRunIds).limit(500)
+  :{data:[],error:null};
+ if(periodOtItems.error)throw new Error("No se pudieron cargar las horas extra del periodo.");
 
  type SessionRow={
   id:string;employee_id:string;started_at:string;ended_at:string|null;
@@ -114,6 +179,93 @@ export default async function Dashboard(){
  const oldestOpen=(openSessions.data?.[0] as SessionRow|undefined)?.started_at??null;
  const itemRows=payrollItems.data??[];
  const payrollReady=itemRows.length>0&&itemRows.every(item=>item.reviewed&&item.ot_status!=="pending");
+ const dailyOt=new Map<string,number>();
+ let periodOtHours=0;
+ const otItemRows=periodOtItems.data??[];
+ if(otItemRows.length){
+  for(const item of otItemRows){
+   const typed=
+    Number(item.ot_hours??0)
+    +Number((item as {ot_double_hours?:number}).ot_double_hours??0)
+    +Number((item as {ot_triple_hours?:number}).ot_triple_hours??0)
+    +Number(item.holiday_ot_hours??0)
+    +Number((item as {rest_day_ot_hours?:number}).rest_day_ot_hours??0);
+   const hours=typed>0?typed:Number(item.suggested_ot_hours??0);
+   periodOtHours+=hours;
+   const days=((item as {payroll_ot_days?:Array<{work_date:string;ot_hours:number}>}).payroll_ot_days)??[];
+   for(const day of days){
+    const key=String(day.work_date).slice(0,10);
+    dailyOt.set(key,(dailyOt.get(key)??0)+Number(day.ot_hours??0));
+   }
+  }
+ }else{
+  for(const row of periodSessions.data??[]){
+   const hours=row.worked_hours==null?null:Number(row.worked_hours);
+   if(hours==null||!row.ended_at)continue;
+   try{
+    const shift=classifyShift(row.started_at,row.ended_at);
+    const ot=overtimeHours(hours,shift);
+    if(ot<=0)continue;
+    periodOtHours+=ot;
+    const dayKey=new Intl.DateTimeFormat("en-CA",{
+     timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
+    }).format(new Date(row.started_at));
+    dailyOt.set(dayKey,(dailyOt.get(dayKey)??0)+ot);
+   }catch{/* jornada inválida */}
+  }
+ }
+ const activeForLimit=Math.max(employeeRows.length,1);
+ const otLimitHours=activeForLimit*OT_INTERNAL_HOURS_PER_EMPLOYEE;
+ const otLimitPct=Math.min(999,Math.round((periodOtHours/otLimitHours)*100));
+ const otTrendDays:string[]=[];
+ for(let cursor=fortnight.start;cursor<=fortnight.end;cursor=addDays(cursor,1)){
+  otTrendDays.push(cursor);
+  if(otTrendDays.length>=16)break;
+ }
+ const otTrend=otTrendDays.map(day=>dailyOt.get(day)??0);
+ const hasOtTrend=otTrend.some(v=>v>0);
+ const dailyPresent=new Map<string,Set<string>>();
+ for(const row of periodSessions.data??[]){
+  if(!row.employee_id)continue;
+  const dayKey=new Intl.DateTimeFormat("en-CA",{
+   timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
+  }).format(new Date(row.started_at));
+  let set=dailyPresent.get(dayKey);
+  if(!set){set=new Set();dailyPresent.set(dayKey,set)}
+  set.add(row.employee_id);
+ }
+ const activeTrend=otTrendDays.map(day=>dailyPresent.get(day)?.size??0);
+ const hasActiveTrend=activeTrend.some(v=>v>0);
+ const openCount=openSessions.data?.length??0;
+ const openTrend=openSessionsHourlyTrend(dayRows,now,12);
+ const hasOpenTrend=openTrend.some(v=>v>0)||openCount>0;
+ const closedRows=closedRuns.data??[];
+ const closedTotal=closedRows.length;
+ const closedByPeriod=new Map<string,number>();
+ for(const run of closedRows){
+  const key=String(run.period_start).slice(0,10);
+  closedByPeriod.set(key,(closedByPeriod.get(key)??0)+1);
+ }
+ const closedPeriods=[...closedByPeriod.keys()].sort();
+ const closedTrendPeriods=closedPeriods.slice(-12);
+ let closedCum=closedPeriods
+  .slice(0,Math.max(0,closedPeriods.length-closedTrendPeriods.length))
+  .reduce((sum,period)=>sum+(closedByPeriod.get(period)??0),0);
+ const closedTrend=closedTrendPeriods.map(period=>{
+  closedCum+=(closedByPeriod.get(period)??0);
+  return closedCum;
+ });
+ const closedThisPeriod=closedRows.filter(run=>
+  String(run.period_start).slice(0,10)===fortnight.start
+ ).length;
+ const closedByCompany=companyOrder
+  .map(company=>({company,count:closedRows.filter(run=>run.company===company).length}))
+  .filter(item=>item.count>0);
+ const closedSub=closedTotal
+  ?(closedThisPeriod
+   ?`${closedThisPeriod} en esta quincena · ${closedByCompany.map(i=>`${i.count} ${i.company}`).join(" · ")}`
+   :closedByCompany.map(i=>`${i.count} ${i.company}`).join(" · "))
+  :"Todavía no hay quincenas cerradas";
  const dateLabel=new Intl.DateTimeFormat("es-CR",{
   timeZone:"America/Costa_Rica",weekday:"long",day:"numeric",month:"long",
  }).format(now).toUpperCase();
@@ -174,31 +326,41 @@ export default async function Dashboard(){
     tone="navy"
     icon={<Users size={18}/>}
     sub={companyCounts.map(item=>`${item.count} ${item.company}`).join(" · ")||"Sin empleados activos"}
+    trend={hasActiveTrend?activeTrend:[Math.max(activeCount-1,0),activeCount]}
+    trendTone="green"
     href="/admin/empleados"
    />
    <KpiCard
     label="Jornadas abiertas"
-    value={openSessions.data?.length??0}
-    tone={openSessions.data?.length?"danger":"green"}
+    value={openCount}
+    tone={openCount?"danger":"green"}
     icon={<Clock3 size={18}/>}
     sub={oldestOpen?`La más antigua inició hace ${ageLabel(oldestOpen,now)}`:"Todas las salidas están registradas"}
+    trend={hasOpenTrend?openTrend:[0,Math.max(openCount,0)]}
+    trendTone={openCount?"danger":"green"}
     href="/admin/asistencia?alerta=1"
    />
    <KpiCard
-    label="Ausencias por revisar"
-    value={pending.count??0}
-    tone={pending.count?"orange":"amber"}
-    icon={<ClipboardList size={18}/>}
-    sub={pending.count?"Vacaciones, permisos e incapacidades":"Solicitudes al día"}
-    href="/admin/ausencias"
+    label="Total planillas cerradas"
+    value={closedTotal}
+    tone="green"
+    sub={closedSub}
+    subTone="green"
+    trend={closedTrend.length>=2?closedTrend:[0,Math.max(closedTotal,0)]}
+    trendTone="green"
+    title="Quincenas cerradas por sociedad"
+    href="/admin/planilla"
    />
    <KpiCard
-    label="Recordatorios en alarma"
-    value={alerts}
-    tone={alerts?"danger":"amber"}
-    icon={<AlarmClock size={18}/>}
-    sub={alerts?"Trámites o renovaciones por atender":"Trámites y renovaciones al día"}
-    href="/admin/recordatorios?vista=alarmas"
+    label="Horas extras del periodo"
+    value={formatOtHours(periodOtHours)}
+    tone="orange"
+    sub={`${otLimitPct} % del límite interno`}
+    subTone="orange"
+    trend={hasOtTrend?otTrend:[0,Math.max(periodOtHours,0.01)]}
+    trendTone="orange"
+    title={`Quincena ${fortnight.start} → ${fortnight.end}`}
+    href="/admin/planilla"
    />
   </div>
 

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Propuesta comercial — Gestión de personal y planilla | Río Tempisque</title>
+<style>
+  :root{
+    --ink:#12151a;--muted:#5a6570;--line:#d7dde3;--bg:#f0f3f6;--card:#ffffff;
+    --navy:#163447;--green:#1a9a6a;--green-dark:#127552;--green-soft:#d8f3e8;
+    --amber:#c45c16;--amber-soft:#ffe8d6;--radius:16px;
+    --shadow:0 10px 30px rgba(22,52,71,.08);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:16px}
+  a{color:var(--green-dark);font-weight:600;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px 72px}
+  .topnav{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(240,243,246,.92);border-bottom:1px solid var(--line)}
+  .topnav-inner{max-width:1080px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);letter-spacing:.02em}
+  .brand img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+  .topnav nav{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.88rem}
+  .topnav nav a{color:var(--muted);font-weight:600}
+  .topnav nav a:hover{color:var(--navy)}
+  .hero{margin:22px 0 28px;background:linear-gradient(145deg,#123246 0%,#1a4a3a 55%,#127552 100%);color:#fff;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);display:grid;grid-template-columns:1.1fr .9fr;min-height:360px}
+  .hero-copy{padding:36px 32px 40px;display:flex;flex-direction:column;justify-content:center}
+  .eyebrow{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8dffc2;font-weight:700}
+  .hero h1{margin:0 0 12px;font-size:clamp(1.7rem,3.4vw,2.45rem);line-height:1.15;letter-spacing:-.02em}
+  .hero p{margin:0 0 18px;color:rgba(255,255,255,.86);max-width:38ch;font-size:1.05rem}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;font-weight:700;border:1px solid transparent}
+  .btn-primary{background:#39d98a;color:#0b2418}
+  .btn-primary:hover{background:#6fe0ad;text-decoration:none}
+  .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  .btn-ghost:hover{background:rgba(255,255,255,.08);text-decoration:none}
+  .hero-visual{position:relative;min-height:280px}
+  .hero-visual img{width:100%;height:100%;object-fit:cover;display:block;min-height:280px}
+  .hero-badge{position:absolute;left:16px;bottom:16px;background:rgba(18,24,30,.78);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 12px;font-size:.82rem;font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-18px 0 34px;position:relative;z-index:2}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 14px;box-shadow:var(--shadow)}
+  .stat strong{display:block;font-size:1.35rem;color:var(--navy);letter-spacing:-.02em}
+  .stat span{display:block;margin-top:4px;color:var(--muted);font-size:.88rem}
+  section{margin:0 0 34px}
+  .section-head{margin:0 0 14px}
+  .section-head h2{margin:0 0 6px;font-size:1.45rem;color:var(--navy);letter-spacing:-.02em}
+  .section-head p{margin:0;color:var(--muted);max-width:62ch}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .grid-2{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:stretch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 8px;font-size:1.05rem;color:var(--navy)}
+  .card p{margin:0;color:var(--muted);font-size:.95rem}
+  .card ul{margin:10px 0 0;padding-left:1.1rem;color:var(--ink)}
+  .card li{margin:.28rem 0}
+  .pill{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;background:var(--green-soft);color:var(--green-dark);border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  .pill.amber{background:var(--amber-soft);color:var(--amber)}
+  .media-card{overflow:hidden;padding:0}
+  .media-card img{width:100%;height:220px;object-fit:cover;display:block}
+  .media-card .body{padding:16px 18px 18px}
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:step}
+  .flow-step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;position:relative;min-height:118px}
+  .flow-step::before{counter-increment:step;content:counter(step);display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;margin-bottom:8px;background:var(--green);color:#fff;font-size:.8rem;font-weight:800}
+  .flow-step strong{display:block;color:var(--navy);font-size:.95rem;margin-bottom:4px}
+  .flow-step span{display:block;color:var(--muted);font-size:.84rem}
+  .auto-table{width:100%;border-collapse:collapse;font-size:.92rem}
+  .auto-table th,.auto-table td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  .auto-table th{background:#eef6f2;color:var(--navy);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+  .auto-table tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:.75rem;font-weight:700;background:var(--green-soft);color:var(--green-dark)}
+  .tag.manual{background:#eef1f4;color:#4d5963}
+  .modules{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .module{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .module-ico{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--green-soft);color:var(--green-dark);font-size:1.35rem;font-weight:800}
+  .module h3{margin:0 0 4px;font-size:1rem;color:var(--navy)}
+  .module p{margin:0;color:var(--muted);font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .bad{color:#b42318}
+  .good{color:var(--green-dark)}
+  .cta{background:linear-gradient(135deg,var(--navy),#1d5a46);color:#fff;border-radius:20px;padding:28px 24px;text-align:center;box-shadow:var(--shadow)}
+  .cta h2{margin:0 0 8px;font-size:1.5rem}
+  .cta p{margin:0 auto 16px;max-width:48ch;color:rgba(255,255,255,.85)}
+  .cta .btn-primary{min-width:180px}
+  footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  @media (max-width:900px){
+    .hero,.grid-2,.compare,.stats,.flow,.modules,.grid-3{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr 1fr}
+    .stats{margin-top:16px}
+  }
+  @media (max-width:560px){.flow{grid-template-columns:1fr}.hero-copy{padding:28px 20px}}
+  @media print{.topnav{position:static}.hero,.card,.module,.stat,.flow-step,.cta{box-shadow:none}a{color:inherit}}
+</style>
+</head>
+<body>
+  <div class="topnav">
+    <div class="topnav-inner">
+      <div class="brand">
+        <img src="img/logo.png" alt="Gasolinera Río Tempisque"/>
+        <span>Gestión de personal · Propuesta</span>
+      </div>
+      <nav>
+        <a href="#valor">Valor</a>
+        <a href="#reloj">Reloj</a>
+        <a href="#planilla">Planilla</a>
+        <a href="#operaciones">Operaciones</a>
+        <a href="#automatiza">Automatiza</a>
+        <a href="#modulos">Módulos</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="hero" id="inicio">
+      <div class="hero-copy">
+        <p class="eyebrow">Solución integral para estaciones y retail</p>
+        <h1>Asistencia, operaciones y planilla quincenal en un solo sistema</h1>
+        <p>Del reloj en tablet al comprobante de pago: marcación con foto, tareas del turno, extras, feriados, CCSS y colillas — con control administrativo en tiempo real.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#automatiza">Ver qué automatiza</a>
+          <a class="btn btn-ghost" href="#modulos">Recorrer módulos</a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img src="img/hero-reloj.jpg" alt="Tablet de marcación en estación de servicio"/>
+        <div class="hero-badge">Reloj · tablet · foto · offline</div>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><strong>3</strong><span>Sociedades / planillas separadas</span></div>
+      <div class="stat"><strong>24/7</strong><span>Marcación con cola offline</span></div>
+      <div class="stat"><strong>1.5× · 2× · 3×</strong><span>Extras tipificadas y feriados MTSS</span></div>
+      <div class="stat"><strong>CRC</strong><span>Colillas, CSV y envío por correo</span></div>
+    </div>
+
+    <section id="valor">
+      <div class="section-head">
+        <h2>Qué resuelve en el negocio</h2>
+        <p>Menos papeles, menos errores de planilla y más visibilidad del turno — desde la pista hasta contabilidad.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card"><div class="pill">En estación</div><h3>Reloj confiable</h3><p>Entrada y salida con código, PIN y foto. Si cae el Wi‑Fi, la marca se guarda y se sincroniza sola.</p></article>
+        <article class="card"><div class="pill">En el turno</div><h3>Operaciones del día</h3><p>Checklist, tareas con foto y reportes de incidentes desde la misma tablet del personal.</p></article>
+        <article class="card"><div class="pill">En oficina</div><h3>Planilla lista para pagar</h3><p>Quincenas por sociedad, extras sugeridas desde asistencia, feriados, CCSS, cierre y comprobantes.</p></article>
+      </div>
+    </section>
+
+    <section id="reloj">
+      <div class="section-head">
+        <h2>Integración del reloj (tablet / kiosk)</h2>
+        <p>La marcación es el corazón del sistema: alimenta asistencia, extras y la base de la planilla.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card media-card">
+          <img src="img/hero-reloj.jpg" alt="Marcación en tablet"/>
+          <div class="body">
+            <h3>Experiencia del empleado</h3>
+            <ul>
+              <li>Reloj en hora Costa Rica en pantalla</li>
+              <li>Código de empleado + PIN de 4 dígitos</li>
+              <li>Entrada / salida con evidencia fotográfica</li>
+              <li>PWA instalable en tablet de estación</li>
+              <li>Cola offline en IndexedDB + sync automático</li>
+            </ul>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Qué ve administración</h3>
+          <ul>
+            <li><strong>Estado del reloj</strong> en el header: en línea / sin señal</li>
+            <li>Heartbeat de presencia desde la tablet</li>
+            <li>Jornadas efectivas (incluye turnos que cruzan medianoche)</li>
+            <li>Clasificación diurna / mixta / nocturna (Código de Trabajo CR)</li>
+            <li>Alertas: sin salida, sin foto, horas extra</li>
+            <li>Ajustes administrativos con motivo y auditoría</li>
+          </ul>
+          <p style="margin-top:14px">Con red, manda la hora del servidor. Sin red, usa la hora de la tablet y reenvía cuando vuelve internet (ventana de seguridad ~72 h).</p>
+        </article>
+      </div>
+      <h3 style="margin:22px 0 10px;color:var(--navy)">Flujo de marcación</h3>
+      <div class="flow">
+        <div class="flow-step"><strong>Identificar</strong><span>Código + PIN en tablet</span></div>
+        <div class="flow-step"><strong>Marcar</strong><span>Entrada o salida + foto</span></div>
+        <div class="flow-step"><strong>¿Hay red?</strong><span>Sí → servidor · No → cola local</span></div>
+        <div class="flow-step"><strong>Sincronizar</strong><span>Ping cada 15 s y vaciado de cola</span></div>
+        <div class="flow-step"><strong>Asistencia</strong><span>Jornada, tipo y extras sugeridas</span></div>
+      </div>
+    </section>
+
+    <section id="planilla">
+      <div class="section-head">
+        <h2>Planilla quincenal automatizada</h2>
+        <p>Tres planillas separadas: Gasolinera, Supermercado y Transporte. Borrador → revisión → cierre → pago.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <div class="pill amber">Nómina</div>
+          <h3>Del adelanto al neto</h3>
+          <ul>
+            <li>Adelanto = salario mensual ÷ 2 (empleados mensuales)</li>
+            <li>Pago por horas: ordinarias × tarifa</li>
+            <li>Extras 1.5× sugeridas desde asistencia (aprobar / rechazar)</li>
+            <li>Extras tipificadas: simples, dobles y triples</li>
+            <li>Feriados MTSS: recargo ordinario + extra 3×</li>
+            <li>Turno de noche: 6 h ordinarias por no descanso</li>
+            <li>CCSS 10.83 % sobre el total de ingresos</li>
+            <li>Deducciones: faltantes, facturas, otras</li>
+            <li>Comprobantes, CSV, envío de colillas por correo</li>
+            <li>Historial de pagos y corrida de aguinaldo</li>
+          </ul>
+        </article>
+        <article class="card media-card">
+          <img src="img/planilla.jpg" alt="Revisión de planilla y comprobantes"/>
+          <div class="body">
+            <h3>Ventanas quincenales operativas</h3>
+            <p><strong>1ª:</strong> último día del mes anterior → día 14 (cierre típico el 15, tras el turno nocturno).<br/><strong>2ª:</strong> día 15 → penúltimo día del mes.</p>
+          </div>
+        </article>
+      </div>
+      <h3 style="margin:22px 0 10px;color:var(--navy)">Flujo de nómina</h3>
+      <div class="flow">
+        <div class="flow-step"><strong>Crear quincena</strong><span>Por sociedad y período</span></div>
+        <div class="flow-step"><strong>Sync asistencia</strong><span>Extras y feriados</span></div>
+        <div class="flow-step"><strong>Aprobar extras</strong><span>1.5× / tipificadas / noche</span></div>
+        <div class="flow-step"><strong>Revisar ítems</strong><span>Deducciones y notas</span></div>
+        <div class="flow-step"><strong>Cerrar y pagar</strong><span>Colillas + CSV + email</span></div>
+      </div>
+    </section>
+
+    <section id="operaciones">
+      <div class="section-head">
+        <h2>Operaciones e incidentes del turno</h2>
+        <p>La misma tablet del reloj sirve para cerrar el checklist del día y reportar novedades.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card media-card">
+          <img src="img/operaciones.jpg" alt="Tareas e incidentes en estación"/>
+          <div class="body">
+            <h3>En tablet</h3>
+            <ul>
+              <li>Login con el mismo código + PIN</li>
+              <li>Tareas del turno con checklist y foto</li>
+              <li>Reporte de incidentes con evidencia</li>
+            </ul>
+          </div>
+        </article>
+        <article class="card">
+          <div class="pill">Supervisión</div>
+          <h3>En panel admin</h3>
+          <ul>
+            <li>Plantillas recurrentes (generan tareas del día)</li>
+            <li>Tareas ad‑hoc y reasignación</li>
+            <li>Aprobar / rechazar completados</li>
+            <li>Incidentes: asignar, resolver, cerrar</li>
+            <li>Badges de atención en el menú</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="automatiza">
+      <div class="section-head">
+        <h2>Qué automatiza (y qué queda a decisión humana)</h2>
+        <p>El sistema calcula y propone; administración confirma lo sensible antes de pagar.</p>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="auto-table">
+          <thead><tr><th>Proceso</th><th>Automatizado</th><th>Intervención</th></tr></thead>
+          <tbody>
+            <tr><td>Marcación entrada/salida + foto</td><td><span class="tag">Automático</span></td><td>Solo ajustes excepcionales</td></tr>
+            <tr><td>Sync de cola offline</td><td><span class="tag">Automático</span></td><td>Reintentar fallidos de negocio</td></tr>
+            <tr><td>Tipo de jornada (diurna/mixta/nocturna)</td><td><span class="tag">Automático</span></td><td>—</td></tr>
+            <tr><td>Extras 1.5× desde asistencia</td><td><span class="tag">Sugerido</span></td><td>Aprobar / rechazar / ajustar</td></tr>
+            <tr><td>Recargo y extra de feriado (MTSS)</td><td><span class="tag">Automático</span></td><td>Corrección puntual si hace falta</td></tr>
+            <tr><td>Turno de noche (6 h ordinarias)</td><td><span class="tag">Al crear / al marcar</span></td><td>Editable en revisión del ítem</td></tr>
+            <tr><td>Adelanto, valor hora, CCSS 10.83 %</td><td><span class="tag">Automático</span></td><td>Datos de empleado al alta</td></tr>
+            <tr><td>Tareas diarias desde plantillas</td><td><span class="tag">Automático</span></td><td>Diseño de plantillas / ad‑hoc</td></tr>
+            <tr><td>Recordatorios de vencimientos</td><td><span class="tag">Alertas</span></td><td>Alta de documentos / fechas</td></tr>
+            <tr><td>Cierre de quincena y colillas</td><td><span class="tag">Asistido</span></td><td>Revisión + cierre consciente</td></tr>
+            <tr><td>Deducciones (faltantes, facturas)</td><td><span class="tag manual">Manual</span></td><td>Captura administrativa</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Antes vs con el sistema</h2></div>
+      <div class="compare">
+        <article class="card">
+          <h3 class="bad">Sin sistema integrado</h3>
+          <ul>
+            <li>Planillas en Excel y marcas sueltas</li>
+            <li>Disputas por “quién llegó / a qué hora”</li>
+            <li>Extras y feriados calculados a mano</li>
+            <li>Poco rastro de tareas e incidentes</li>
+            <li>Colillas armadas tarde y con errores</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3 class="good">Con Río Tempisque Ops</h3>
+          <ul>
+            <li>Una fuente de verdad: reloj → asistencia → planilla</li>
+            <li>Evidencia fotográfica y auditoría</li>
+            <li>Reglas CR (jornada, feriado, CCSS) embebidas</li>
+            <li>Operaciones del turno en la misma tablet</li>
+            <li>Cierre con comprobantes y correo</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="modulos">
+      <div class="section-head">
+        <h2>Mapa de módulos</h2>
+        <p>Dos frentes: tablet (kiosk) y panel admin. Roles separados: admin y kiosk.</p>
+      </div>
+      <div class="modules">
+        <div class="module"><div class="module-ico">⏱</div><div><h3>Marcación</h3><p>Reloj, PIN, foto, offline y presencia del kiosk.</p></div></div>
+        <div class="module"><div class="module-ico">✓</div><div><h3>Operaciones</h3><p>Plantillas, tareas, checklist, incidentes.</p></div></div>
+        <div class="module"><div class="module-ico">◉</div><div><h3>Resumen</h3><p>KPIs del día y acceso rápido a pendientes.</p></div></div>
+        <div class="module"><div class="module-ico">👤</div><div><h3>Empleados</h3><p>Altas, PIN, vacaciones, feriados, sociedades.</p></div></div>
+        <div class="module"><div class="module-ico">▦</div><div><h3>Asistencia</h3><p>Jornadas, alertas, correcciones con motivo.</p></div></div>
+        <div class="module"><div class="module-ico">☼</div><div><h3>Ausencias</h3><p>Vacaciones, incapacidades y permisos.</p></div></div>
+        <div class="module"><div class="module-ico">₡</div><div><h3>Planilla</h3><p>Quincenas, extras, cierre, historial, aguinaldo.</p></div></div>
+        <div class="module"><div class="module-ico">⚑</div><div><h3>Recordatorios</h3><p>Vencimientos documentales y alertas.</p></div></div>
+        <div class="module"><div class="module-ico">📋</div><div><h3>Auditoría</h3><p>Quién cambió qué (sin PIN en claro).</p></div></div>
+        <div class="module"><div class="module-ico">🔒</div><div><h3>Seguridad</h3><p>Auth admin/kiosk, RLS Supabase, snapshots de nómina.</p></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Rutina típica del negocio</h2></div>
+      <div class="grid-3">
+        <article class="card">
+          <div class="pill">Diario</div><h3>Estación</h3>
+          <ul><li>Tablet en marcación</li><li>Personal marca entrada/salida</li><li>Completa tareas del turno</li><li>Reporta incidentes si aplica</li></ul>
+        </article>
+        <article class="card">
+          <div class="pill">Semanal</div><h3>Supervisión</h3>
+          <ul><li>Revisar alertas de asistencia</li><li>Aprobar tareas e incidentes</li><li>Atender recordatorios</li><li>Ajustar jornadas faltantes</li></ul>
+        </article>
+        <article class="card">
+          <div class="pill amber">Quincenal</div><h3>Planilla</h3>
+          <ul><li>Crear quincena por sociedad</li><li>Actualizar extras desde asistencia</li><li>Aprobar OT / turno noche / deducciones</li><li>Cerrar, imprimir y enviar colillas</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="cta" id="contacto">
+      <h2>Listo para operar y pagar con control</h2>
+      <p>Un sistema pensado para Gasolinera Río Tempisque: pista, supermercado y transporte, con reglas de Costa Rica y evidencia en cada paso.</p>
+      <a class="btn btn-primary" href="../manual-operativo.md">Ver manual operativo</a>
+    </section>
+
+    <footer>
+      <div>Gasolinera Río Tempisque · Pueblo Viejo, Nicoya · CRC · America/Costa_Rica</div>
+      <div>Documento comercial · v1.0 · Abrir en navegador o imprimir a PDF</div>
+    </footer>
+  </div>
+</body>
+</html>

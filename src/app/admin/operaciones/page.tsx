@@ -67,10 +67,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const base={desde:from,hasta:to};
  const rangeLabel=sameDay?dateOnly(from):`${dateOnly(from)} → ${dateOnly(to)}`;
 
- return <>
+ return <div className="ops-dashboard">
   <Heading
    title="Operaciones"
-   description={`Cumplimiento del turno · ${rangeLabel}. Un vistazo y sabes cómo va el día.`}
+   leading={
+    <p className="muted page-heading-desc">
+     {`Cumplimiento del turno · ${rangeLabel}. Un vistazo y sabes cómo va el día.`}
+    </p>
+   }
    actions={<GenerateTasksButton/>}
   />
 
@@ -92,7 +96,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    </div>
   }/>
 
-  <div className="stats">
+  <div className="stats ops-stats">
    <KpiCard
     label="Cumplimiento" value={`${pct}%`} tone="green" icon={<Percent size={18}/>} progress={pct}
     sub={`${done} de ${total} tareas`} title="Porcentaje de tareas completadas o aprobadas en el periodo"
@@ -144,5 +148,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   <Panel title="Tablero de tareas" action={<Link className="text-link" href="/admin/operaciones/tareas">Asignar y aprobar →</Link>}>
    <OpsTaskBoard tasks={tasks} filterStatus={estado} filterArea={area} nowMs={Date.now()}/>
   </Panel>
- </>;
+ </div>;
 }

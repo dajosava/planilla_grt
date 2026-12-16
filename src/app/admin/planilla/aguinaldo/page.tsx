@@ -60,6 +60,17 @@ export default async function Page({
   <Heading
    title="Aguinaldo"
    description="Acumulación legal (1 dic → 30 nov): bruto salarial ÷ 12. Incluye base, horas extra y otros pagos (comisiones/bonos) de quincenas cerradas."
+   leading={
+    <nav className="company-tabs" aria-label="Sociedades">
+     {COMPANIES.map(c=>(
+      <Link
+       key={c}
+       className={c===company?"active":""}
+       href={`/admin/planilla/aguinaldo?empresa=${encodeURIComponent(c)}`}
+      >{c}</Link>
+     ))}
+    </nav>
+   }
    actions={<>
     <Aguinaldo2026Email
      employees={(employees??[]).map(employee=>({
@@ -74,16 +85,6 @@ export default async function Page({
     <Link className="button secondary" href="/admin/planilla/historial">Historial de pagos</Link>
    </>}
   />
-
-  <nav className="company-tabs" aria-label="Sociedades">
-   {COMPANIES.map(c=>(
-    <Link
-     key={c}
-     className={c===company?"active":""}
-     href={`/admin/planilla/aguinaldo?empresa=${encodeURIComponent(c)}`}
-    >{c}</Link>
-   ))}
-  </nav>
 
   <CollapsiblePanel title={`1 · Crear aguinaldo · ${company}`} open={!selected}>
    <p className="muted small">

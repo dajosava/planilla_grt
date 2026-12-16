@@ -67,19 +67,19 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
  return <>
   <Heading
    title="Planilla quincenal"
-   description="Tres planillas separadas: Gasolinera, Supermercado y Transporte. Horas >8/día se proponen como extras para tu aprobación."
+   leading={
+    <nav className="company-tabs" aria-label="Sociedades">
+     {COMPANIES.map(c=>(
+      <Link key={c} className={c===company?"active":""} href={`/admin/planilla?empresa=${encodeURIComponent(c)}`}>{c}</Link>
+     ))}
+    </nav>
+   }
    actions={<>
     <Link className="button secondary" href="/admin/planilla/aguinaldo">Aguinaldo</Link>
     <Link className="button secondary" href="/admin/planilla/historial">Historial de pagos</Link>
     <Link className="button secondary" href="/admin/empleados">Ver empleados</Link>
    </>}
   />
-
-  <nav className="company-tabs" aria-label="Sociedades">
-   {COMPANIES.map(c=>(
-    <Link key={c} className={c===company?"active":""} href={`/admin/planilla?empresa=${encodeURIComponent(c)}`}>{c}</Link>
-   ))}
-  </nav>
 
   <PayrollFlow activeIndex={activeIndex}/>
 
