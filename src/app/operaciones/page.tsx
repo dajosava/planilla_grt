@@ -1,20 +1,19 @@
-import {requireRole} from "@/lib/auth";
+import {redirect} from "next/navigation";
 import {opsToken,type OpsTask} from "@/lib/ops";
+import {supabaseAnon} from "@/lib/supabase/anon";
+import {configured} from "@/lib/supabase/server";
 import {OpsTerminal} from "./terminal";
 
 export default async function Page(){
- const {client}=await requireRole("kiosk");
+ if(!configured())redirect("/acceso-tareas");
+ const client=supabaseAnon();
  const token=await opsToken();
- let needsLogin=true;
- let tasks:OpsTask[]=[];
- let employeeName:string|undefined;
- if(token){
-  const {data}=await client.rpc("ops_list_my_tasks",{p_token:token});
-  if(data&&!data.error){
-   needsLogin=false;
-   tasks=Array.isArray(data.tasks)?data.tasks:[];
-   employeeName=data.employee?.full_name?`${data.employee.full_name} (${data.employee.code})`:undefined;
-  }
- }
- return <OpsTerminal needsLogin={needsLogin} tasks={tasks} employeeName={employeeName}/>;
+ if(!token)redirect("/acceso-tareas");
+
+ const {data}=await client.rpc("ops_list_my_tasks",{p_token:token});
+ if(!data||data.error)redirect("/acceso-tareas");
+
+ const tasks:OpsTask[]=Array.isArray(data.tasks)?data.tasks:[];
+ const employeeName=data.employee?.full_name?`${data.employee.full_name} (${data.employee.code})`:undefined;
+ return <OpsTerminal needsLogin={false} tasks={tasks} employeeName={employeeName}/>;
 }

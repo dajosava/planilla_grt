@@ -1,4 +1,4 @@
-﻿-- Horas extra tipificadas: simples (1.5×), dobles (2×) y triples (3×),
+-- Horas extra tipificadas: simples (1.5×), dobles (2×) y triples (3×),
 -- aparte del recargo/OT de feriado (double_hours / holiday_ot_*).
 begin;
 

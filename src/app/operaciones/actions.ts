@@ -3,12 +3,12 @@ import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {z} from "zod";
-import {requireRole} from "@/lib/auth";
 import {OPS_COOKIE} from "@/lib/ops";
+import {supabaseAnon} from "@/lib/supabase/anon";
 import type {ActionState} from "@/components/action-form";
 
 export async function startOpsSession(_:ActionState,form:FormData):Promise<ActionState>{
- const {client}=await requireRole("kiosk");
+ const client=supabaseAnon();
  const code=String(form.get("code")??"").trim().toUpperCase();
  const pin=String(form.get("pin")??"");
  if(!code||!pin)return {error:"Ingresa código y PIN."};
@@ -21,16 +21,16 @@ export async function startOpsSession(_:ActionState,form:FormData):Promise<Actio
 }
 
 export async function endOpsSession(){
- const {client}=await requireRole("kiosk");
+ const client=supabaseAnon();
  const jar=await cookies();
  const token=jar.get(OPS_COOKIE)?.value;
  if(token)await client.rpc("ops_end_session",{p_token:token});
  jar.delete(OPS_COOKIE);
- redirect("/operaciones");
+ redirect("/acceso-tareas");
 }
 
 export async function toggleChecklist(form:FormData){
- const {client}=await requireRole("kiosk");
+ const client=supabaseAnon();
  const jar=await cookies();
  const token=jar.get(OPS_COOKIE)?.value??"";
  const id=z.uuid().parse(form.get("id"));
@@ -40,7 +40,7 @@ export async function toggleChecklist(form:FormData){
 }
 
 export async function completeTask(input:{taskId:string;comment:string;photo:string|null}){
- const {client}=await requireRole("kiosk");
+ const client=supabaseAnon();
  const jar=await cookies();
  const token=jar.get(OPS_COOKIE)?.value??"";
  const {data,error}=await client.rpc("ops_complete_task",{p_token:token,p_task_id:input.taskId,p_comment:input.comment,p_photo:input.photo});
@@ -51,7 +51,7 @@ export async function completeTask(input:{taskId:string;comment:string;photo:str
 }
 
 export async function reportIncident(input:{category:string;severity:string;title:string;description:string;photo:string|null}){
- const {client}=await requireRole("kiosk");
+ const client=supabaseAnon();
  const jar=await cookies();
  const token=jar.get(OPS_COOKIE)?.value??"";
  const parsed=z.object({

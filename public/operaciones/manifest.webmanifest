@@ -1,0 +1,35 @@
+{
+  "id": "/operaciones",
+  "name": "Tareas · Gasolinera Río Tempisque",
+  "short_name": "Tareas GRT",
+  "description": "Tareas e incidentes del turno — tablet de operaciones",
+  "start_url": "/operaciones",
+  "scope": "/operaciones",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#151517",
+  "theme_color": "#151517",
+  "lang": "es-CR",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

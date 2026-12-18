@@ -3,7 +3,14 @@ import {KioskLock} from "@/components/kiosk-lock";
 
 export const metadata:Metadata={
  title:"Operaciones",
+ applicationName:"Tareas GRT",
+ manifest:"/operaciones/manifest.webmanifest",
  robots:{index:false,follow:false},
+ appleWebApp:{
+  capable:true,
+  statusBarStyle:"black-translucent",
+  title:"Tareas GRT",
+ },
 };
 
 export const viewport:Viewport={

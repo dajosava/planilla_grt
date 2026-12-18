@@ -1,7 +1,7 @@
 "use client";
 
 import {useActionState,useState} from "react";
-import {Eye,EyeOff} from "lucide-react";
+import {ArrowRight,Eye,EyeOff,Lock,Mail} from "lucide-react";
 import {kioskLogin,login} from "@/app/login/actions";
 import type {ActionState} from "@/components/action-form";
 
@@ -13,19 +13,23 @@ export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
   <form action={formAction} className="admin-login-form" autoComplete="on">
    <label className="admin-login-field">
     <span className="admin-login-field-label">Correo</span>
-    <input
-     name="email"
-     type="email"
-     autoComplete="username"
-     placeholder="nombre@correo.com"
-     required
-     disabled={pending}
-    />
+    <span className="admin-login-input-wrap">
+     <Mail className="admin-login-input-icon" size={16} aria-hidden="true"/>
+     <input
+      name="email"
+      type="email"
+      autoComplete="username"
+      placeholder="nombre@correo.com"
+      required
+      disabled={pending}
+     />
+    </span>
    </label>
 
    <div className="admin-login-field">
     <label className="admin-login-field-label" htmlFor="admin-login-password">Contraseña</label>
     <div className="admin-login-pass-wrap">
+     <Lock className="admin-login-input-icon" size={16} aria-hidden="true"/>
      <input
       id="admin-login-password"
       name="password"
@@ -57,7 +61,8 @@ export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
    ):null}
 
    <button type="submit" className="admin-login-submit" disabled={pending}>
-    {pending?"Ingresando…":"Ingresar"}
+    <span>{pending?"Ingresando…":"Ingresar"}</span>
+    {!pending?<ArrowRight size={16} aria-hidden="true"/>:null}
    </button>
   </form>
  );

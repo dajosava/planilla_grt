@@ -34,9 +34,70 @@ export function OpsTerminal({needsLogin,tasks,employeeName}:Props){
  }
 
  if(needsLogin){
-  return <main className="kiosk"><div className="kiosk-body"><p className="eyebrow">OPERACIONES</p><h1>Identifícate</h1><p className="muted">Usa tu código de empleado y PIN de 4 dígitos para ver las tareas del turno.</p>
-   <ActionForm action={startOpsSession} submit="Entrar a operaciones"><label>Código<input name="code" type="tel" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" required maxLength={12} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onInput={e=>{const t=e.currentTarget;t.value=t.value.replace(/\D/g,"")}}/></label><label>PIN<input name="pin" type="tel" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" className="pin-masked" minLength={4} maxLength={4} required autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} onInput={e=>{const t=e.currentTarget;t.value=t.value.replace(/\D/g,"")}}/></label></ActionForm>
-   <p className="small muted"><a href="/marcacion">← Volver a marcación</a></p></div></main>;
+  return (
+   <main className="kiosk ops-login">
+    <div className="kiosk-body ops-login-body">
+     <div className="ops-login-brand">
+      <img
+       src="/logo-grt.png"
+       alt="Gasolinera Río Tempisque"
+       className="ops-login-logo"
+       width={200}
+       height={112}
+       decoding="async"
+      />
+     </div>
+     <p className="ops-login-eyebrow">Panel personal de trabajo</p>
+     <h1 className="ops-login-title">Mis tareas del turno</h1>
+     <p className="ops-login-lead">
+      Entrá con tu código de empleado y PIN para ver y completar las tareas asignadas.
+     </p>
+     <div className="ops-login-card">
+      <ActionForm action={startOpsSession} submit="Entrar">
+       <label>Código de empleado
+        <input
+         name="code"
+         type="tel"
+         inputMode="numeric"
+         pattern="[0-9]*"
+         enterKeyHint="next"
+         required
+         maxLength={12}
+         autoComplete="off"
+         autoCorrect="off"
+         autoCapitalize="off"
+         spellCheck={false}
+         placeholder="Ej. 5"
+         onInput={e=>{const t=e.currentTarget;t.value=t.value.replace(/\D/g,"")}}
+        />
+       </label>
+       <label>PIN (4 dígitos)
+        <input
+         name="pin"
+         type="tel"
+         inputMode="numeric"
+         pattern="[0-9]*"
+         enterKeyHint="done"
+         className="pin-masked"
+         minLength={4}
+         maxLength={4}
+         required
+         autoComplete="off"
+         autoCorrect="off"
+         autoCapitalize="off"
+         spellCheck={false}
+         placeholder="••••"
+         onInput={e=>{const t=e.currentTarget;t.value=t.value.replace(/\D/g,"")}}
+        />
+       </label>
+      </ActionForm>
+     </div>
+     <p className="ops-login-foot muted small">
+      Tablet de bitácoras y evidencias · solo personal autorizado
+     </p>
+    </div>
+   </main>
+  );
  }
 
  return <main className="kiosk"><video ref={video} className="camera-feed" playsInline muted aria-hidden="true"/>
@@ -58,7 +119,7 @@ export function OpsTerminal({needsLogin,tasks,employeeName}:Props){
     })}
    </>}
    {tab==="incident"&&<IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} ensureCam={ensureCam} capture={capture} cam={cam} onDone={()=>router.refresh()}/>}
-   <p className="small muted"><a href="/marcacion">Ir a marcación</a></p>
+   <p className="small muted">Al salir volverás al ingreso con código y PIN.</p>
   </div>
  </main>;
 }

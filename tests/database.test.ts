@@ -66,6 +66,18 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   await rpc('ops_review_task',[task.id,true,'OK']);
   expect((await db.query<{status:string}>('select status from public.tasks where id=$1',[task.id])).rows[0].status).toBe('approved');
  });
+ it('permite panel de tareas solo con código+PIN sin sesión kiosk',async()=>{
+  // Limpia el claim de sesión (is_local=false) para simular tablet sin login Auth.
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  const open=await rpc<{ok?:boolean;token?:string;error?:string}>('ops_start_session',['RT001','1234']);
+  expect(open).toMatchObject({ok:true});
+  expect(open.token).toBeTruthy();
+  const mine=await rpc<{employee:{code:string};error?:string}>('ops_list_my_tasks',[open.token!]);
+  expect(mine.error).toBeUndefined();
+  expect(mine.employee.code).toBe('RT001');
+  await rpc('ops_end_session',[open.token!]);
+  expect((await rpc<{error?:string}>('ops_list_my_tasks',[open.token!])).error).toBeTruthy();
+ });
  it('crea empleado por horas, exige tarifa y no aplica CCSS en planilla',async()=>{
   await asUser(admin);
   await expect(rpc('create_employee',[
