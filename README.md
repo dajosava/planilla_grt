@@ -71,7 +71,7 @@ npm run dev
 
 ## Controles del kiosco
 
-Cuenta exclusiva de tablet, `devices.active`, hora de servidor, UUID idempotente en marcas, bloqueo tras 10 PIN fallidos. La sesión de operaciones es independiente (cookie) y expira en 8 horas.
+Cuenta exclusiva de tablet, `devices.active`, hora de servidor, UUID idempotente en marcas, bloqueo tras 10 PIN fallidos (también por código de empleado, en reloj y panel de tareas). La sesión de operaciones es independiente (cookie) y expira en 8 horas. El panel de tareas sigue abriendo con código+PIN, también sin sesión kiosk.
 
 ## Verificación
 
@@ -93,6 +93,12 @@ Guía de capas, flujos y diagramas Mermaid (cómo funciona y cómo escalar sin s
 Cómo funciona la app instalable, modo kiosco en tablet, service worker y qué datos recolecta:
 
 → [`docs/pwa.md`](docs/pwa.md)
+
+## Seguridad
+
+Roles, PIN, rate limit, RLS, cookies, APIs de fotos/planilla y cabeceras:
+
+→ [`docs/seguridad.md`](docs/seguridad.md)
 
 ## Estructura
 

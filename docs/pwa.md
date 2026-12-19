@@ -229,7 +229,7 @@ La PWA en sí no es un tracker de marketing. Los datos vienen del uso del sistem
 | Claims / refresh | `src/proxy.ts` | Automático |
 | Cookie ops `grt_ops_session` | Cookie httpOnly, ~8 h | Empleado tras código+PIN en `/operaciones` |
 
-**No se almacenan** contraseñas ni PIN en texto plano en el cliente. El PIN se valida en RPC con hash bcrypt en servidor.
+**No se almacenan** contraseñas ni PIN en texto plano en el cliente. El PIN se valida en RPC con hash bcrypt en servidor. El token ops vive en cookie httpOnly; hay un respaldo en `sessionStorage` solo para envíos grandes con foto.
 
 ### 7.2 Marcación (`/marcacion`)
 

@@ -117,7 +117,10 @@ Aplica todas las migraciones y prueba RPC/RLS como admin / kiosk / sin rol.
 
 **Asistencia**
 
-- PIN null / incorrecto; bloqueo tras intentos fallidos.
+- PIN null / incorrecto; bloqueo tras intentos fallidos (reloj y panel de tareas).
+- Token ops hasheado en BD; el cliente sigue usando el token original.
+- Un empleado no completa la tarea de otro.
+- Anónimo/kiosk no leen PII, fotos ni planilla.
 - Flujo entry → break → exit e idempotencia (`replay`).
 - Corrección de jornada nocturna; rechazo si la planilla del período está cerrada.
 - Fotos solo en marcas válidas; kiosk no las lee.

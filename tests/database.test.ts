@@ -78,6 +78,58 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   await rpc('ops_end_session',[open.token!]);
   expect((await rpc<{error?:string}>('ops_list_my_tasks',[open.token!])).error).toBeTruthy();
  });
+ it('guarda el token ops hasheado y el cliente sigue usando el valor original',async()=>{
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  const open=await rpc<{ok?:boolean;token?:string}>('ops_start_session',['RT001','1234']);
+  expect(open.ok).toBe(true);
+  expect(open.token).toHaveLength(48);
+  await db.exec('reset role');
+  const stored=(await db.query<{token:string}>('select token from public.ops_sessions where employee_id=$1',[employee])).rows[0];
+  expect(stored.token).toHaveLength(64);
+  expect(stored.token).not.toBe(open.token);
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  expect((await rpc<{employee:{code:string};error?:string}>('ops_list_my_tasks',[open.token!])).employee.code).toBe('RT001');
+  await rpc('ops_end_session',[open.token!]);
+ });
+ it('impide que un empleado complete la tarea de otro',async()=>{
+  await asUser(admin);
+  const other=await rpc<string>('create_employee',['RT002','Empleado dos','Gasolinera','Pistero',40000000,'4321',0,'2026-02-01','201234567','dos@grt.com']);
+  await rpc('ops_generate_tasks_for_date',[null]);
+  const taskId=(await db.query<{id:string}>("select id from public.tasks where status in ('pending','in_progress','rejected') order by due_at limit 1")).rows[0]?.id;
+  expect(taskId).toBeTruthy();
+  await rpc('ops_assign_task',[taskId,employee]);
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  const sessionB=await rpc<{ok:boolean;token:string}>('ops_start_session',['RT002','4321']);
+  expect(sessionB.ok).toBe(true);
+  expect((await rpc<{tasks:unknown[]}>('ops_list_my_tasks',[sessionB.token])).tasks).toHaveLength(0);
+  expect((await rpc<{error:string}>('ops_complete_task',[sessionB.token,taskId,'No es mía',null])).error).toMatch(/no está asignada/i);
+  await rpc('ops_end_session',[sessionB.token]);
+  await asUser(admin);
+  await rpc('delete_employee',[other,'RT002']);
+ });
+ it('bloquea el PIN del panel de tareas tras 10 intentos fallidos',async()=>{
+  await asUser(admin);
+  const locked=await rpc<string>('create_employee',['PINL','Empleado bloqueo','Gasolinera','Pistero',40000000,'2468',0,'2026-02-01','301234567','pinl@grt.com']);
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  for(let i=0;i<10;i++){
+   expect((await rpc<{error:string}>('ops_start_session',['PINL','0000'])).error).toMatch(/incorrecto/i);
+  }
+  expect((await rpc<{error:string}>('ops_start_session',['PINL','2468'])).error).toMatch(/bloqueado/i);
+  await asUser(admin);
+  await rpc('delete_employee',[locked,'PINL']);
+ });
+ it('anónimo y kiosk no leen PII, fotos ni planilla',async()=>{
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  await expect(db.query('select * from public.employees')).rejects.toThrow();
+  await expect(db.query('select * from public.employee_secrets')).rejects.toThrow();
+  await expect(db.query('select * from public.payroll_items')).rejects.toThrow();
+  await expect(db.query('select * from public.punch_photos')).rejects.toThrow();
+  await expect(db.query('select * from public.ops_sessions')).rejects.toThrow();
+  await asUser(kiosk);
+  expect((await db.query('select * from public.punch_photos')).rows).toHaveLength(0);
+  expect((await db.query('select * from public.task_evidence')).rows).toHaveLength(0);
+  expect((await db.query('select * from public.employees')).rows).toHaveLength(0);
+ });
  it('crea empleado por horas, exige tarifa y no aplica CCSS en planilla',async()=>{
   await asUser(admin);
   await expect(rpc('create_employee',[

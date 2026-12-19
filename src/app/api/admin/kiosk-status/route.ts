@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {requireRole} from "@/lib/auth";
+import {requireAdminApi} from "@/lib/auth";
 import {parseKioskPresenceList,PRESENCE_STALE_SECONDS} from "@/lib/kiosk-presence";
 
 export const dynamic="force-dynamic";
@@ -7,7 +7,20 @@ export const dynamic="force-dynamic";
 /** Estado del reloj de marcación para el header del admin. */
 export async function GET(){
  try{
-  const {client}=await requireRole("admin");
+  const auth=await requireAdminApi();
+  if("error" in auth&&auth.error){
+   return NextResponse.json(
+    {ok:false,error:"No autorizado",stale_seconds:PRESENCE_STALE_SECONDS,any_online:false,devices:[]},
+    {status:auth.error.status}
+   );
+  }
+  if(!("client" in auth)){
+   return NextResponse.json(
+    {ok:false,error:"No autorizado",stale_seconds:PRESENCE_STALE_SECONDS,any_online:false,devices:[]},
+    {status:401}
+   );
+  }
+  const {client}=auth;
   const {data,error}=await client.rpc("list_kiosk_presence",{p_stale_seconds:PRESENCE_STALE_SECONDS});
   if(error){
    return NextResponse.json(

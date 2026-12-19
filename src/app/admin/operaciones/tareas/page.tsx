@@ -5,6 +5,7 @@ import {ActionForm} from "@/components/action-form";
 import {ChecklistEditor} from "@/components/checklist-editor";
 import {OpsNavBar} from "@/components/ops-nav-bar";
 import {DeleteOpsTask} from "@/components/delete-ops-task";
+import {TaskEvidenceThumbs} from "@/components/task-evidence-thumbs";
 import {assignTask,createAdHocTask,deleteTask,reviewTask} from "../../ops-actions";
 import {OPS_AREAS} from "@/lib/ops";
 import {dateOnly,dateTime,todayCR} from "@/lib/format";
@@ -13,6 +14,7 @@ const statusLabel:Record<string,string>={pending:"Pendiente",in_progress:"En pro
 
 type Emp={id:string;full_name:string;code:string};
 type Item={done:boolean};
+type Evidence={id:string;kind:string;comment_text?:string|null;created_at?:string};
 
 const isDate=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T12:00:00Z"));
 function addDays(iso:string,n:number){
@@ -50,7 +52,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
 
  const [{data,error},{data:employees}] = await Promise.all([
   client.from("tasks")
-   .select("*,assignee:assigned_employee_id(id,full_name,code),completed:completed_by(full_name),task_checklist_items(id,label,done,requires_photo)")
+   .select("*,assignee:assigned_employee_id(id,full_name,code),completed:completed_by(full_name),task_checklist_items(id,label,done,requires_photo),task_evidence(id,kind,comment_text,created_at)")
    .gte("run_date",from)
    .lte("run_date",to)
    .order("run_date",{ascending:false})
@@ -96,14 +98,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    </form>
   </CollapsiblePanel>
   <Panel title={`Tareas · ${rangeLabel}`}>
-   {!data?.length?<Empty text="No hay tareas en este rango. Generá desde Operaciones, usá plantillas o creá una tarea ocasional."/>:<Table headers={["Tarea","Área","Fecha","Estado","Asignado","Vence","Acción"]}>{data.map(t=>{
+   {!data?.length?<Empty text="No hay tareas en este rango. Generá desde Operaciones, usá plantillas o creá una tarea ocasional."/>:<Table headers={["Tarea","Área","Fecha","Estado","Asignado","Vence","Evidencia","Acción"]}>{data.map(t=>{
    const items=Array.isArray(t.task_checklist_items)?(t.task_checklist_items as Item[]):[];
+   const evidence=Array.isArray(t.task_evidence)?(t.task_evidence as Evidence[]):[];
    const done=items.filter((i:Item)=>i.done).length;
    const assignee=t.assignee as Emp|null;
    const canAssign=["pending","in_progress","rejected"].includes(t.status);
    const adHoc=!t.template_id;
+   const photoCount=evidence.filter(e=>e.kind==="photo").length;
    return <tr key={t.id}>
-    <td><strong>{t.title}</strong><small>{adHoc?"Ocasional · ":""}{done}/{items.length} ítems{(t.completed as {full_name?:string}|null)?.full_name?` · completó ${(t.completed as {full_name:string}).full_name}`:""}</small></td>
+    <td><strong>{t.title}</strong><small>{adHoc?"Ocasional · ":""}{done}/{items.length} ítems{(t.completed as {full_name?:string}|null)?.full_name?` · completó ${(t.completed as {full_name:string}).full_name}`:""}{photoCount?` · ${photoCount} foto${photoCount===1?"":"s"}`:""}</small></td>
     <td>{t.area}</td>
     <td>{dateOnly(t.run_date)}</td>
     <td><span className={`badge${t.status==="rejected"||(t.status==="pending"&&new Date(t.due_at)<new Date())?" danger":""}`}>{statusLabel[t.status]??t.status}</span></td>
@@ -115,6 +119,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     </select>
     </ActionForm>:assignee?`${assignee.full_name} (${assignee.code})`:"—"}</td>
     <td>{dateTime(t.due_at)}</td>
+    <td>
+     {evidence.length?(
+      <TaskEvidenceThumbs items={evidence}/>
+     ):(
+      <span className="muted small">—</span>
+     )}
+    </td>
     <td>
      <div className="row-actions task-row-actions">
       {t.status==="completed"?(

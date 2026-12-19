@@ -1,9 +1,11 @@
-import {requireRole} from "@/lib/auth";
+import {requireAdminApi} from "@/lib/auth";
 import {csvCell} from "@/lib/payroll";
 import {z} from "zod";
 
 export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
- const {client}=await requireRole("admin");
+ const auth=await requireAdminApi();
+ if("error" in auth)return auth.error;
+ const {client}=auth;
  const {id}=await params;
  if(!z.uuid().safeParse(id).success)return new Response("No encontrado",{status:404});
  const {data:run}=await client.from("payroll_runs").select("period_start,period_end,kind").eq("id",id).eq("status","closed").single();

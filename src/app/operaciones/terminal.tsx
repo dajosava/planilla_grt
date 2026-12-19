@@ -1,36 +1,227 @@
 "use client";
-import {useRef,useState} from "react";
+import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {ActionForm} from "@/components/action-form";
-import {Camera,CameraOff,ClipboardCheck,LogOut,NotebookPen,TriangleAlert} from "lucide-react";
-import {completeTask,endOpsSession,reportIncident,startOpsSession,toggleChecklist} from "./actions";
-import type {OpsTask} from "@/lib/ops";
+import {Camera,CameraOff,ClipboardCheck,LogOut,NotebookPen,TriangleAlert,X} from "lucide-react";
+import {completeTask,endOpsSession,reportIncident,startOpsSession,syncOpsClientToken,toggleChecklist} from "./actions";
+import type {OpsActiveIncident,OpsTask} from "@/lib/ops";
 
-const PHOTO_W=480,PHOTO_H=360;
-const requestCamera=()=>navigator.mediaDevices?navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false}):Promise.reject(new Error("no cam"));
+const PHOTO_W=640,PHOTO_H=480;
+const INCIDENT_POPUP_KEY="grt_ops_incident_popup";
+const OPS_CLIENT_TOKEN_KEY="grt_ops_client_token";
 
-type Props={needsLogin:boolean;tasks:OpsTask[];employeeName?:string};
+function readOpsClientToken(){
+ try{return sessionStorage.getItem(OPS_CLIENT_TOKEN_KEY);}catch{return null;}
+}
 
-export function OpsTerminal({needsLogin,tasks,employeeName}:Props){
+function writeOpsClientToken(token:string|null){
+ try{
+  if(token)sessionStorage.setItem(OPS_CLIENT_TOKEN_KEY,token);
+  else sessionStorage.removeItem(OPS_CLIENT_TOKEN_KEY);
+ }catch{/* sessionStorage no disponible */}
+}
+
+const severityLabel:Record<string,string>={
+ low:"Baja",medium:"Media",high:"Alta",critical:"Crítica",
+};
+
+const statusLabel:Record<string,string>={
+ pending:"Pendiente",
+ in_progress:"En progreso",
+ completed:"Completada",
+ approved:"Aprobada",
+ rejected:"Rechazada",
+};
+
+type Props={
+ needsLogin:boolean;
+ tasks:OpsTask[];
+ employeeName?:string;
+ employeeCode?:string;
+ activeIncidents?:OpsActiveIncident[];
+};
+
+async function fileToJpegBase64(file:File){
+ const bitmap=await createImageBitmap(file);
+ const scale=Math.min(bitmap.width/PHOTO_W,bitmap.height/PHOTO_H);
+ const sw=PHOTO_W*scale,sh=PHOTO_H*scale;
+ const canvas=document.createElement("canvas");
+ canvas.width=PHOTO_W;
+ canvas.height=PHOTO_H;
+ const ctx=canvas.getContext("2d");
+ if(!ctx){
+  bitmap.close();
+  return null;
+ }
+ ctx.drawImage(
+  bitmap,
+  (bitmap.width-sw)/2,
+  (bitmap.height-sh)/2,
+  sw,sh,
+  0,0,PHOTO_W,PHOTO_H
+ );
+ bitmap.close();
+ return canvas.toDataURL("image/jpeg",0.72).split(",")[1]??null;
+}
+
+export type EvidenceCaptureHandle={
+ /** Abre la cámara del sistema para tomar evidencia. */
+ openForEvidence:()=>Promise<"native"|"ready"|"fail">;
+};
+
+/** Captura solo con cámara nativa / archivo. Sin bloque de vista previa. */
+const EvidenceCapture=forwardRef<EvidenceCaptureHandle,{
+ required:boolean;
+ photo:string|null;
+ setPhoto:(v:string|null)=>void;
+ compactOptional?:boolean;
+}>(function EvidenceCapture({required,photo,setPhoto,compactOptional=false},ref){
+ const rootRef=useRef<HTMLDivElement>(null);
+ const fileRef=useRef<HTMLInputElement>(null);
+ const [busyCam,setBusyCam]=useState(false);
+ const [fail,setFail]=useState(false);
+
+ function openNative(){
+  if(fileRef.current)fileRef.current.value="";
+  fileRef.current?.click();
+ }
+
+ useImperativeHandle(ref,()=>({
+  async openForEvidence(){
+   if(photo)return "ready";
+   setFail(false);
+   rootRef.current?.scrollIntoView({behavior:"smooth",block:"nearest"});
+   openNative();
+   return "native";
+  },
+ }));
+
+ function clearPhoto(){
+  setPhoto(null);
+  setFail(false);
+  if(fileRef.current)fileRef.current.value="";
+ }
+
+ async function onPickFile(file:File|undefined){
+  if(!file)return;
+  setBusyCam(true);
+  setFail(false);
+  try{
+   const shot=await fileToJpegBase64(file);
+   if(!shot){
+    setFail(true);
+    return;
+   }
+   setPhoto(shot);
+  }catch{
+   setFail(true);
+  }finally{
+   setBusyCam(false);
+  }
+ }
+
+ const fileInput=(
+  <input
+   ref={fileRef}
+   type="file"
+   accept="image/*"
+   capture="environment"
+   className="ops-evidence-file"
+   onChange={e=>{
+    const f=e.target.files?.[0];
+    void onPickFile(f);
+   }}
+  />
+ );
+
+ if(compactOptional&&!required&&!photo){
+  return (
+   <div className="ops-evidence ops-evidence-minimal" ref={rootRef}>
+    <button type="button" className="secondary wide" disabled={busyCam} onClick={openNative}>
+     <Camera size={16}/> {busyCam?"Procesando…":"Agregar foto (opcional)"}
+    </button>
+    {fail?(
+     <p className="camera-notice warning">
+      <CameraOff size={16}/> No se pudo usar esa imagen. Probá de nuevo.
+     </p>
+    ):null}
+    {fileInput}
+   </div>
+  );
+ }
+
+ if(!photo&&!fail&&required){
+  return (
+   <div className="ops-evidence ops-evidence-minimal" ref={rootRef}>
+    {fileInput}
+   </div>
+  );
+ }
+
+ return (
+  <div className="ops-evidence ops-evidence-minimal" ref={rootRef}>
+   {fail?(
+    <p className="camera-notice warning">
+     <CameraOff size={16}/> No se pudo capturar la foto. Reintentá desde «Tomar foto».
+    </p>
+   ):null}
+   {photo?(
+    <>
+     <p className="camera-notice"><Camera size={16}/> Foto lista para enviar</p>
+     {/* eslint-disable-next-line @next/next/no-img-element */}
+     <img
+      className="ops-evidence-thumb"
+      src={`data:image/jpeg;base64,${photo}`}
+      alt="Evidencia capturada"
+     />
+     <button type="button" className="secondary wide" disabled={busyCam} onClick={clearPhoto}>
+      Quitar foto
+     </button>
+    </>
+   ):null}
+   {fileInput}
+  </div>
+ );
+});
+
+export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[]}:Props){
  const router=useRouter();
  const [tab,setTab]=useState<"tasks"|"incident">("tasks");
  const [busy,setBusy]=useState(false);
  const [msg,setMsg]=useState<{error?:string;ok?:string}>({});
  const [active,setActive]=useState<string|null>(null);
- const video=useRef<HTMLVideoElement>(null);const stream=useRef<MediaStream|null>(null);
- const [cam,setCam]=useState<"off"|"on"|"fail">("off");
+ const [showIncidentPopup,setShowIncidentPopup]=useState(false);
 
- async function ensureCam(){
-  if(stream.current?.getVideoTracks().some(t=>t.readyState==="live"))return true;
-  try{const s=await requestCamera();stream.current=s;if(video.current){video.current.srcObject=s;await video.current.play();}setCam("on");return true;}
-  catch{setCam("fail");return false;}
- }
- function capture(){
-  const v=video.current;if(!v||v.readyState<2||!v.videoWidth)return null;
-  const scale=Math.min(v.videoWidth/PHOTO_W,v.videoHeight/PHOTO_H);const sw=PHOTO_W*scale,sh=PHOTO_H*scale;
-  const canvas=document.createElement("canvas");canvas.width=PHOTO_W;canvas.height=PHOTO_H;
-  canvas.getContext("2d")?.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,PHOTO_W,PHOTO_H);
-  return canvas.toDataURL("image/jpeg",0.7).split(",")[1]??null;
+ useEffect(()=>{
+  if(needsLogin){
+   writeOpsClientToken(null);
+   return;
+  }
+  if(readOpsClientToken())return;
+  void syncOpsClientToken().then(r=>{
+   if(r.token)writeOpsClientToken(r.token);
+  });
+ },[needsLogin]);
+
+ useEffect(()=>{
+  if(needsLogin||!activeIncidents.length){
+   setShowIncidentPopup(false);
+   return;
+  }
+  const signature=activeIncidents.map(i=>i.id).sort().join(",");
+  try{
+   if(sessionStorage.getItem(INCIDENT_POPUP_KEY)===signature){
+    setShowIncidentPopup(false);
+    return;
+   }
+  }catch{/* sessionStorage no disponible */}
+  setShowIncidentPopup(true);
+ },[needsLogin,activeIncidents]);
+
+ function dismissIncidentPopup(){
+  const signature=activeIncidents.map(i=>i.id).sort().join(",");
+  try{sessionStorage.setItem(INCIDENT_POPUP_KEY,signature);}catch{/* ignore */}
+  setShowIncidentPopup(false);
  }
 
  if(needsLogin){
@@ -100,50 +291,367 @@ export function OpsTerminal({needsLogin,tasks,employeeName}:Props){
   );
  }
 
- return <main className="kiosk"><video ref={video} className="camera-feed" playsInline muted aria-hidden="true"/>
-  <div className="kiosk-body ops-body">
-   <header className="ops-top"><div><p className="eyebrow">OPERACIONES</p><h1>{employeeName??"Empleado"}</h1></div>
-    <form action={endOpsSession}><button type="submit" className="secondary small-button"><LogOut size={14}/> Salir</button></form></header>
-   <div className="ops-tabs"><button type="button" className={tab==="tasks"?"selected":""} onClick={()=>setTab("tasks")}><ClipboardCheck size={18}/> Tareas</button><button type="button" className={tab==="incident"?"selected":""} onClick={()=>setTab("incident")}><TriangleAlert size={18}/> Reportar incidente</button></div>
-   {msg.error&&<p className="alert error">{msg.error}</p>}{msg.ok&&<p className="alert success">{msg.ok}</p>}
-   {tab==="tasks"&&<>
-    {!tasks.length?<p className="empty">No tienes tareas asignadas para hoy. Si esperabas ver alguna, pide al administrador que te la asigne.</p>:tasks.map(t=>{
-     const open=active===t.id;
-     const needPhoto=(t.checklist??[]).some(c=>c.requires_photo);
-     return <section key={t.id} className="panel ops-task"><button type="button" className="ops-task-head" onClick={()=>setActive(open?null:t.id)}><strong>{t.title}</strong><span className="badge">{t.status}</span></button>
-      {open&&<div className="ops-task-body"><p className="muted small">{t.area} · vence {new Date(t.due_at).toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit"})}</p>
-       <ul className="ops-check">{(t.checklist??[]).map(c=><li key={c.id}><form action={toggleChecklist}><input type="hidden" name="id" value={c.id}/><input type="hidden" name="done" value={String(!c.done)}/><button type="submit" className={c.done?"selected":"secondary"} disabled={t.status==="completed"||t.status==="approved"}>{c.done?"✓":"○"} {c.label}{c.requires_photo?<> <Camera size={14} aria-label="Requiere foto"/></>:null}{c.for_bitacora?<> <NotebookPen size={14} aria-label="Bitácora"/></>:null}</button></form></li>)}</ul>
-       {t.status!=="completed"&&t.status!=="approved"&&<CompleteForm taskId={t.id} needPhoto={needPhoto} busy={busy} setBusy={setBusy} setMsg={setMsg} ensureCam={ensureCam} capture={capture} cam={cam} onDone={()=>router.refresh()}/>}
-      </div>}
-     </section>;
-    })}
-   </>}
-   {tab==="incident"&&<IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} ensureCam={ensureCam} capture={capture} cam={cam} onDone={()=>router.refresh()}/>}
-   <p className="small muted">Al salir volverás al ingreso con código y PIN.</p>
-  </div>
- </main>;
+ return (
+  <main className="kiosk">
+   <div className="kiosk-body ops-body">
+    <header className="ops-top">
+     <div className="ops-top-identity">
+      <p className="eyebrow">OPERACIONES</p>
+      <div className="ops-top-name-row">
+       <h1>{employeeName??"Empleado"}</h1>
+       {employeeCode?(
+        <span className="ops-emp-badge" title="Código de empleado">#{employeeCode}</span>
+       ):null}
+      </div>
+     </div>
+     <form action={endOpsSession} onSubmit={()=>writeOpsClientToken(null)}>
+      <button type="submit" className="secondary small-button"><LogOut size={14}/> Salir</button>
+     </form>
+    </header>
+    <div className="ops-tabs">
+     <button type="button" className={tab==="tasks"?"selected":""} onClick={()=>setTab("tasks")}>
+      <ClipboardCheck size={18}/> Tareas
+     </button>
+     <button type="button" className={tab==="incident"?"selected":""} onClick={()=>setTab("incident")}>
+      <TriangleAlert size={18}/> Reportar incidente
+     </button>
+    </div>
+    {msg.error?<p className="alert error">{msg.error}</p>:null}
+    {msg.ok?<p className="alert success">{msg.ok}</p>:null}
+    {tab==="tasks"?<>
+     {!tasks.length?(
+      <p className="empty">No tienes tareas asignadas para hoy. Si esperabas ver alguna, pide al administrador que te la asigne.</p>
+     ):tasks.map(t=>(
+      <TaskCard
+       key={t.id}
+       task={t}
+       open={active===t.id}
+       onToggleOpen={()=>setActive(active===t.id?null:t.id)}
+       busy={busy}
+       setBusy={setBusy}
+       setMsg={setMsg}
+       onRefresh={()=>router.refresh()}
+      />
+     ))}
+    </>:null}
+    {tab==="incident"?(
+     <IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} onDone={()=>router.refresh()}/>
+    ):null}
+    <p className="small muted ops-foot-note">Al salir volverás al ingreso con código y PIN.</p>
+   </div>
+
+   {showIncidentPopup?(
+    <div className="modal-backdrop ops-incident-popup" role="dialog" aria-modal="true" aria-labelledby="ops-incident-popup-title">
+     <div className="modal ops-incident-popup-card">
+      <TriangleAlert className="modal-danger-icon" size={36} aria-hidden="true"/>
+      <h2 id="ops-incident-popup-title">Incidente reportado</h2>
+      <p className="muted">
+       Hay {activeIncidents.length===1?"un incidente activo":`${activeIncidents.length} incidentes activos`} en la estación.
+      </p>
+      <ul className="ops-incident-popup-list">
+       {activeIncidents.slice(0,5).map(inc=>(
+        <li key={inc.id}>
+         <strong>{inc.title}</strong>
+         <span>{inc.category} · Severidad {severityLabel[inc.severity]??inc.severity}</span>
+        </li>
+       ))}
+      </ul>
+      <div className="modal-actions" style={{justifyContent:"center"}}>
+       <button type="button" className="primary" onClick={dismissIncidentPopup}>Entendido</button>
+       <button type="button" className="secondary" onClick={()=>{dismissIncidentPopup();setTab("incident");}}>
+        Ver reportes
+       </button>
+      </div>
+      <button type="button" className="ops-incident-popup-close" onClick={dismissIncidentPopup} aria-label="Cerrar">
+       <X size={18}/>
+      </button>
+     </div>
+    </div>
+   ):null}
+  </main>
+ );
 }
 
-function CompleteForm({taskId,needPhoto,busy,setBusy,setMsg,ensureCam,capture,cam,onDone}:{taskId:string;needPhoto:boolean;busy:boolean;setBusy:(v:boolean)=>void;setMsg:(v:{error?:string;ok?:string})=>void;ensureCam:()=>Promise<boolean>;capture:()=>string|null;cam:string;onDone:()=>void}){
+function TaskCard({
+ task,open,onToggleOpen,busy,setBusy,setMsg,onRefresh,
+}:{
+ task:OpsTask;
+ open:boolean;
+ onToggleOpen:()=>void;
+ busy:boolean;
+ setBusy:(v:boolean)=>void;
+ setMsg:(v:{error?:string;ok?:string})=>void;
+ onRefresh:()=>void;
+}){
+ const evidenceRef=useRef<EvidenceCaptureHandle>(null);
  const [comment,setComment]=useState("");
- return <div className="ops-complete">
-  {needPhoto&&(cam==="fail"?<p className="camera-notice warning"><CameraOff size={16}/> Cámara no disponible</p>:<p className="camera-notice"><Camera size={16}/> Se tomará foto al enviar</p>)}
-  <label>Comentario (opcional)<input value={comment} onChange={e=>setComment(e.target.value)} maxLength={500} disabled={busy}/></label>
-  <button className="primary wide" disabled={busy} onClick={async()=>{setBusy(true);setMsg({});const photo=needPhoto&&await ensureCam()?capture():null;const r=await completeTask({taskId,comment,photo});setBusy(false);if(r.error)setMsg({error:r.error});else{setMsg({ok:"Tarea enviada a revisión."});onDone();}}}>{busy?"Enviando…":"Marcar como completada"}</button>
- </div>;
+ const [photo,setPhoto]=useState<string|null>(null);
+ const [itemPhotos,setItemPhotos]=useState<Record<string,string>>({});
+ const [captureItemId,setCaptureItemId]=useState<string|null>(null);
+ const [openingCam,setOpeningCam]=useState(false);
+
+ const checklist=task.checklist??[];
+ const needPhoto=checklist.some(c=>c.requires_photo);
+ const doneCount=checklist.filter(c=>c.done).length;
+ const totalCount=checklist.length;
+ const pendingItems=totalCount-doneCount;
+ const progressPct=totalCount?Math.round((doneCount/totalCount)*100):0;
+ const locked=task.status==="completed"||task.status==="approved";
+ const photoItemsPending=checklist.filter(c=>c.requires_photo&&!c.done);
+ const checklistDone=pendingItems===0;
+ const taskPhoto=Object.values(itemPhotos).at(-1)??photo;
+ const canComplete=checklistDone&&(!needPhoto||!!taskPhoto);
+ const statusText=statusLabel[task.status]??task.status;
+ const statusClass=task.status==="in_progress"?"ops-badge-amber":`badge ${task.status}`;
+
+ async function toggleItem(id:string,done:boolean){
+  setBusy(true);
+  setMsg({});
+  try{
+   const r=await toggleChecklist({id,done,clientToken:readOpsClientToken()});
+   if(r.error)setMsg({error:r.error});
+   else onRefresh();
+  }catch{
+   setMsg({error:"No se pudo actualizar el checklist."});
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ async function openCameraForItem(itemId:string){
+  setCaptureItemId(itemId);
+  setOpeningCam(true);
+  setMsg({});
+  try{
+   await evidenceRef.current?.openForEvidence();
+  }finally{
+   setOpeningCam(false);
+  }
+ }
+
+ async function onItemClick(c:{id:string;done:boolean;requires_photo:boolean}){
+  if(c.done){
+   await toggleItem(c.id,false);
+   return;
+  }
+  if(c.requires_photo&&!itemPhotos[c.id]){
+   await openCameraForItem(c.id);
+   return;
+  }
+  await toggleItem(c.id,true);
+ }
+
+ async function send(withPhoto:string|null){
+  setBusy(true);
+  setOpeningCam(false);
+  try{
+   const r=await completeTask({
+    taskId:task.id,
+    comment,
+    photo:withPhoto,
+    clientToken:readOpsClientToken(),
+   });
+   if(r.error)setMsg({error:r.error});
+   else{
+    setMsg({ok:"Tarea enviada a revisión."});
+    setPhoto(null);
+    setItemPhotos({});
+    setComment("");
+    onRefresh();
+   }
+  }catch{
+   setMsg({error:"No se pudo completar la tarea. Reintentá."});
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ useEffect(()=>{
+  if(!photo||!captureItemId)return;
+  const itemId=captureItemId;
+  setItemPhotos(prev=>({...prev,[itemId]:photo}));
+  setCaptureItemId(null);
+  const item=checklist.find(c=>c.id===itemId);
+  if(item&&!item.done)void toggleItem(itemId,true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[photo,captureItemId]);
+
+ return (
+  <section className={`panel ops-task${open?" is-open":""}`}>
+   <button type="button" className="ops-task-head" onClick={onToggleOpen}>
+    <span className="ops-task-head-title">{task.title}</span>
+    <span className={statusClass}>{statusText}</span>
+   </button>
+   {open?(
+    <div className="ops-task-body">
+     <p className="ops-task-meta muted small">
+      {task.area} · vence {new Date(task.due_at).toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit"})}
+     </p>
+     {totalCount>0?(
+      <div className="ops-progress" aria-label={`Progreso ${doneCount} de ${totalCount}`}>
+       <div className="ops-progress-track">
+        <div className="ops-progress-fill" style={{width:`${progressPct}%`}}/>
+       </div>
+       <p className="ops-progress-label">{doneCount} de {totalCount} completadas ({progressPct}%)</p>
+      </div>
+     ):null}
+     <ul className="ops-check">
+      {checklist.map(c=>{
+       const hasPhoto=!!itemPhotos[c.id];
+       const needsEvidence=c.requires_photo&&!c.done&&!hasPhoto;
+       return (
+        <li key={c.id} className={`ops-check-row${c.done?" is-done":""}${needsEvidence?" needs-photo":""}`}>
+         <button
+          type="button"
+          className={`ops-check-main${c.done?" is-done":""}${needsEvidence?" needs-photo":""}`}
+          disabled={busy||locked}
+          onClick={()=>void onItemClick(c)}
+         >
+          <span className="ops-check-mark" aria-hidden="true">{c.done?"✓":""}</span>
+          <span className="ops-check-label">
+           {c.label}
+           {c.for_bitacora?<> <NotebookPen size={14} aria-label="Bitácora"/></>:null}
+          </span>
+         </button>
+         {c.requires_photo&&!locked?(
+          <button
+           type="button"
+           className={`ops-check-photo${hasPhoto||c.done?" has-photo":""}`}
+           disabled={busy||openingCam}
+           onClick={()=>void openCameraForItem(c.id)}
+          >
+           <Camera size={14}/>
+           {hasPhoto||c.done?"Foto lista":"Tomar foto"}
+          </button>
+         ):c.requires_photo?(
+          <span className="ops-check-photo-static"><Camera size={14}/> Foto</span>
+         ):null}
+        </li>
+       );
+      })}
+     </ul>
+
+     {!locked?(
+      <div className="ops-complete">
+       <EvidenceCapture
+        ref={evidenceRef}
+        required={needPhoto}
+        photo={photo}
+        setPhoto={setPhoto}
+        compactOptional={!needPhoto}
+       />
+
+       <label className="ops-comment-label">Comentario (opcional)
+        <input
+         value={comment}
+         onChange={e=>setComment(e.target.value)}
+         maxLength={500}
+         disabled={busy||openingCam}
+         placeholder="Escribe un comentario…"
+        />
+       </label>
+       <button
+        className={`wide ops-complete-btn${canComplete?" is-ready":" is-pending"}`}
+        disabled={busy||openingCam||pendingItems>0}
+        onClick={async()=>{
+         setMsg({});
+         if(photoItemsPending.length>0){
+          setMsg({error:"Tomá la foto de evidencia antes de marcar ese ítem como completado."});
+          await openCameraForItem(photoItemsPending[0].id);
+          return;
+         }
+         if(pendingItems>0){
+          setMsg({error:`Faltan ${pendingItems} ítem${pendingItems===1?"":"s"} del checklist.`});
+          return;
+         }
+         if(needPhoto&&!taskPhoto){
+          const photoItem=checklist.find(c=>c.requires_photo);
+          if(photoItem){
+           setMsg({error:"Adjuntá la evidencia fotográfica antes de enviar."});
+           await openCameraForItem(photoItem.id);
+           return;
+          }
+         }
+         await send(taskPhoto);
+        }}
+       >
+        {busy?"Enviando…":openingCam?"Abriendo cámara…":photoItemsPending.length>0
+         ?`Falta foto · ${photoItemsPending.length} ítem${photoItemsPending.length===1?"":"s"}`
+         :pendingItems>0
+          ?`Faltan ${pendingItems} ítem${pendingItems===1?"":"s"}`
+          :needPhoto&&!taskPhoto
+           ?"Adjuntá la evidencia"
+           :"Marcar como completada"}
+       </button>
+      </div>
+     ):null}
+    </div>
+   ):null}
+  </section>
+ );
 }
 
-function IncidentForm({busy,setBusy,setMsg,ensureCam,capture,cam,onDone}:{busy:boolean;setBusy:(v:boolean)=>void;setMsg:(v:{error?:string;ok?:string})=>void;ensureCam:()=>Promise<boolean>;capture:()=>string|null;cam:string;onDone:()=>void}){
+function IncidentForm({
+ busy,setBusy,setMsg,onDone,
+}:{
+ busy:boolean;
+ setBusy:(v:boolean)=>void;
+ setMsg:(v:{error?:string;ok?:string})=>void;
+ onDone:()=>void;
+}){
  const [category,setCategory]=useState("Dispensador");
  const [severity,setSeverity]=useState("medium");
  const [title,setTitle]=useState("");
  const [description,setDescription]=useState("");
- return <section className="panel"><h2>Reportar incidente</h2>
-  {cam==="fail"?<p className="camera-notice warning"><CameraOff size={16}/> Sin cámara: el reporte se enviará sin foto</p>:<p className="camera-notice"><Camera size={16}/> Se adjuntará una foto</p>}
-  <label>Categoría<select value={category} onChange={e=>setCategory(e.target.value)}>{["Dispensador","Derrame","Seguridad","Caja","Tienda","Mantenimiento","Otro"].map(c=><option key={c}>{c}</option>)}</select></label>
-  <label>Severidad<select value={severity} onChange={e=>setSeverity(e.target.value)}><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option><option value="critical">Crítica</option></select></label>
-  <label>Título<input value={title} onChange={e=>setTitle(e.target.value)} required minLength={3} maxLength={160}/></label>
-  <label>Descripción<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3} maxLength={1000}/></label>
-  <button className="primary wide" disabled={busy||title.trim().length<3} onClick={async()=>{setBusy(true);setMsg({});const photo=await ensureCam()?capture():null;const r=await reportIncident({category,severity,title,description,photo});setBusy(false);if(r.error)setMsg({error:r.error});else{setMsg({ok:"Incidente registrado."});setTitle("");setDescription("");onDone();}}}>{busy?"Enviando…":"Enviar incidente"}</button>
- </section>;
+ const [photo,setPhoto]=useState<string|null>(null);
+
+ return (
+  <section className="panel">
+   <h2>Reportar incidente</h2>
+   <EvidenceCapture required={false} photo={photo} setPhoto={setPhoto} compactOptional/>
+   <label>Categoría
+    <select value={category} onChange={e=>setCategory(e.target.value)}>
+     {["Dispensador","Derrame","Seguridad","Caja","Tienda","Mantenimiento","Otro"].map(c=><option key={c}>{c}</option>)}
+    </select>
+   </label>
+   <label>Severidad
+    <select value={severity} onChange={e=>setSeverity(e.target.value)}>
+     <option value="low">Baja</option>
+     <option value="medium">Media</option>
+     <option value="high">Alta</option>
+     <option value="critical">Crítica</option>
+    </select>
+   </label>
+   <label>Título<input value={title} onChange={e=>setTitle(e.target.value)} required minLength={3} maxLength={160}/></label>
+   <label>Descripción<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3} maxLength={1000}/></label>
+   <button
+    className="primary wide"
+    disabled={busy||title.trim().length<3}
+    onClick={async()=>{
+     setBusy(true);
+     setMsg({});
+     try{
+      const r=await reportIncident({
+       category,severity,title,description,photo,
+       clientToken:readOpsClientToken(),
+      });
+      if(r.error)setMsg({error:r.error});
+      else{
+       setMsg({ok:"Incidente registrado."});
+       setTitle("");
+       setDescription("");
+       setPhoto(null);
+       onDone();
+      }
+     }catch{
+      setMsg({error:"No se pudo registrar el incidente. Reintentá."});
+     }finally{
+      setBusy(false);
+     }
+    }}
+   >
+    {busy?"Enviando…":"Enviar incidente"}
+   </button>
+  </section>
+ );
 }

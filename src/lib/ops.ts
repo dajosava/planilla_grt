@@ -38,3 +38,12 @@ export type OpsTask={
  id:string;title:string;area:string;status:string;due_at:string;run_date:string;
  checklist:{id:string;label:string;done:boolean;requires_photo:boolean;for_bitacora?:boolean}[]|null;
 };
+
+export type OpsActiveIncident={
+ id:string;
+ title:string;
+ category:string;
+ severity:string;
+ status:string;
+ created_at:string;
+};

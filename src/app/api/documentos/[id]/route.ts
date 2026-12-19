@@ -1,12 +1,13 @@
-import {requireRole} from "@/lib/auth";
+import {requireAdminApi} from "@/lib/auth";
 import {z} from "zod";
 
 export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
- const {client}=await requireRole("admin");
+ const auth=await requireAdminApi();
+ if("error" in auth)return auth.error;
  const {id}=await params;
  if(!z.uuid().safeParse(id).success)return new Response("No encontrado",{status:404});
 
- const {data,error}=await client.from("business_reminder_documents")
+ const {data,error}=await auth.client.from("business_reminder_documents")
   .select("file_name,mime_type,content")
   .eq("id",id)
   .maybeSingle();
@@ -21,7 +22,7 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
   headers:{
    "Content-Type":data.mime_type||"application/octet-stream",
    "Content-Disposition":`attachment; filename="${safeName}"`,
-   "Cache-Control":"private, max-age=120",
+   "Cache-Control":"private, no-store",
    "X-Content-Type-Options":"nosniff",
   },
  });

@@ -1,4 +1,4 @@
-import {requireRole} from "@/lib/auth";
+import {requireAdminApi} from "@/lib/auth";
 import {
  fetchPayrollHistory,
  parseHistoryFilters,
@@ -6,7 +6,9 @@ import {
 } from "@/lib/payroll-history";
 
 export async function GET(req:Request){
- const {client}=await requireRole("admin");
+ const auth=await requireAdminApi();
+ if("error" in auth)return auth.error;
+ const {client}=auth;
  const url=new URL(req.url);
  const filters=parseHistoryFilters({
   desde:url.searchParams.get("desde")??undefined,
