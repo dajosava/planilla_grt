@@ -92,37 +92,54 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
  const yesterday=addDays(today,-1);
  const sessionCols="id,employee_id,started_at,ended_at,worked_hours,adjusted";
  const fortnight=currentFortnight(today);
- const runDashboardQueries=()=>Promise.all([
-  client.from("employees").select("id,full_name,department,active").limit(400),
-  client.from("effective_sessions").select(sessionCols).is("ended_at",null).order("started_at").limit(50),
-  client.from("absences").select("id",{count:"exact",head:true}).eq("status","pending"),
-  client.from("effective_sessions")
-   .select(sessionCols)
-   .gte("started_at",startCR(yesterday))
-   .lt("started_at",startCR(tomorrow))
-   .order("started_at",{ascending:false})
-   .limit(80),
-  client.from("payroll_runs").select("id,company,period_start,period_end").eq("status","draft").order("period_start",{ascending:false}).limit(12),
-  client.from("payroll_runs")
-   .select("id")
-   .eq("period_start",fortnight.start)
-   .eq("period_end",fortnight.end)
-   .limit(12),
-  client.from("effective_sessions")
-   .select("employee_id,started_at,ended_at,worked_hours")
-   .gte("started_at",startCR(fortnight.start))
-   .lt("started_at",startCR(addDays(fortnight.end,1)))
-   .limit(800),
-  client.from("payroll_runs")
-   .select("id,company,period_start")
-   .eq("status","closed")
-   .order("period_start",{ascending:true})
-   .limit(240),
+ const timed=<T extends {error:unknown}>(name:string,run:()=>PromiseLike<T>)=>{
+  const queryStarted=Date.now();
+  return Promise.resolve(run()).then(result=>{
+   serverLog("admin-dashboard","query",{query:name,ms:Date.now()-queryStarted,failed:Boolean(result.error)});
+   return result;
+  });
+ };
+ const loadEmployees=()=>timed("employees",()=>client.from("employees").select("id,full_name,department,active").limit(400));
+ const loadOpenSessions=()=>timed("openSessions",()=>client.from("effective_sessions").select(sessionCols).is("ended_at",null).order("started_at").limit(50));
+ const loadPending=()=>timed("pendingAbsences",()=>client.from("absences").select("id",{count:"exact",head:true}).eq("status","pending"));
+ const loadTodaySessions=()=>timed("todaySessions",()=>client.from("effective_sessions")
+  .select(sessionCols)
+  .gte("started_at",startCR(yesterday))
+  .lt("started_at",startCR(tomorrow))
+  .order("started_at",{ascending:false})
+  .limit(80));
+ const loadDraftRuns=()=>timed("draftRuns",()=>client.from("payroll_runs").select("id,company,period_start,period_end").eq("status","draft").order("period_start",{ascending:false}).limit(12));
+ const loadPeriodRuns=()=>timed("periodRuns",()=>client.from("payroll_runs")
+  .select("id")
+  .eq("period_start",fortnight.start)
+  .eq("period_end",fortnight.end)
+  .limit(12));
+ const loadPeriodSessions=()=>timed("periodSessions",()=>client.from("effective_sessions")
+  .select("employee_id,started_at,ended_at,worked_hours")
+  .gte("started_at",startCR(fortnight.start))
+  .lt("started_at",startCR(addDays(fortnight.end,1)))
+  .limit(800));
+ const loadClosedRuns=()=>timed("closedRuns",()=>client.from("payroll_runs")
+  .select("id,company,period_start")
+  .eq("status","closed")
+  .order("period_start",{ascending:true})
+  .limit(240));
+ let [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await Promise.all([
+  loadEmployees(),loadOpenSessions(),loadPending(),loadTodaySessions(),
+  loadDraftRuns(),loadPeriodRuns(),loadPeriodSessions(),loadClosedRuns(),
  ]);
- let [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await runDashboardQueries();
  if([employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns].some(result=>result.error)){
   serverError("admin-dashboard","retry",{ms:Date.now()-started});
-  [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await runDashboardQueries();
+  [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await Promise.all([
+   employees.error?loadEmployees():Promise.resolve(employees),
+   openSessions.error?loadOpenSessions():Promise.resolve(openSessions),
+   pending.error?loadPending():Promise.resolve(pending),
+   todaySessions.error?loadTodaySessions():Promise.resolve(todaySessions),
+   draftRuns.error?loadDraftRuns():Promise.resolve(draftRuns),
+   periodRuns.error?loadPeriodRuns():Promise.resolve(periodRuns),
+   periodSessions.error?loadPeriodSessions():Promise.resolve(periodSessions),
+   closedRuns.error?loadClosedRuns():Promise.resolve(closedRuns),
+  ]);
  }
  const dashboardQueries=[
   ["employees",employees],
@@ -145,12 +162,12 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
  const otItemCols="ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status";
  const [payrollItems,periodOtItems]=await Promise.all([
   runIds.length
-   ?client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500)
+   ?timed("payrollItems",()=>client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500))
    :Promise.resolve({data:[],error:null}),
   periodRunIds.length
-   ?client.from("payroll_items").select(
+   ?timed("periodOtItems",()=>client.from("payroll_items").select(
     `${otItemCols},payroll_ot_days(work_date,ot_hours)`,
-   ).in("run_id",periodRunIds).limit(500)
+   ).in("run_id",periodRunIds).limit(500))
    :Promise.resolve({data:[],error:null}),
  ]);
  let otItemRows=(periodOtItems.data??[]) as Array<Record<string,unknown>&{payroll_ot_days?:Array<{work_date:string;ot_hours:number}>}>;
@@ -243,7 +260,11 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
    }
   }
  }
+ const dayKeyFormat=new Intl.DateTimeFormat("en-CA",{
+  timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
+ });
  if(!otItemRows.length||!otDaysAvailable){
+  const otStarted=Date.now();
   for(const row of periodSessions.data??[]){
    const hours=row.worked_hours==null?null:Number(row.worked_hours);
    if(hours==null||!row.ended_at)continue;
@@ -252,12 +273,11 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
     const ot=overtimeHours(hours,shift);
     if(ot<=0)continue;
     if(!otItemRows.length)periodOtHours+=ot;
-    const dayKey=new Intl.DateTimeFormat("en-CA",{
-     timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
-    }).format(new Date(row.started_at));
+    const dayKey=dayKeyFormat.format(new Date(row.started_at));
     dailyOt.set(dayKey,(dailyOt.get(dayKey)??0)+ot);
    }catch{/* jornada inválida */}
   }
+  serverLog("admin-dashboard","ot_fallback",{ms:Date.now()-otStarted,sessions:periodSessions.data?.length??0});
  }
  const activeForLimit=Math.max(employeeRows.length,1);
  const otLimitHours=activeForLimit*OT_INTERNAL_HOURS_PER_EMPLOYEE;
@@ -272,9 +292,7 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
  const dailyPresent=new Map<string,Set<string>>();
  for(const row of periodSessions.data??[]){
   if(!row.employee_id)continue;
-  const dayKey=new Intl.DateTimeFormat("en-CA",{
-   timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
-  }).format(new Date(row.started_at));
+  const dayKey=dayKeyFormat.format(new Date(row.started_at));
   let set=dailyPresent.get(dayKey);
   if(!set){set=new Set();dailyPresent.set(dayKey,set)}
   set.add(row.employee_id);

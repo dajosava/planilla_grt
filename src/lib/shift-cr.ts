@@ -30,7 +30,8 @@ export const ORDINARY_LIMIT_MINUTES:Record<ShiftType,number>={
 export const OT_GRACE_MINUTES=30;
 export const OT_GRACE_HOURS=OT_GRACE_MINUTES/60;
 
-const CR_TZ="America/Costa_Rica";
+/** Costa Rica no usa horario de verano: UTC−6 todo el año. */
+const CR_OFFSET_MS=6*60*60*1000;
 /** Minutos nocturnos que convierten mixta → nocturna (3 h 30 min). */
 export const NIGHT_THRESHOLD_MINUTES=210;
 /**
@@ -40,23 +41,17 @@ export const NIGHT_THRESHOLD_MINUTES=210;
  */
 export const EARLY_DAY_TOLERANCE_MINUTES=20;
 
+function crClock(ms:number){
+ const shifted=new Date(ms-CR_OFFSET_MS);
+ return {hour:shifted.getUTCHours(),minute:shifted.getUTCMinutes()};
+}
+
 function hourInCostaRica(ms:number):number{
- return Number(
-  new Intl.DateTimeFormat("en-US",{
-   timeZone:CR_TZ,
-   hour:"2-digit",
-   hourCycle:"h23",
-  }).format(new Date(ms))
- );
+ return crClock(ms).hour;
 }
 
 function minuteInCostaRica(ms:number):number{
- return Number(
-  new Intl.DateTimeFormat("en-US",{
-   timeZone:CR_TZ,
-   minute:"2-digit",
-  }).format(new Date(ms))
- );
+ return crClock(ms).minute;
 }
 
 /**

@@ -8,6 +8,33 @@ import {PageSkeleton} from "@/components/ui/skeleton";
 import {PersonnelDayBoard} from "@/components/personnel-day-board";
 import type {AdminResumenPayload} from "@/lib/admin-resumen-types";
 
+function isAbort(err:unknown,signal?:AbortSignal){
+ return Boolean(signal?.aborted)||(err instanceof DOMException&&err.name==="AbortError");
+}
+
+function networkMessage(err:unknown,ms:number){
+ const raw=err instanceof Error?err.message:"";
+ if(!raw||raw==="Failed to fetch"||raw==="Load failed"||raw==="NetworkError when attempting to fetch resource."){
+  const seconds=Math.max(1,Math.round(ms/1000));
+  return `No hubo respuesta del servidor (${seconds} s). Reintentá.`;
+ }
+ return raw;
+}
+
+async function readResumen(signal?:AbortSignal){
+ const started=Date.now();
+ const res=await fetch("/api/admin/resumen",{cache:"no-store",credentials:"same-origin",signal});
+ const text=await res.text();
+ let json:AdminResumenPayload&{error?:string};
+ try{
+  json=JSON.parse(text) as AdminResumenPayload&{error?:string};
+ }catch{
+  throw new Error(`El servidor respondió ${res.status} sin datos del resumen.`);
+ }
+ if(!res.ok)throw new Error(json.error||"No se pudo cargar el resumen.");
+ return {json,ms:Date.now()-started};
+}
+
 export function AdminResumen(){
  const [data,setData]=useState<AdminResumenPayload|null>(null);
  const [error,setError]=useState<string|null>(null);
@@ -16,16 +43,23 @@ export function AdminResumen(){
  const load=useCallback(async(signal?:AbortSignal)=>{
   setLoading(true);
   setError(null);
+  const started=Date.now();
   try{
-   const res=await fetch("/api/admin/resumen",{cache:"no-store",signal});
-   const json=await res.json() as AdminResumenPayload&{error?:string};
-   if(!res.ok)throw new Error(json.error||"No se pudo cargar el resumen.");
+   let payload:AdminResumenPayload;
+   try{
+    payload=(await readResumen(signal)).json;
+   }catch(first){
+    if(isAbort(first,signal))return;
+    // Un corte de red o del service worker suele recuperarse al segundo intento.
+    if(!(first instanceof TypeError))throw first;
+    payload=(await readResumen(signal)).json;
+   }
    if(signal?.aborted)return;
-   setData(json);
+   setData(payload);
   }catch(err){
-   if(signal?.aborted||(err instanceof DOMException&&err.name==="AbortError"))return;
+   if(isAbort(err,signal))return;
    setData(null);
-   setError(err instanceof Error?err.message:"No se pudo cargar el resumen.");
+   setError(networkMessage(err,Date.now()-started));
   }finally{
    if(!signal?.aborted)setLoading(false);
   }

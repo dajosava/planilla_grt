@@ -1,6 +1,6 @@
-const SUPABASE_FETCH_MS=15_000;
+const SUPABASE_FETCH_MS=25_000;
 
-/** Corta llamadas a Supabase que no responden, para que Netlify no cierre el documento por inactividad. */
+/** Corta llamadas a Supabase que no responden. El resumen corre en API, no en el HTML. */
 export function fetchWithTimeout(input:RequestInfo|URL,init?:RequestInit,ms=SUPABASE_FETCH_MS){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),ms);
