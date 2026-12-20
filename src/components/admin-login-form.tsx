@@ -1,6 +1,6 @@
 "use client";
 
-import {useActionState,useState} from "react";
+import {useActionState,useEffect,useState} from "react";
 import {ArrowRight,Eye,EyeOff,Lock,Mail} from "lucide-react";
 import {kioskLogin,login} from "@/app/login/actions";
 import type {ActionState} from "@/components/action-form";
@@ -8,6 +8,15 @@ import type {ActionState} from "@/components/action-form";
 export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
  const [state,formAction,pending]=useActionState(mode==="kiosk"?kioskLogin:login,{} as ActionState);
  const [showPass,setShowPass]=useState(false);
+ const leaving=state.redirectTo==="/admin"||state.redirectTo==="/marcacion";
+ const busy=pending||leaving;
+
+ useEffect(()=>{
+  if(state.redirectTo==="/admin"||state.redirectTo==="/marcacion"){
+   // replace: evita que el gesto atrás de la tablet vuelva al login.
+   window.location.replace(state.redirectTo);
+  }
+ },[state.redirectTo]);
 
  return (
   <form action={formAction} className="admin-login-form" autoComplete="on">
@@ -21,7 +30,7 @@ export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
       autoComplete="username"
       placeholder="nombre@correo.com"
       required
-      disabled={pending}
+      disabled={busy}
      />
     </span>
    </label>
@@ -37,14 +46,14 @@ export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
       autoComplete="current-password"
       placeholder="Su contraseña"
       required
-      disabled={pending}
+      disabled={busy}
      />
      <button
       type="button"
       className="admin-login-pass-toggle"
       onClick={()=>setShowPass(v=>!v)}
       aria-label={showPass?"Ocultar contraseña":"Mostrar contraseña"}
-      disabled={pending}
+      disabled={busy}
      >
       {showPass?<EyeOff size={15} aria-hidden="true"/>:<Eye size={15} aria-hidden="true"/>}
       <span>{showPass?"Ocultar":"Ver"}</span>
@@ -60,9 +69,9 @@ export function AdminLoginForm({mode="admin"}:{mode?:"admin"|"kiosk"}){
     <p role="alert" className="alert error admin-login-alert">{state.error}</p>
    ):null}
 
-   <button type="submit" className="admin-login-submit" disabled={pending}>
-    <span>{pending?"Ingresando…":"Ingresar"}</span>
-    {!pending?<ArrowRight size={16} aria-hidden="true"/>:null}
+   <button type="submit" className="admin-login-submit" disabled={busy}>
+    <span>{busy?"Ingresando…":"Ingresar"}</span>
+    {!busy?<ArrowRight size={16} aria-hidden="true"/>:null}
    </button>
   </form>
  );

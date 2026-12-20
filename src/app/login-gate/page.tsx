@@ -8,6 +8,9 @@ export const metadata:Metadata={
  robots:{index:false,follow:false},
 };
 
+// El login no puede prerenderizarse: Netlify lo cacheaba y la sesión no quedaba ligada al request.
+export const dynamic="force-dynamic";
+
 /**
  * Ruta interna reescrita desde ADMIN_LOGIN_PATH (p. ej. /acceso-grt-7k2m).
  * app/login/page.tsx permanece como redirect público a home.

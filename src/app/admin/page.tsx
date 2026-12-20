@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {Users,Clock3} from "lucide-react";
 import {requireRole} from "@/lib/auth";
+import {errorDetail,serverError,serverLog} from "@/lib/server-log";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {todayCR} from "@/lib/format";
 import {fortnightBounds} from "@/lib/payroll";
@@ -75,6 +76,7 @@ function ageLabel(startedAt:string,now:Date){
 }
 
 export default async function Dashboard(){
+ const started=Date.now();
  const {client}=await requireRole("admin");
  const now=new Date();
  const today=todayCR();
@@ -109,21 +111,43 @@ export default async function Dashboard(){
    .order("period_start",{ascending:true})
    .limit(240),
  ]);
- if([employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns].some(result=>result.error)){
+ const dashboardQueries=[
+  ["employees",employees],
+  ["openSessions",openSessions],
+  ["pendingAbsences",pending],
+  ["todaySessions",todaySessions],
+  ["draftRuns",draftRuns],
+  ["periodRuns",periodRuns],
+  ["periodSessions",periodSessions],
+  ["closedRuns",closedRuns],
+ ] as const;
+ for(const [name,result] of dashboardQueries){
+  if(result.error)serverError("admin-dashboard","query_failed",{query:name,ms:Date.now()-started,...errorDetail(result.error)});
+ }
+ if(dashboardQueries.some(([,result])=>result.error)){
   throw new Error("No se pudo cargar el resumen. Revisa las migraciones de Supabase.");
  }
  const runIds=(draftRuns.data??[]).map(run=>run.id);
  const periodRunIds=(periodRuns.data??[]).map(run=>run.id);
- const payrollItems=runIds.length
-  ?await client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500)
-  :{data:[],error:null};
- if(payrollItems.error)throw new Error("No se pudo revisar el estado de la planilla.");
- const periodOtItems=periodRunIds.length
-  ?await client.from("payroll_items").select(
-   "ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status,payroll_ot_days(work_date,ot_hours)",
-  ).in("run_id",periodRunIds).limit(500)
-  :{data:[],error:null};
- if(periodOtItems.error)throw new Error("No se pudieron cargar las horas extra del periodo.");
+ const [payrollItems,periodOtItems]=await Promise.all([
+  runIds.length
+   ?client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500)
+   :Promise.resolve({data:[],error:null}),
+  periodRunIds.length
+   ?client.from("payroll_items").select(
+    "ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status,payroll_ot_days(work_date,ot_hours)",
+   ).in("run_id",periodRunIds).limit(500)
+   :Promise.resolve({data:[],error:null}),
+ ]);
+ if(payrollItems.error){
+  serverError("admin-dashboard","query_failed",{query:"payrollItems",ms:Date.now()-started,...errorDetail(payrollItems.error)});
+  throw new Error("No se pudo revisar el estado de la planilla.");
+ }
+ if(periodOtItems.error){
+  serverError("admin-dashboard","query_failed",{query:"periodOtItems",ms:Date.now()-started,...errorDetail(periodOtItems.error)});
+  throw new Error("No se pudieron cargar las horas extra del periodo.");
+ }
+ serverLog("admin-dashboard","ok",{ms:Date.now()-started});
 
  type SessionRow={
   id:string;employee_id:string;started_at:string;ended_at:string|null;

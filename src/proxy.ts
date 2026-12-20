@@ -49,7 +49,13 @@ export async function proxy(request:NextRequest){
    },
   }
  );
- await client.auth.getClaims();
+ try{
+  await client.auth.getClaims();
+ }catch(error){
+  const message=error instanceof Error?error.message.slice(0,300):"getClaims failed";
+  console.error("[proxy] getClaims_failed",{path:pathname,message});
+  throw error;
+ }
  response.headers.set("Cache-Control","private, no-store");
  return response;
 }
