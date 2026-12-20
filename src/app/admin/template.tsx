@@ -1,6 +1,4 @@
-import {PageTransition} from "@/components/page-transition";
-
-/** Remonta en cada navegación dentro de /admin → anima solo el contenido. */
+/** El resumen y el menú deben pintarse enteros en la primera carga de /admin. */
 export default function AdminTemplate({children}:{children:React.ReactNode}){
- return <PageTransition>{children}</PageTransition>;
+ return children;
 }

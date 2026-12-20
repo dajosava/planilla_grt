@@ -21,7 +21,7 @@ declare const self:ServiceWorkerGlobalScope;
 const apiNetworkOnly={
  matcher:({sameOrigin,url:{pathname}}:{sameOrigin:boolean;url:{pathname:string}})=>
   sameOrigin&&pathname.startsWith("/api/"),
- handler:new NetworkOnly({networkTimeoutSeconds:8}),
+ handler:new NetworkOnly({networkTimeoutSeconds:20}),
 };
 
 /** El resumen y el resto del admin no deben reutilizar un HTML/RSC viejo o fallido. */
