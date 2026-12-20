@@ -7,7 +7,7 @@ import {
  ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,
 } from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
-import {AdminBadgesProvider,type AdminBadges} from "@/components/admin-badges";
+import {AdminBadgesProvider,useAdminBadges,type AdminBadges} from "@/components/admin-badges";
 import {KioskConnectionStatus} from "@/components/kiosk-connection-status";
 import type {KioskPresenceList} from "@/lib/kiosk-presence";
 import {CommandPalette} from "./command-palette";
@@ -52,6 +52,20 @@ export function AdminShell({
  badges?:AdminBadges;
  kioskPresence?:KioskPresenceList|null;
 }){
+ return <AdminBadgesProvider badges={badges}>
+  <AdminShellFrame displayName={displayName} logoutAction={logoutAction} kioskPresence={kioskPresence}>
+   {children}
+  </AdminShellFrame>
+ </AdminBadgesProvider>;
+}
+
+function AdminShellFrame({
+ children,displayName,logoutAction,kioskPresence=null,
+}:{
+ children:React.ReactNode;displayName:string;logoutAction:()=>Promise<void>;
+ kioskPresence?:KioskPresenceList|null;
+}){
+ const badges=useAdminBadges();
  const path=usePathname();
  const [open,setOpen]=useState(false);
  const collapsed=useSyncExternalStore(
@@ -85,7 +99,7 @@ export function AdminShell({
   ?"Operaciones"
   :path.startsWith("/admin/planilla/")?"Planilla":"Administración";
 
- return <AdminBadgesProvider badges={badges}>
+ return <>
  <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
   <div className={`sidebar-backdrop${open?" open":""}`} onClick={()=>setOpen(false)} aria-hidden={!open}/>
   <aside className={`sidebar${open?" open":""}`} aria-label="Navegación principal">
@@ -163,5 +177,5 @@ export function AdminShell({
   </nav>
   <CommandPalette open={cmdk} onClose={()=>setCmdk(false)}/>
  </div>
- </AdminBadgesProvider>;
+ </>;
 }

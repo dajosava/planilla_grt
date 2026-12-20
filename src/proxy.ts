@@ -1,5 +1,6 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
+import {fetchWithTimeout} from "@/lib/fetch-timeout";
 
 function loginSegment(){
  const raw=(process.env.ADMIN_LOGIN_PATH ?? "acceso-grt-7k2m").trim().replace(/^\/+|\/+$/g,"");
@@ -37,6 +38,7 @@ export async function proxy(request:NextRequest){
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   {
+   global:{fetch:fetchWithTimeout},
    cookies:{
     getAll:()=>request.cookies.getAll(),
     setAll:(items)=>{
@@ -54,7 +56,7 @@ export async function proxy(request:NextRequest){
  }catch(error){
   const message=error instanceof Error?error.message.slice(0,300):"getClaims failed";
   console.error("[proxy] getClaims_failed",{path:pathname,message});
-  throw error;
+  // No cortar el documento: la página valida la sesión por su cuenta.
  }
  response.headers.set("Cache-Control","private, no-store");
  return response;

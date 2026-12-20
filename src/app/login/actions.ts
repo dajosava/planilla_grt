@@ -16,7 +16,8 @@ export async function login(_:ActionState,form:FormData):Promise<ActionState>{
   const {error}=await client.auth.signInWithPassword({email,password});
   if(error){
    serverError("login","auth_failed",{ms:Date.now()-started,...errorDetail(error)});
-   return {error:"No se pudo iniciar sesión. Revisa tus credenciales."};
+   const network=error.name==="AuthRetryableFetchError"||error.message==="fetch failed";
+   return {error:network?"No se pudo conectar. Intentá de nuevo.":"No se pudo iniciar sesión. Revisa tus credenciales."};
   }
   const {data,error:profileError}=await client.from("profiles").select("role").single();
   if(profileError)serverError("login","profile_read_failed",{ms:Date.now()-started,...errorDetail(profileError)});
@@ -42,7 +43,8 @@ export async function kioskLogin(_:ActionState,form:FormData):Promise<ActionStat
   const {data:auth,error}=await client.auth.signInWithPassword({email,password});
   if(error||!auth.user){
    serverError("login","kiosk_auth_failed",{ms:Date.now()-started,...errorDetail(error??{message:"sin usuario"})});
-   return {error:"No se pudo iniciar sesión. Revisa las credenciales del reloj."};
+   const network=error?.name==="AuthRetryableFetchError"||error?.message==="fetch failed";
+   return {error:network?"No se pudo conectar. Intentá de nuevo.":"No se pudo iniciar sesión. Revisa las credenciales del reloj."};
   }
   const {data:profile,error:profileError}=await client.from("profiles").select("role").eq("id",auth.user.id).single();
   if(profileError)serverError("login","kiosk_profile_read_failed",{ms:Date.now()-started,...errorDetail(profileError)});

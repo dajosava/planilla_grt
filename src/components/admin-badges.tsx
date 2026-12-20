@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext,useContext,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
 
 export type AdminBadges={
  late:number;
@@ -21,7 +21,29 @@ export function AdminBadgesProvider({
  badges:AdminBadges;
  children:ReactNode;
 }){
- return <AdminBadgesContext.Provider value={badges}>{children}</AdminBadgesContext.Provider>;
+ const [current,setCurrent]=useState(badges);
+ useEffect(()=>{
+  let cancelled=false;
+  async function load(){
+   try{
+    const res=await fetch("/api/admin/badges",{cache:"no-store"});
+    if(!res.ok)return;
+    const json=await res.json() as Partial<AdminBadges>;
+    if(cancelled)return;
+    setCurrent({
+     late:Number(json.late??0),
+     incidents:Number(json.incidents??0),
+     reminders:Number(json.reminders??0),
+     ot:Number(json.ot??0),
+     attendance:Number(json.attendance??0),
+    });
+   }catch{/* el menú sigue usable aunque el contador tarde */}
+  }
+  void load();
+  const id=setInterval(()=>{void load();},60_000);
+  return()=>{cancelled=true;clearInterval(id)};
+ },[]);
+ return <AdminBadgesContext.Provider value={current}>{children}</AdminBadgesContext.Provider>;
 }
 
 export function useAdminBadges(){
