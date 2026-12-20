@@ -24,12 +24,19 @@ const apiNetworkOnly={
  handler:new NetworkOnly({networkTimeoutSeconds:8}),
 };
 
+/** El resumen y el resto del admin no deben reutilizar un HTML/RSC viejo o fallido. */
+const adminNetworkOnly={
+ matcher:({sameOrigin,url:{pathname}}:{sameOrigin:boolean;url:{pathname:string}})=>
+  sameOrigin&&(pathname==="/admin"||pathname.startsWith("/admin/")),
+ handler:new NetworkOnly(),
+};
+
 const serwist=new Serwist({
  precacheEntries:self.__SW_MANIFEST,
  skipWaiting:true,
  clientsClaim:true,
  navigationPreload:true,
- runtimeCaching:[apiNetworkOnly,...defaultCache],
+ runtimeCaching:[apiNetworkOnly,adminNetworkOnly,...defaultCache],
  fallbacks:{
   entries:[
    {

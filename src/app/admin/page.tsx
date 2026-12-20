@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {unstable_rethrow} from "next/navigation";
 import {Users,Clock3} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {errorDetail,serverError,serverLog} from "@/lib/server-log";
@@ -58,6 +59,28 @@ function openSessionsHourlyTrend(
  return points;
 }
 
+function joinEs(items:string[]){
+ if(items.length<=1)return items[0]??"";
+ if(items.length===2)return `${items[0]} y ${items[1]}`;
+ return `${items.slice(0,-1).join(", ")} y ${items[items.length-1]}`;
+}
+
+function queryFailed(result:{error:unknown}|Array<{error:unknown}>){
+ return Array.isArray(result)?result.some(item=>item.error):Boolean(result.error);
+}
+
+async function loadOrRetry<T>(label:string,started:number,load:()=>Promise<T>):Promise<T>{
+ try{
+  const first=await load();
+  if(!queryFailed(first as {error:unknown}|Array<{error:unknown}>))return first;
+  serverError("admin-dashboard","retry",{query:label,ms:Date.now()-started});
+ }catch(error){
+  unstable_rethrow(error);
+  serverError("admin-dashboard","retry",{query:label,ms:Date.now()-started,...errorDetail(error)});
+ }
+ return await load();
+}
+
 function currentShift(now:Date){
  const hour=Number(new Intl.DateTimeFormat("en-US",{
   timeZone:"America/Costa_Rica",hour:"2-digit",hourCycle:"h23",
@@ -75,17 +98,30 @@ function ageLabel(startedAt:string,now:Date){
  return `${hours} h${rest?` ${rest} min`:""}`;
 }
 
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+
 export default async function Dashboard(){
  const started=Date.now();
+ try{
+  return await renderDashboard(started);
+ }catch(error){
+  unstable_rethrow(error);
+  serverError("admin-dashboard","render_failed",{ms:Date.now()-started,...errorDetail(error)});
+  throw error;
+ }
+}
+
+async function renderDashboard(started:number){
  const {client}=await requireRole("admin");
  const now=new Date();
  const today=todayCR();
  const tomorrow=addDays(today,1);
  const yesterday=addDays(today,-1);
- const sessionCols="id,employee_id,started_at,ended_at,worked_hours,adjusted,employees(full_name,department)";
+ const sessionCols="id,employee_id,started_at,ended_at,worked_hours,adjusted";
  const fortnight=currentFortnight(today);
- const [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await Promise.all([
-  client.from("employees").select("id,department").eq("active",true).limit(300),
+ const [employees,openSessions,pending,todaySessions,draftRuns,periodRuns,periodSessions,closedRuns]=await loadOrRetry("dashboard",started,()=>Promise.all([
+  client.from("employees").select("id,full_name,department,active").limit(400),
   client.from("effective_sessions").select(sessionCols).is("ended_at",null).order("started_at").limit(50),
   client.from("absences").select("id",{count:"exact",head:true}).eq("status","pending"),
   client.from("effective_sessions")
@@ -110,7 +146,7 @@ export default async function Dashboard(){
    .eq("status","closed")
    .order("period_start",{ascending:true})
    .limit(240),
- ]);
+ ]));
  const dashboardQueries=[
   ["employees",employees],
   ["openSessions",openSessions],
@@ -129,31 +165,42 @@ export default async function Dashboard(){
  }
  const runIds=(draftRuns.data??[]).map(run=>run.id);
  const periodRunIds=(periodRuns.data??[]).map(run=>run.id);
- const [payrollItems,periodOtItems]=await Promise.all([
+ const otItemCols="ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status";
+ let [payrollItems,periodOtItems]=await loadOrRetry("payroll",started,()=>Promise.all([
   runIds.length
    ?client.from("payroll_items").select("run_id,reviewed,ot_status").in("run_id",runIds).limit(500)
    :Promise.resolve({data:[],error:null}),
   periodRunIds.length
    ?client.from("payroll_items").select(
-    "ot_hours,ot_double_hours,ot_triple_hours,holiday_ot_hours,rest_day_ot_hours,suggested_ot_hours,ot_status,payroll_ot_days(work_date,ot_hours)",
+    `${otItemCols},payroll_ot_days(work_date,ot_hours)`,
    ).in("run_id",periodRunIds).limit(500)
    :Promise.resolve({data:[],error:null}),
- ]);
+ ]));
+ let otItemRows=(periodOtItems.data??[]) as Array<Record<string,unknown>&{payroll_ot_days?:Array<{work_date:string;ot_hours:number}>}>;
+ if(periodOtItems.error&&periodRunIds.length){
+  serverError("admin-dashboard","query_failed",{query:"periodOtItems",ms:Date.now()-started,...errorDetail(periodOtItems.error)});
+  const fallback=await client.from("payroll_items").select(otItemCols).in("run_id",periodRunIds).limit(500);
+  if(fallback.error){
+   serverError("admin-dashboard","query_failed",{query:"periodOtItems",ms:Date.now()-started,...errorDetail(fallback.error)});
+   throw new Error("No se pudieron cargar las horas extra del periodo.");
+  }
+  otItemRows=(fallback.data??[]) as typeof otItemRows;
+ }else if(periodOtItems.error){
+  serverError("admin-dashboard","query_failed",{query:"periodOtItems",ms:Date.now()-started,...errorDetail(periodOtItems.error)});
+  throw new Error("No se pudieron cargar las horas extra del periodo.");
+ }
  if(payrollItems.error){
   serverError("admin-dashboard","query_failed",{query:"payrollItems",ms:Date.now()-started,...errorDetail(payrollItems.error)});
   throw new Error("No se pudo revisar el estado de la planilla.");
  }
- if(periodOtItems.error){
-  serverError("admin-dashboard","query_failed",{query:"periodOtItems",ms:Date.now()-started,...errorDetail(periodOtItems.error)});
-  throw new Error("No se pudieron cargar las horas extra del periodo.");
- }
  serverLog("admin-dashboard","ok",{ms:Date.now()-started});
 
+ type EmployeeRow={id:string;full_name:string|null;department:string|null;active:boolean|null};
  type SessionRow={
   id:string;employee_id:string;started_at:string;ended_at:string|null;
   worked_hours:number|null;adjusted:boolean|null;
-  employees:{full_name:string;department:string}|Array<{full_name:string;department:string}>|null;
  };
+ const employeeById=new Map((employees.data??[] as EmployeeRow[]).map(employee=>[employee.id,employee]));
  const todayStartMs=new Date(startCR(today)).getTime();
  const tomorrowStartMs=new Date(startCR(tomorrow)).getTime();
  const dayById=new Map<string,SessionRow>();
@@ -166,18 +213,18 @@ export default async function Dashboard(){
  const sessions:DashboardSession[]=dayRows
   .sort((a,b)=>new Date(b.started_at).getTime()-new Date(a.started_at).getTime())
   .map(row=>{
-   const relation=Array.isArray(row.employees)?row.employees[0]:row.employees;
+   const employee=employeeById.get(row.employee_id);
    return {
     id:row.id,
-    employeeName:relation?.full_name??"Colaborador",
-    department:relation?.department??"Sin sociedad",
+    employeeName:employee?.full_name??"Colaborador",
+    department:employee?.department??"Sin sociedad",
     startedAt:row.started_at,
     endedAt:row.ended_at,
     workedHours:row.worked_hours==null?null:Number(row.worked_hours),
     adjusted:Boolean(row.adjusted),
    };
   });
- const employeeRows=employees.data??[];
+ const employeeRows=(employees.data??[] as EmployeeRow[]).filter(employee=>employee.active);
  const companyCounts=companyOrder
   .map(company=>({company,count:employeeRows.filter(employee=>employee.department===company).length}))
   .filter(item=>item.count>0);
@@ -188,13 +235,10 @@ export default async function Dashboard(){
  const presentByCompany=companyOrder
   .map(company=>({
    company,
-   count:new Set(todayRows.filter(row=>{
-    const employee=Array.isArray(row.employees)?row.employees[0]:row.employees;
-    return employee?.department===company;
-   }).map(row=>row.employee_id)).size,
+   count:new Set(todayRows.filter(row=>employeeById.get(row.employee_id)?.department===company).map(row=>row.employee_id)).size,
   }))
   .filter(item=>item.count>0);
- const companyInsight=new Intl.ListFormat("es",{style:"long",type:"conjunction"}).format(
+ const companyInsight=joinEs(
   presentByCompany.map(item=>`${item.count} de ${item.company}`),
  );
  const currentlyWorking=new Set(openRows.map(row=>row.employee_id)).size;
@@ -205,24 +249,25 @@ export default async function Dashboard(){
  const payrollReady=itemRows.length>0&&itemRows.every(item=>item.reviewed&&item.ot_status!=="pending");
  const dailyOt=new Map<string,number>();
  let periodOtHours=0;
- const otItemRows=periodOtItems.data??[];
+ const otDaysAvailable=otItemRows.some(item=>((item.payroll_ot_days)??[]).length>0);
  if(otItemRows.length){
   for(const item of otItemRows){
    const typed=
     Number(item.ot_hours??0)
-    +Number((item as {ot_double_hours?:number}).ot_double_hours??0)
-    +Number((item as {ot_triple_hours?:number}).ot_triple_hours??0)
+    +Number(item.ot_double_hours??0)
+    +Number(item.ot_triple_hours??0)
     +Number(item.holiday_ot_hours??0)
-    +Number((item as {rest_day_ot_hours?:number}).rest_day_ot_hours??0);
+    +Number(item.rest_day_ot_hours??0);
    const hours=typed>0?typed:Number(item.suggested_ot_hours??0);
    periodOtHours+=hours;
-   const days=((item as {payroll_ot_days?:Array<{work_date:string;ot_hours:number}>}).payroll_ot_days)??[];
+   const days=item.payroll_ot_days??[];
    for(const day of days){
     const key=String(day.work_date).slice(0,10);
     dailyOt.set(key,(dailyOt.get(key)??0)+Number(day.ot_hours??0));
    }
   }
- }else{
+ }
+ if(!otItemRows.length||!otDaysAvailable){
   for(const row of periodSessions.data??[]){
    const hours=row.worked_hours==null?null:Number(row.worked_hours);
    if(hours==null||!row.ended_at)continue;
@@ -230,7 +275,7 @@ export default async function Dashboard(){
     const shift=classifyShift(row.started_at,row.ended_at);
     const ot=overtimeHours(hours,shift);
     if(ot<=0)continue;
-    periodOtHours+=ot;
+    if(!otItemRows.length)periodOtHours+=ot;
     const dayKey=new Intl.DateTimeFormat("en-CA",{
      timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit",
     }).format(new Date(row.started_at));
