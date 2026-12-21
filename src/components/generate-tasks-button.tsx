@@ -10,15 +10,15 @@ export function GenerateTasksButton(){
   <button
    type="button"
    disabled={pending}
-   aria-label="Generar tareas de hoy"
-   title="Crea las tareas del día desde las plantillas activas"
+   aria-label="Generar tareas y bitácoras de hoy"
+   title="Crea las tareas y bitácoras del día desde las plantillas activas"
    onClick={()=>{
-    if(!confirm("¿Generar las tareas de hoy desde las plantillas activas? Si ya existen, no se duplican; sí se actualiza el empleado asignado en las abiertas."))return;
+    if(!confirm("¿Generar las tareas y bitácoras de hoy desde las plantillas activas? Si ya existen, no se duplican; sí se actualiza el empleado asignado en las abiertas."))return;
     start(async()=>{setMsg({});setMsg(await generateTodayTasks())});
    }}
   >
    <ClipboardPlus size={18} aria-hidden="true"/>
-   {pending?"Generando…":"Generar tareas de hoy"}
+   {pending?"Generando…":"Generar tareas y bitácoras"}
   </button>
   {msg.success&&<p className="alert success" role="status">{msg.success}</p>}
   {msg.error&&<p className="alert error" role="alert">{msg.error}</p>}

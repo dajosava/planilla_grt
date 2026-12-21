@@ -118,6 +118,51 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   await asUser(admin);
   await rpc('delete_employee',[locked,'PINL']);
  });
+ it('asigna una bitácora, el empleado la guarda y otro empleado no la puede cerrar',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['control_pozos',employee,'2026-12-20',1080]);
+  expect(bitId).toBeTruthy();
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  const session=await rpc<{ok:boolean;token:string}>('ops_start_session',['RT001','1234']);
+  expect(session.ok).toBe(true);
+  const listed=await rpc<{entries:{id:string;kind:string}[]}>('ops_list_my_bitacoras',[session.token]);
+  expect(listed.entries.some(item=>item.id===bitId&&item.kind==='control_pozos')).toBe(true);
+  const signature='data:image/png;base64,'+'A'.repeat(40);
+  expect((await rpc<{error?:string}>('ops_save_bitacora',[session.token,bitId,{pozos:{}},null,true])).error).toMatch(/Firmá/);
+  const saved=await rpc<{ok?:boolean;status?:string;error?:string}>('ops_save_bitacora',[session.token,bitId,{horaInicio:'06:00',horaFin:'14:00'},signature,false]);
+  expect(saved).toMatchObject({ok:true,status:'in_progress'});
+  const closed=await rpc<{ok?:boolean;status?:string}>('ops_save_bitacora',[session.token,bitId,{horaInicio:'06:00',horaFin:'14:00'},signature,true]);
+  expect(closed).toMatchObject({ok:true,status:'completed'});
+  await rpc('ops_end_session',[session.token]);
+  await asUser(admin);
+  const other=await rpc<string>('create_employee',['BIT2','Empleado bitácora','Gasolinera','Pistero',40000000,'4321',0,'2026-02-01','201234567','bit2@grt.com']);
+  const otherId=await rpc<string>('ops_assign_bitacora',['quejas_denuncias',other,'2026-12-20',600]);
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
+  const again=await rpc<{ok:boolean;token:string}>('ops_start_session',['RT001','1234']);
+  expect((await rpc<{error?:string}>('ops_save_bitacora',[again.token,otherId,{motivo:'x'},signature,false])).error).toMatch(/no asignada/i);
+  await rpc('ops_end_session',[again.token]);
+  await asUser(kiosk);
+  expect((await db.query('select * from public.bitacora_entries')).rows).toHaveLength(0);
+  await asUser(admin);
+  await rpc('ops_delete_bitacora',[bitId]);
+  await rpc('delete_employee',[other,'BIT2']);
+ });
+ it('genera las bitácoras de una plantilla con nombre solo cuando hay empleado asignado',async()=>{
+  await asUser(admin);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Cierre de tanques','once',1080,true,employee,['limpieza_tanques','control_pozos']]);
+  expect(templateId).toBeTruthy();
+  expect(await rpc<number>('ops_generate_bitacoras_for_date',['2026-12-21'])).toBe(2);
+  expect(await rpc<number>('ops_generate_bitacoras_for_date',['2026-12-21'])).toBe(0);
+  expect(await rpc<number>('ops_generate_bitacoras_for_date',['2026-12-22'])).toBe(0);
+  const rows=(await db.query<{assigned_employee_id:string;kind:string}>('select assigned_employee_id,kind from public.bitacora_entries where template_id=$1 order by kind',[templateId])).rows;
+  expect(rows).toEqual([
+   {assigned_employee_id:employee,kind:'control_pozos'},
+   {assigned_employee_id:employee,kind:'limpieza_tanques'},
+  ]);
+  const assigned=await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-23']);
+  expect(assigned).toBe(2);
+  await rpc('ops_delete_bitacora_template',[templateId,'Cierre de tanques']);
+ });
  it('anónimo y kiosk no leen PII, fotos ni planilla',async()=>{
   await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
   await expect(db.query('select * from public.employees')).rejects.toThrow();

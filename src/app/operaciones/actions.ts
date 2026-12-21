@@ -4,6 +4,7 @@ import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {z} from "zod";
 import {OPS_COOKIE} from "@/lib/ops";
+import {BITACORA_KINDS,type BitacoraKind,type BitacoraPayload,missingFields,mergePayload,emptyPayload} from "@/lib/bitacoras";
 import {supabaseAnon} from "@/lib/supabase/anon";
 import type {ActionState} from "@/components/action-form";
 
@@ -119,4 +120,69 @@ export async function reportIncident(input:{category:string;severity:string;titl
  revalidatePath("/operaciones");
  revalidatePath("/admin/incidentes");
  return {ok:true as const,id:String(data.id)};
+}
+
+export async function loadBitacora(input:{id:string;clientToken?:string|null}){
+ const client=supabaseAnon();
+ const token=await resolveOpsToken(input.clientToken);
+ if(!token)return {error:SESSION_GONE};
+ const id=z.uuid().safeParse(input.id);
+ if(!id.success)return {error:"Bitácora inválida."};
+ const {data,error}=await client.rpc("ops_get_bitacora",{p_token:token,p_id:id.data});
+ if(error)return {error:"No se pudo abrir la bitácora. Aplicá la migración SQL si aún no está en el servidor."};
+ if(data?.error)return {error:mapSessionError(String(data.error))};
+ return {ok:true as const,entry:data.entry,photos:(data.photos??{}) as Record<string,string>};
+}
+
+export async function saveBitacora(input:{
+ id:string;
+ kind:string;
+ payload:BitacoraPayload;
+ signature:string|null;
+ complete:boolean;
+ clientToken?:string|null;
+}){
+ const client=supabaseAnon();
+ const token=await resolveOpsToken(input.clientToken);
+ if(!token)return {error:SESSION_GONE};
+ const id=z.uuid().safeParse(input.id);
+ if(!id.success)return {error:"Bitácora inválida."};
+ if(!BITACORA_KINDS.includes(input.kind as BitacoraKind))return {error:"Tipo de bitácora inválido."};
+ const kind=input.kind as BitacoraKind;
+ const payload=mergePayload(emptyPayload(input.payload.responsable||"",input.payload.fecha||""),input.payload);
+ if(input.complete){
+  const missing=missingFields(kind,payload,Boolean(input.signature));
+  if(missing.length)return {error:`Faltan ${missing.length} campos obligatorios.`};
+ }
+ const signature=typeof input.signature==="string"?input.signature:null;
+ if(signature&&signature.length>120000)return {error:"La firma es demasiado grande."};
+ const {data,error}=await client.rpc("ops_save_bitacora",{
+  p_token:token,
+  p_id:id.data,
+  p_payload:payload,
+  p_signature:signature,
+  p_complete:input.complete,
+ });
+ if(error)return {error:"No se pudo guardar la bitácora."};
+ if(data?.error)return {error:mapSessionError(String(data.error))};
+ revalidatePath("/operaciones");
+ revalidatePath("/admin/operaciones/bitacoras");
+ return {ok:true as const,status:String(data.status??"in_progress")};
+}
+
+export async function saveBitacoraPhoto(input:{id:string;slot:string;photo:string;clientToken?:string|null}){
+ const client=supabaseAnon();
+ const token=await resolveOpsToken(input.clientToken);
+ if(!token)return {error:SESSION_GONE};
+ const id=z.uuid().safeParse(input.id);
+ const slot=z.string().trim().min(2).max(80).safeParse(input.slot);
+ const photo=cleanPhoto(input.photo);
+ if(!id.success||!slot.success||!photo)return {error:"Foto inválida."};
+ if(photo.length>270000)return {error:"La foto es demasiado grande. Volvé a tomarla."};
+ const {data,error}=await client.rpc("ops_save_bitacora_photo",{
+  p_token:token,p_id:id.data,p_slot:slot.data,p_photo:photo,
+ });
+ if(error)return {error:"No se pudo guardar la foto."};
+ if(data?.error)return {error:mapSessionError(String(data.error))};
+ return {ok:true as const};
 }

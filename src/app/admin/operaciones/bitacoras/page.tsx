@@ -1,0 +1,118 @@
+import Link from "next/link";
+import {requireRole} from "@/lib/auth";
+import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
+import {ActionForm} from "@/components/action-form";
+import {OpsNavBar} from "@/components/ops-nav-bar";
+import {OpsDateFilters} from "@/components/ops-date-filters";
+import {assignBitacora,assignBitacoraTemplate,deleteBitacora} from "../../bitacora-actions";
+import {BITACORA_CATALOG,catalogOf,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
+import {dateOnly,dateTime,todayCR} from "@/lib/format";
+
+type Emp={id:string;full_name:string;code:string};
+type Row={
+ id:string;kind:string;run_date:string;due_at:string|null;status:BitacoraStatus;
+ assignee:{full_name:string;code:string}|null;
+};
+type TemplateOption={id:string;title:string;kinds:string[]};
+
+const isDate=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const {client}=await requireRole("admin");
+ const params=await searchParams;
+ const today=todayCR();
+ let from=isDate(params.desde)?params.desde:today;
+ let to=isDate(params.hasta)?params.hasta:from;
+ if(from>to)[from,to]=[to,from];
+
+ const [{data,error},{data:employees},{data:templates}]=await Promise.all([
+  client.from("bitacora_entries")
+   .select("id,kind,run_date,due_at,status,assignee:assigned_employee_id(full_name,code)")
+   .gte("run_date",from)
+   .lte("run_date",to)
+   .order("run_date",{ascending:false})
+   .limit(400),
+  client.from("employees").select("id,full_name,code").eq("active",true).order("full_name"),
+  client.from("bitacora_templates").select("id,title,bitacora_template_items(kind,sort_order)").eq("active",true).order("title"),
+ ]);
+
+ const staff=(employees??[]) as Emp[];
+ const rows=(data??[]) as unknown as Row[];
+ type BitItem={kind:string;sort_order:number};
+ const templateOptions:TemplateOption[]=(templates??[]).map(t=>{
+  const items=Array.isArray(t.bitacora_template_items)?(t.bitacora_template_items as BitItem[]):[];
+  return {
+   id:t.id as string,
+   title:t.title as string,
+   kinds:items.slice().sort((a,b)=>a.sort_order-b.sort_order).map(item=>item.kind),
+  };
+ });
+
+ return <>
+  <Heading title="Bitácoras" description="Asigná una plantilla completa o una bitácora suelta. Los datos quedan guardados para consulta e impresión."/>
+  <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/bitacoras" from={from} to={to}/>}/>
+  {error?(
+   <Panel title="Migración pendiente">
+    <p>Para activar las bitácoras, ejecutá en el SQL Editor de Supabase el archivo <code>supabase/migrations/202612200001_bitacoras_obligatorias.sql</code>.</p>
+   </Panel>
+  ):<>
+   {templateOptions.length?(
+    <CollapsiblePanel title="Asignar plantilla de bitácoras" open>
+     <p className="muted small">Se asignan todas las bitácoras que pusiste en esa plantilla.</p>
+     <ActionForm action={assignBitacoraTemplate} submit="Asignar plantilla">
+      <label>Plantilla
+       <select name="template" required defaultValue="">
+        <option value="" disabled>Elegí una plantilla</option>
+        {templateOptions.map(item=>(
+         <option key={item.id} value={item.id}>{item.title} · {item.kinds.length} bitácora{item.kinds.length===1?"":"s"}</option>
+        ))}
+       </select>
+      </label>
+      <label>Empleado
+       <select name="employee" required defaultValue="">
+        <option value="" disabled>Elegí un empleado</option>
+        {staff.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
+       </select>
+      </label>
+      <label>Fecha<input name="run_date" type="date" defaultValue={from} required/></label>
+     </ActionForm>
+    </CollapsiblePanel>
+   ):null}
+   <CollapsiblePanel title="Asignar bitácora">
+    <ActionForm action={assignBitacora} submit="Asignar bitácora">
+     <label>Bitácora
+      <select name="kind" required defaultValue="medicion_dispensadores">
+       {BITACORA_CATALOG.map(item=><option key={item.kind} value={item.kind}>{item.number}. {item.title} · {item.frequency}</option>)}
+      </select>
+     </label>
+     <label>Empleado
+      <select name="employee" required defaultValue="">
+       <option value="" disabled>Elegí un empleado</option>
+       {staff.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
+      </select>
+     </label>
+     <label>Fecha<input name="run_date" type="date" defaultValue={from} required/></label>
+     <label>Vence (minutos desde medianoche CR)<input name="due_offset_minutes" type="number" defaultValue={1080} min={5} max={44640} required/></label>
+    </ActionForm>
+   </CollapsiblePanel>
+   <Panel title={`Bitácoras · ${dateOnly(from)}${from===to?"":` → ${dateOnly(to)}`}`}>
+    {!rows.length?<Empty text="No hay bitácoras asignadas en este rango."/>:<Table headers={["Bitácora","Fecha","Estado","Asignado","Vence","Acción"]}>{rows.map(row=>{
+     const meta=catalogOf(row.kind);
+     return <tr key={row.id}>
+      <td><strong>{meta?`${meta.number}. ${meta.title}`:row.kind}</strong><small>{meta?.frequency}</small></td>
+      <td>{dateOnly(row.run_date)}</td>
+      <td><span className="badge">{statusLabel(row.status)}</span></td>
+      <td>{row.assignee?`${row.assignee.full_name} (${row.assignee.code})`:"—"}</td>
+      <td>{row.due_at?dateTime(row.due_at):"—"}</td>
+      <td>
+       <div className="row-actions">
+        <Link className="button" href={`/admin/operaciones/bitacoras/${row.id}`}>Ver / imprimir</Link>
+        <ActionForm action={deleteBitacora} submit="Eliminar"><input type="hidden" name="id" value={row.id}/></ActionForm>
+       </div>
+      </td>
+     </tr>;
+    })}</Table>}
+   </Panel>
+  </>}
+ </>;
+}

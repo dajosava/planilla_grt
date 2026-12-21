@@ -117,13 +117,20 @@ export async function generateTodayTasks():Promise<ActionState>{
  try{
   const {data,error}=await client.rpc("ops_generate_tasks_for_date",{p_date:null});
   dbError(error);
+  const bit=await client.rpc("ops_generate_bitacoras_for_date",{p_date:null});
   revalidatePath("/admin/operaciones");
   revalidatePath("/admin/operaciones/tareas");
+  revalidatePath("/admin/operaciones/bitacoras");
   revalidatePath("/operaciones");
   const n=typeof data==="number"?data:0;
-  return {success:n===0
-   ?"No había plantillas nuevas. Se sincronizaron las asignaciones de las tareas abiertas de hoy."
-   :`Se generaron ${n} tarea(s) para hoy y se sincronizaron asignaciones.`};
+  const b=typeof bit.data==="number"?bit.data:0;
+  if(bit.error){
+   return {success:n===0
+    ?"No había plantillas nuevas de tareas. Aplicá la migración de plantillas de bitácoras para generarlas también."
+    :`Se generaron ${n} tarea(s). Aplicá la migración de plantillas de bitácoras para generarlas también.`};
+  }
+  if(n===0&&b===0)return {success:"No había plantillas nuevas. Se sincronizaron las asignaciones abiertas de hoy."};
+  return {success:`Se generaron ${n} tarea(s) y ${b} bitácora(s) para hoy.`};
  }catch(e){return failure(e)}
 }
 

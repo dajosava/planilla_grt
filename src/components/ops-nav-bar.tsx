@@ -6,6 +6,7 @@ import {usePathname} from "next/navigation";
 const links=[
  {href:"/admin/operaciones/plantillas",label:"Plantillas"},
  {href:"/admin/operaciones/tareas",label:"Todas las tareas"},
+ {href:"/admin/operaciones/bitacoras",label:"Bitácoras"},
  {href:"/admin/incidentes",label:"Incidentes"},
 ];
 

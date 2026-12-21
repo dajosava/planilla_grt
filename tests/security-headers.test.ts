@@ -5,6 +5,7 @@ describe("cabeceras de seguridad",()=>{
  it("incluye CSP con cámara, PWA y self",()=>{
   const csp=contentSecurityPolicy();
   expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("https://api.open-meteo.com");
   expect(csp).toContain("img-src 'self' data: blob:");
   expect(csp).toContain("worker-src 'self' blob:");
   expect(csp).toContain("media-src 'self' blob:");

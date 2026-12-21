@@ -15,7 +15,7 @@ function supabaseConnectSrc(){
 export function contentSecurityPolicy(){
  const dev=process.env.NODE_ENV!=="production";
  const script=dev?"'self' 'unsafe-inline' 'unsafe-eval'":"'self' 'unsafe-inline'";
- const connect=`'self'${supabaseConnectSrc()} https://*.supabase.co wss://*.supabase.co${dev?" ws: wss:":""}`;
+ const connect=`'self'${supabaseConnectSrc()} https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com${dev?" ws: wss:":""}`;
  return [
   "default-src 'self'",
   `script-src ${script}`,

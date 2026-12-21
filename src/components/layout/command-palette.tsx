@@ -8,6 +8,7 @@ const routes=[
  {href:"/admin/operaciones",label:"Operaciones",icon:ClipboardCheck,group:"Ops"},
  {href:"/admin/operaciones/plantillas",label:"Plantillas",icon:ClipboardCheck,group:"Ops"},
  {href:"/admin/operaciones/tareas",label:"Tareas",icon:ClipboardCheck,group:"Ops"},
+ {href:"/admin/operaciones/bitacoras",label:"Bitácoras",icon:ClipboardCheck,group:"Ops"},
  {href:"/admin/incidentes",label:"Incidentes",icon:TriangleAlert,group:"Ops"},
  {href:"/admin/empleados",label:"Empleados",icon:Users,group:"Admin"},
  {href:"/admin/asistencia",label:"Asistencia",icon:Clock3,group:"Admin"},

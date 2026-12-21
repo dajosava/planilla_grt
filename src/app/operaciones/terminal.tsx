@@ -2,9 +2,11 @@
 import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {ActionForm} from "@/components/action-form";
-import {Camera,CameraOff,ClipboardCheck,LogOut,NotebookPen,TriangleAlert,X} from "lucide-react";
+import {Camera,CameraOff,ClipboardCheck,LogOut,NotebookPen,NotebookTabs,TriangleAlert,X} from "lucide-react";
+import {BitacoraHub} from "@/components/bitacora-capture";
 import {completeTask,endOpsSession,reportIncident,startOpsSession,syncOpsClientToken,toggleChecklist} from "./actions";
 import type {OpsActiveIncident,OpsTask} from "@/lib/ops";
+import type {BitacoraEntry} from "@/lib/bitacoras";
 
 const PHOTO_W=640,PHOTO_H=480;
 const INCIDENT_POPUP_KEY="grt_ops_incident_popup";
@@ -39,6 +41,9 @@ type Props={
  employeeName?:string;
  employeeCode?:string;
  activeIncidents?:OpsActiveIncident[];
+ bitacoras?:BitacoraEntry[];
+ bitacorasReady?:boolean;
+ stationName?:string;
 };
 
 async function fileToJpegBase64(file:File){
@@ -184,13 +189,14 @@ const EvidenceCapture=forwardRef<EvidenceCaptureHandle,{
  );
 });
 
-export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[]}:Props){
+export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[],bitacoras=[],bitacorasReady=false,stationName}:Props){
  const router=useRouter();
- const [tab,setTab]=useState<"tasks"|"incident">("tasks");
+ const [tab,setTab]=useState<"tasks"|"bitacoras"|"incident">("tasks");
  const [busy,setBusy]=useState(false);
  const [msg,setMsg]=useState<{error?:string;ok?:string}>({});
  const [active,setActive]=useState<string|null>(null);
  const [showIncidentPopup,setShowIncidentPopup]=useState(false);
+ const [syncState,setSyncState]=useState<"idle"|"local"|"syncing"|"error">("idle");
 
  useEffect(()=>{
   if(needsLogin){
@@ -308,12 +314,18 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
       <button type="submit" className="secondary small-button"><LogOut size={14}/> Salir</button>
      </form>
     </header>
-    <div className="ops-tabs">
+    <p className={`bit-sync bit-sync-${syncState}`}>
+     {syncState==="syncing"?"Sincronizando":syncState==="local"?"Guardado local":syncState==="error"?"Sin sincronizar":"En línea"}
+    </p>
+    <div className="ops-tabs ops-tabs-3">
      <button type="button" className={tab==="tasks"?"selected":""} onClick={()=>setTab("tasks")}>
       <ClipboardCheck size={18}/> Tareas
      </button>
+     <button type="button" className={tab==="bitacoras"?"selected":""} onClick={()=>setTab("bitacoras")}>
+      <NotebookTabs size={18}/> Bitácoras{bitacoras.filter(item=>item.status!=="completed").length?` · ${bitacoras.filter(item=>item.status!=="completed").length}`:""}
+     </button>
      <button type="button" className={tab==="incident"?"selected":""} onClick={()=>setTab("incident")}>
-      <TriangleAlert size={18}/> Reportar incidente
+      <TriangleAlert size={18}/> Incidente
      </button>
     </div>
     {msg.error?<p className="alert error">{msg.error}</p>:null}
@@ -334,6 +346,15 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
       />
      ))}
     </>:null}
+    {tab==="bitacoras"?(
+     <BitacoraHub
+      entries={bitacoras}
+      employeeName={employeeName??"Empleado"}
+      stationName={stationName}
+      ready={bitacorasReady}
+      onSync={setSyncState}
+     />
+    ):null}
     {tab==="incident"?(
      <IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} onDone={()=>router.refresh()}/>
     ):null}

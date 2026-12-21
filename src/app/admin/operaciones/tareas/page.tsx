@@ -1,9 +1,9 @@
-import Link from "next/link";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
 import {ChecklistEditor} from "@/components/checklist-editor";
 import {OpsNavBar} from "@/components/ops-nav-bar";
+import {OpsDateFilters} from "@/components/ops-date-filters";
 import {DeleteOpsTask} from "@/components/delete-ops-task";
 import {TaskEvidenceThumbs} from "@/components/task-evidence-thumbs";
 import {assignTask,createAdHocTask,deleteTask,reviewTask} from "../../ops-actions";
@@ -17,31 +17,11 @@ type Item={done:boolean};
 type Evidence={id:string;kind:string;comment_text?:string|null;created_at?:string};
 
 const isDate=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T12:00:00Z"));
-function addDays(iso:string,n:number){
- const d=new Date(iso+"T12:00:00Z");
- d.setUTCDate(d.getUTCDate()+n);
- return d.toISOString().slice(0,10);
-}
-function monthBounds(ym:string){
- const start=`${ym}-01`;
- const next=addDays(start,32).slice(0,8)+"01";
- return {start,end:addDays(next,-1)};
-}
-function yearBounds(year:string){
- return {start:`${year}-01-01`,end:`${year}-12-31`};
-}
-function qs(desde:string,hasta:string){
- return `/admin/operaciones/tareas?${new URLSearchParams({desde,hasta})}`;
-}
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const {client}=await requireRole("admin");
  const params=await searchParams;
  const today=todayCR();
- const month=today.slice(0,7);
- const year=today.slice(0,4);
- const monthRange=monthBounds(month);
- const yearRange=yearBounds(year);
 
  let from=isDate(params.desde)?params.desde:"";
  let to=isDate(params.hasta)?params.hasta:"";
@@ -64,13 +44,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const staff=(employees??[]) as Emp[];
  const sameDay=from===to;
  const rangeLabel=sameDay?dateOnly(from):`${dateOnly(from)} → ${dateOnly(to)}`;
- const isToday=from===today&&to===today;
- const isMonth=from===monthRange.start&&to===monthRange.end;
- const isYear=from===yearRange.start&&to===yearRange.end;
 
  return <>
   <Heading title="Tareas" description="Asigna cada tarea a un empleado. En la tablet solo verá las suyas. Luego aprueba o rechaza las completadas."/>
-  <OpsNavBar/>
+  <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/tareas" from={from} to={to}/>}/>
   <CollapsiblePanel title="Tarea ocasional">
    <p className="muted small">Para trabajos de una sola vez (no se repiten). Cámara = foto obligatoria. Bitácora = queda para posible impresión.</p>
    <ActionForm action={createAdHocTask} submit="Crear tarea ocasional">
@@ -84,18 +61,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     </select></label>
     <ChecklistEditor/>
    </ActionForm>
-  </CollapsiblePanel>
-  <CollapsiblePanel title="Filtro">
-   <div className="filter-presets">
-    <Link href={qs(today,today)} className={`badge${isToday?" selected":""}`}>Hoy</Link>
-    <Link href={qs(monthRange.start,monthRange.end)} className={`badge${isMonth?" selected":""}`}>Mes completo</Link>
-    <Link href={qs(yearRange.start,yearRange.end)} className={`badge${isYear?" selected":""}`}>Año {year}</Link>
-   </div>
-   <form className="filters" method="get">
-    <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
-    <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
-    <button>Filtrar</button>
-   </form>
   </CollapsiblePanel>
   <Panel title={`Tareas · ${rangeLabel}`}>
    {!data?.length?<Empty text="No hay tareas en este rango. Generá desde Operaciones, usá plantillas o creá una tarea ocasional."/>:<Table headers={["Tarea","Área","Fecha","Estado","Asignado","Vence","Evidencia","Acción"]}>{data.map(t=>{

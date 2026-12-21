@@ -39,7 +39,7 @@ const groups:{label:string;items:NavItem[]}[]=[
 
 const crumbs:Record<string,string>={
  "/admin":"Resumen de personal","/admin/operaciones":"Operaciones","/admin/operaciones/plantillas":"Plantillas de operaciones",
- "/admin/operaciones/tareas":"Tareas","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
+ "/admin/operaciones/tareas":"Tareas","/admin/operaciones/bitacoras":"Bitácoras","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
  "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias",
  "/admin/planilla":"Planilla quincenal","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
  "/admin/recordatorios":"Recordatorios y documentación","/admin/auditoria":"Auditoría",

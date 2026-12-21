@@ -3,9 +3,11 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {
  Clock3,
+ CloudMoon,
  CloudSun,
  Droplets,
  MapPin,
+ Moon,
  ShieldCheck,
  Sun,
  Wind,
@@ -15,18 +17,33 @@ type Weather={
  temp:number;
  humidity:number;
  wind:number;
- label:string;
+ code:number;
+ isDay:boolean|null;
 };
 
-function weatherLabel(code:number){
- if(code===0)return "Despejado";
- if(code<=3)return "Soleado / Nublado";
+function weatherLabel(code:number,isDay:boolean){
+ if(code===0)return isDay?"Despejado":"Noche despejada";
+ if(code<=3)return isDay?"Soleado / Nublado":"Nublado";
  if(code<=48)return "Neblina";
  if(code<=67)return "Lluvia";
  if(code<=77)return "Llovizna";
  if(code<=82)return "Chubascos";
  if(code<=99)return "Tormenta";
  return "Nicoya";
+}
+
+function costaRicaHour(d:Date){
+ return Number(new Intl.DateTimeFormat("en-US",{
+  timeZone:"America/Costa_Rica",
+  hour:"numeric",
+  hourCycle:"h23",
+ }).format(d));
+}
+
+/** Respaldo si el servicio de clima no responde: en Nicoya anochece cerca de las 6 p. m. */
+function localNightFallback(d:Date){
+ const hour=costaRicaHour(d);
+ return hour<6||hour>=18;
 }
 
 function formatCrTime(d:Date){
@@ -48,17 +65,17 @@ function formatCrDate(d:Date){
 
 /** Solo client: evita mismatch de hidratación por locale/hora. */
 function useCostaRicaClock(){
- const [clock,setClock]=useState<{time:string;date:string}|null>(null);
+ const [clock,setClock]=useState<{time:string;date:string;night:boolean}|null>(null);
  useEffect(()=>{
   const tick=()=>{
    const now=new Date();
-   setClock({time:formatCrTime(now),date:formatCrDate(now)});
+   setClock({time:formatCrTime(now),date:formatCrDate(now),night:localNightFallback(now)});
   };
   tick();
   const id=window.setInterval(tick,1000);
   return ()=>window.clearInterval(id);
  },[]);
- return clock??{time:"--:-- --",date:"Costa Rica"};
+ return clock??{time:"--:-- --",date:"Costa Rica",night:localNightFallback(new Date())};
 }
 
 function useNicoyaWeather(){
@@ -66,26 +83,41 @@ function useNicoyaWeather(){
   temp:29,
   wind:14,
   humidity:68,
-  label:"Soleado / Nublado",
+  code:2,
+  isDay:null,
  });
  useEffect(()=>{
   let cancelled=false;
-  const url="https://api.open-meteo.com/v1/forecast?latitude=10.1483&longitude=-85.4520&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FCosta_Rica";
-  fetch(url)
-   .then(r=>r.ok?r.json():Promise.reject())
-   .then(data=>{
-    if(cancelled||!data?.current)return;
-    setWeather({
-     temp:Math.round(Number(data.current.temperature_2m)),
-     humidity:Math.round(Number(data.current.relative_humidity_2m)),
-     wind:Math.round(Number(data.current.wind_speed_10m)),
-     label:weatherLabel(Number(data.current.weather_code)),
-    });
-   })
-   .catch(()=>{/* conserva defaults */});
-  return ()=>{cancelled=true};
+  const url="https://api.open-meteo.com/v1/forecast?latitude=10.1483&longitude=-85.4520&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&timezone=America%2FCosta_Rica";
+  const load=()=>{
+   fetch(url)
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(data=>{
+     if(cancelled||!data?.current)return;
+     setWeather({
+      temp:Math.round(Number(data.current.temperature_2m)),
+      humidity:Math.round(Number(data.current.relative_humidity_2m)),
+      wind:Math.round(Number(data.current.wind_speed_10m)),
+      code:Number(data.current.weather_code),
+      isDay:Number(data.current.is_day)===1,
+     });
+    })
+    .catch(()=>{/* conserva defaults y el reloj local marca día o noche */});
+  };
+  load();
+  const id=window.setInterval(load,15*60*1000);
+  return ()=>{cancelled=true;window.clearInterval(id);};
  },[]);
  return weather;
+}
+
+function WeatherGlyph({code,isDay,size,className}:{code:number;isDay:boolean;size:number;className?:string}){
+ if(!isDay){
+  if(code>=1&&code<=3)return <CloudMoon className={className} size={size} aria-hidden="true"/>;
+  return <Moon className={className} size={size} aria-hidden="true"/>;
+ }
+ if(code>=1&&code<=3)return <CloudSun className={className} size={size} aria-hidden="true"/>;
+ return <Sun className={className} size={size} aria-hidden="true"/>;
 }
 
 function LoginBackdrop(){
@@ -139,8 +171,10 @@ export function AdminLoginShell({
  ready:boolean;
  children:ReactNode;
 }){
- const {time,date}=useCostaRicaClock();
+ const {time,date,night}=useCostaRicaClock();
  const weather=useNicoyaWeather();
+ const isDay=weather.isDay??!night;
+ const label=weatherLabel(weather.code,isDay);
 
  return (
   <main className="admin-login" aria-label="Ingreso al panel administrativo">
@@ -151,10 +185,15 @@ export function AdminLoginShell({
      <div className="admin-login-top-stack">
       <div className="admin-login-telemetry">
        <div className="admin-login-chip">
-        <Sun className="admin-login-sun-icon" size={18} aria-hidden="true"/>
+        <WeatherGlyph
+         code={weather.code}
+         isDay={isDay}
+         size={18}
+         className={isDay?"admin-login-sun-icon":"admin-login-moon-icon"}
+        />
         <div>
          <strong>{weather.temp}°C</strong>
-         <span>{weather.label}</span>
+         <span>{label}</span>
         </div>
        </div>
        <div className="admin-login-chip">
@@ -214,7 +253,7 @@ export function AdminLoginShell({
        <h2>Su estación,<br/>en un solo lugar.</h2>
        <p>Asistencia, operaciones y planilla al alcance de la administración.</p>
        <div className="admin-login-place-pill">
-        <CloudSun size={14} aria-hidden="true"/>
+        <WeatherGlyph code={weather.code} isDay={isDay} size={14}/>
         Nicoya, Guanacaste · {weather.temp}°C
        </div>
       </div>
