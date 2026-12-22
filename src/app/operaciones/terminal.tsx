@@ -43,7 +43,6 @@ type Props={
  activeIncidents?:OpsActiveIncident[];
  bitacoras?:BitacoraEntry[];
  bitacorasReady?:boolean;
- stationName?:string;
 };
 
 async function fileToJpegBase64(file:File){
@@ -192,7 +191,7 @@ const EvidenceCapture=forwardRef<EvidenceCaptureHandle,{
  );
 });
 
-export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[],bitacoras=[],bitacorasReady=false,stationName}:Props){
+export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[],bitacoras=[],bitacorasReady=false}:Props){
  const router=useRouter();
  const [tab,setTab]=useState<"tasks"|"bitacoras"|"incident">("tasks");
  const [busy,setBusy]=useState(false);
@@ -345,7 +344,6 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
       <BitacoraHub
        entries={bitacoras}
        employeeName={employeeName??"Empleado"}
-       stationName={stationName}
        ready={bitacorasReady}
        onSync={setSyncState}
       />

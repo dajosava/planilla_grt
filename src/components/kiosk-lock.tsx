@@ -63,6 +63,18 @@ export function KioskLock({children}:{children:React.ReactNode}){
    fromEdge=startX<=EDGE||startX>=w-EDGE;
   };
 
+  const canScrollX=(target:EventTarget|null)=>{
+   let node=target instanceof Element?target:null;
+   while(node){
+    const style=getComputedStyle(node);
+    if((style.overflowX==="auto"||style.overflowX==="scroll")&&node.scrollWidth>node.clientWidth+2){
+     return true;
+    }
+    node=node.parentElement;
+   }
+   return false;
+  };
+
   const onTouchMove=(e:TouchEvent)=>{
    if(e.touches.length>1){
     e.preventDefault();
@@ -73,6 +85,8 @@ export function KioskLock({children}:{children:React.ReactNode}){
    const dy=e.touches[0].clientY-startY;
    const absX=Math.abs(dx);
    const absY=Math.abs(dy);
+
+   if(canScrollX(e.target)&&absX>absY)return;
 
    // Cualquier pan horizontal relevante, sobre todo desde el borde.
    if((fromEdge&&absX>6)||(absX>absY&&absX>10)){

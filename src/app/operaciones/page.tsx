@@ -54,7 +54,6 @@ export default async function Page(){
    activeIncidents={activeIncidents}
    bitacoras={bitacoras}
    bitacorasReady={bitacorasReady}
-   stationName={bitData?.station?.name?String(bitData.station.name):undefined}
   />
  );
 }

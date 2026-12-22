@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {
- Building2,Camera,ChevronDown,ChevronLeft,ChevronUp,Clock,Droplets,FileCheck2,
+ Camera,ChevronDown,ChevronLeft,ChevronUp,Clock,Droplets,FileCheck2,
  Gauge,Layers,MessageSquareWarning,ShieldCheck,Trash2,Truck,Wrench,
 } from "lucide-react";
 import {loadBitacora,saveBitacora,saveBitacoraPhoto} from "@/app/operaciones/actions";
@@ -10,7 +10,7 @@ import {
  clearBitacoraDraft,readBitacoraDraft,writeBitacoraDraft,
 } from "@/lib/bitacora-offline";
 import {
- BITACORA_FILTERS,DISPENSERS,FUELS,HOSES,STATION_PROFILE,TANK_FUELS,
+ BITACORA_FILTERS,DISPENSERS,FUELS,HOSES,TANK_FUELS,
  catalogOf,dueLabel,emptyPayload,inventoryDiffs,isTriYes,mergePayload,missingFields,progressOf,statusLabel,
  type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,type TriBool,
 } from "@/lib/bitacoras";
@@ -56,13 +56,11 @@ function StatusBadge({status}:{status:BitacoraStatus}){
 export function BitacoraHub({
  entries,
  employeeName,
- stationName,
  ready,
  onSync,
 }:{
  entries:BitacoraEntry[];
  employeeName:string;
- stationName?:string;
  ready:boolean;
  onSync:(state:"idle"|"local"|"syncing"|"error")=>void;
 }){
@@ -79,7 +77,6 @@ export function BitacoraHub({
    <BitacoraForm
     entry={selected}
     employeeName={employeeName}
-    stationName={stationName}
     onBack={()=>setOpenId(null)}
     onSync={onSync}
    />
@@ -137,11 +134,10 @@ export function BitacoraHub({
 }
 
 function BitacoraForm({
- entry,employeeName,stationName,onBack,onSync,
+ entry,employeeName,onBack,onSync,
 }:{
  entry:BitacoraEntry;
  employeeName:string;
- stationName?:string;
  onBack:()=>void;
  onSync:(state:"idle"|"local"|"syncing"|"error")=>void;
 }){
@@ -150,7 +146,6 @@ function BitacoraForm({
  const [payload,setPayload]=useState<BitacoraPayload>(()=>mergePayload(emptyPayload(employeeName,entry.run_date),entry.payload));
  const [signature,setSignature]=useState<string|null>(null);
  const [photos,setPhotos]=useState<Record<string,string>>({});
- const [stationOpen,setStationOpen]=useState(false);
  const [step,setStep]=useState(1);
  const [dispenser,setDispenser]=useState(1);
  const [openHose,setOpenHose]=useState<number|null>(1);
@@ -300,18 +295,6 @@ function BitacoraForm({
       <p className="muted small">{meta.frequency} · {dueLabel(entry.due_at,entry.run_date)}</p>
      </div>
     </div>
-    <button type="button" className="bit-accordion" onClick={()=>setStationOpen(v=>!v)}>
-     <span><Building2 size={14}/> Datos de la estación</span>
-     {stationOpen?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
-    </button>
-    {stationOpen?(
-     <div className="bit-station">
-      <label>Estación<input readOnly value={stationName||STATION_PROFILE.nombre}/></label>
-      <label>Razón social<input readOnly value={STATION_PROFILE.razonSocial}/></label>
-      <label>Cédula jurídica<input readOnly value={STATION_PROFILE.cedulaJuridica}/></label>
-      <label>Responsable<input readOnly value={payload.responsable||employeeName}/></label>
-     </div>
-    ):null}
     <div className="bit-times">
      <label>Fecha<input type="date" value={payload.fecha} disabled={locked} onChange={e=>update({...payload,fecha:e.target.value})}/></label>
      <label>Inicio<input type="time" value={payload.horaInicio} disabled={locked} onChange={e=>update({...payload,horaInicio:e.target.value})}/></label>
