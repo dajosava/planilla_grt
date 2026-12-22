@@ -5,7 +5,7 @@ import {Heading,Panel,Table,Empty} from "@/components/admin-ui";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {Badge} from "@/components/ui/badge";
 import {COMPANIES} from "@/lib/companies";
-import {money,labels,dateOnly} from "@/lib/format";
+import {money,labels,dateOnly,titleCaseName} from "@/lib/format";
 import {labelFortnight} from "@/lib/payroll";
 import {
  fetchPayrollHistory,
@@ -75,7 +75,7 @@ export default async function Page({
        <label key={e.id} className="checkbox history-emp-item">
         <input type="checkbox" name="emp" value={e.id} defaultChecked={selected.has(e.id)}/>
         <span>
-         <strong>{e.full_name}</strong>
+         <strong>{titleCaseName(e.full_name)}</strong>
          <small>{e.code} · {e.department}{e.active?"":" · inactivo"}</small>
         </span>
        </label>

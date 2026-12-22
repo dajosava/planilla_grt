@@ -60,20 +60,23 @@ function Fields({
     <select name="recurrence" defaultValue={template?.recurrence??"daily"}>
      {BITACORA_RECURRENCES.map(value=><option key={value} value={value}>{BITACORA_RECURRENCE_LABEL[value]}</option>)}
     </select>
+    <small className="muted">Cada período (día, semana, mes o año) crea su propio registro para historial e impresión.</small>
    </label>
    <label>Vence (minutos desde medianoche CR)
     <input name="due_offset_minutes" type="number" defaultValue={template?.due_offset_minutes??1080} min={5} max={44640} required/>
    </label>
-   <label>Asignar por defecto a
-    <select name="assignee" defaultValue={template?.assignee?.id??""}>
-     <option value="">Sin asignar (se puede asignar después)</option>
-     {employees.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
-    </select>
-   </label>
-   <label className="template-active-check">
-    <input type="checkbox" name="active" defaultChecked={template?.active??true}/>
-    <span>Activa</span>
-   </label>
+   <div className="bit-template-assignee-row">
+    <label>Asignar por defecto a
+     <select name="assignee" defaultValue={template?.assignee?.id??""}>
+      <option value="">Sin asignar (se puede asignar después)</option>
+      {employees.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
+     </select>
+    </label>
+    <label className="template-active-check">
+     <input type="checkbox" name="active" defaultChecked={template?.active??true}/>
+     <span>Activa</span>
+    </label>
+   </div>
   </>
  );
 }

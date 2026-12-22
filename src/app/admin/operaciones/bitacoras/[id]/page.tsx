@@ -37,7 +37,6 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
      estado={entry.office_payload?.estado??"En revisión"}
      acciones={entry.office_payload?.acciones??""}
      resultado={entry.office_payload?.resultado??""}
-     signature={entry.signature_supervisor}
     />
    </Panel>
   </div>

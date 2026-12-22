@@ -1,5 +1,5 @@
 import {
- DISPENSERS,FUELS,HOSES,STATION_PROFILE,TANK_FUELS,catalogOf,emptyPayload,inventoryDiffs,mergePayload,
+ DISPENSERS,FUELS,HOSES,STATION_PROFILE,TANK_FUELS,catalogOf,emptyPayload,inventoryDiffs,mergePayload,triLabel,
  type BitacoraKind,type BitacoraPayload,
 } from "@/lib/bitacoras";
 
@@ -51,7 +51,7 @@ export function BitacoraPrintSheet({
      <tbody>
       {DISPENSERS.flatMap(d=>HOSES.map(h=>{
        const row=data.mediciones[`${d}-${h}`];
-       return <tr key={`${d}-${h}`}><td>{d}</td><td>{h}</td><td>{row.fuel}</td><td>{row.m1}</td><td>{row.m2}</td><td>{row.m3}</td><td>{row.agua?"SÍ":"NO"}</td></tr>;
+       return <tr key={`${d}-${h}`}><td>{d}</td><td>{h}</td><td>{row.fuel}</td><td>{row.m1}</td><td>{row.m2}</td><td>{row.m3}</td><td>{triLabel(row.agua)}</td></tr>;
       }))}
      </tbody>
     </table>
@@ -83,15 +83,15 @@ export function BitacoraPrintSheet({
     <>
      <table>
       <tbody>
-       <tr><th>Extintores</th><td>{data.descarga.seguridad.extintores?"OK":"Observación"}</td><th>Conos</th><td>{data.descarga.seguridad.conos?"OK":"Observación"}</td></tr>
-       <tr><th>Tierra</th><td>{data.descarga.seguridad.tierra?"OK":"Observación"}</td><th>Cisterna</th><td>{data.descarga.seguridad.cisternaOk?"OK":"Observación"}</td></tr>
+       <tr><th>Extintores</th><td>{triLabel(data.descarga.seguridad.extintores,"OK","Observación")}</td><th>Conos</th><td>{triLabel(data.descarga.seguridad.conos,"OK","Observación")}</td></tr>
+       <tr><th>Tierra</th><td>{triLabel(data.descarga.seguridad.tierra,"OK","Observación")}</td><th>Cisterna</th><td>{triLabel(data.descarga.seguridad.cisternaOk,"OK","Observación")}</td></tr>
       </tbody>
      </table>
      <table>
       <thead><tr><th>Producto</th><th>Sedimentos</th><th>Agua</th><th>Color</th></tr></thead>
       <tbody>{FUELS.map(fuel=>{
        const row=data.descarga.muestras[fuel];
-       return <tr key={fuel}><td>{fuel}</td><td>{row.sedimentos?"SÍ":"NO"}</td><td>{row.agua?"SÍ":"NO"}</td><td>{row.color}</td></tr>;
+       return <tr key={fuel}><td>{fuel}</td><td>{triLabel(row.sedimentos)}</td><td>{triLabel(row.agua)}</td><td>{row.color}</td></tr>;
       })}</tbody>
      </table>
      <table>
@@ -121,13 +121,13 @@ export function BitacoraPrintSheet({
      <thead><tr><th>Tanque</th><th>Hora</th><th>Agua</th><th>Sedimentos</th><th>Correctiva</th></tr></thead>
      <tbody>{TANK_FUELS.map(fuel=>{
       const row=data.tanques[fuel];
-      return <tr key={fuel}><td>{fuel}</td><td>{row.hora}</td><td>{row.agua?"SÍ":"NO"}</td><td>{row.sedimentos?"SÍ":"NO"}</td><td>{row.correctiva||"—"}</td></tr>;
+      return <tr key={fuel}><td>{fuel}</td><td>{row.hora}</td><td>{triLabel(row.agua)}</td><td>{triLabel(row.sedimentos)}</td><td>{row.correctiva||"—"}</td></tr>;
      })}</tbody>
     </table>
    ):null}
 
    {kind==="limpieza_trampas"?(
-    <p>Empresa {data.trampas.empresa||"—"} · Técnico {data.trampas.tecnico||"—"} · Reciclaje {data.trampas.reciclaje} · Visto bueno {data.trampas.vistoBueno?"SÍ":"NO"} · Certificación {data.trampas.certificado?"Adjunta":"Pendiente"}</p>
+    <p>Empresa {data.trampas.empresa||"—"} · Técnico {data.trampas.tecnico||"—"} · Reciclaje {data.trampas.reciclaje||"—"} · Visto bueno {triLabel(data.trampas.vistoBueno)} · Certificación {data.trampas.certificado?"Adjunta":"Pendiente"}</p>
    ):null}
 
    {kind==="control_pozos"?(
@@ -135,7 +135,7 @@ export function BitacoraPrintSheet({
      <thead><tr><th>Pozo</th><th>Combustible</th><th>Medida correctiva</th></tr></thead>
      <tbody>{TANK_FUELS.map(fuel=>{
       const row=data.pozos[fuel];
-      return <tr key={fuel}><td>{fuel}</td><td>{row.presencia?"SÍ":"NO"}</td><td>{row.correctiva||"—"}</td></tr>;
+      return <tr key={fuel}><td>{fuel}</td><td>{triLabel(row.presencia)}</td><td>{row.correctiva||"—"}</td></tr>;
      })}</tbody>
     </table>
    ):null}

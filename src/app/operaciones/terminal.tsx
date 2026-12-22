@@ -131,9 +131,12 @@ const EvidenceCapture=forwardRef<EvidenceCaptureHandle,{
    type="file"
    accept="image/*"
    capture="environment"
+   tabIndex={-1}
+   aria-hidden="true"
    className="ops-evidence-file"
    onChange={e=>{
     const f=e.target.files?.[0];
+    e.target.value="";
     void onPickFile(f);
    }}
   />
@@ -297,8 +300,10 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
   );
  }
 
+ const openBitacoras=bitacoras.filter(item=>item.status!=="completed").length;
+
  return (
-  <main className="kiosk">
+  <main className="kiosk ops-shell">
    <div className="kiosk-body ops-body">
     <header className="ops-top">
      <div className="ops-top-identity">
@@ -317,49 +322,77 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
     <p className={`bit-sync bit-sync-${syncState}`}>
      {syncState==="syncing"?"Sincronizando":syncState==="local"?"Guardado local":syncState==="error"?"Sin sincronizar":"En línea"}
     </p>
-    <div className="ops-tabs ops-tabs-3">
-     <button type="button" className={tab==="tasks"?"selected":""} onClick={()=>setTab("tasks")}>
-      <ClipboardCheck size={18}/> Tareas
-     </button>
-     <button type="button" className={tab==="bitacoras"?"selected":""} onClick={()=>setTab("bitacoras")}>
-      <NotebookTabs size={18}/> Bitácoras{bitacoras.filter(item=>item.status!=="completed").length?` · ${bitacoras.filter(item=>item.status!=="completed").length}`:""}
-     </button>
-     <button type="button" className={tab==="incident"?"selected":""} onClick={()=>setTab("incident")}>
-      <TriangleAlert size={18}/> Incidente
-     </button>
-    </div>
     {msg.error?<p className="alert error">{msg.error}</p>:null}
     {msg.ok?<p className="alert success">{msg.ok}</p>:null}
-    {tab==="tasks"?<>
-     {!tasks.length?(
-      <p className="empty">No tienes tareas asignadas para hoy. Si esperabas ver alguna, pide al administrador que te la asigne.</p>
-     ):tasks.map(t=>(
-      <TaskCard
-       key={t.id}
-       task={t}
-       open={active===t.id}
-       onToggleOpen={()=>setActive(active===t.id?null:t.id)}
-       busy={busy}
-       setBusy={setBusy}
-       setMsg={setMsg}
-       onRefresh={()=>router.refresh()}
+    <div className="ops-tab-panel" role="tabpanel">
+     {tab==="tasks"?<>
+      {!tasks.length?(
+       <p className="empty">No tienes tareas asignadas para hoy. Si esperabas ver alguna, pide al administrador que te la asigne.</p>
+      ):tasks.map(t=>(
+       <TaskCard
+        key={t.id}
+        task={t}
+        open={active===t.id}
+        onToggleOpen={()=>setActive(active===t.id?null:t.id)}
+        busy={busy}
+        setBusy={setBusy}
+        setMsg={setMsg}
+        onRefresh={()=>router.refresh()}
+       />
+      ))}
+     </>:null}
+     {tab==="bitacoras"?(
+      <BitacoraHub
+       entries={bitacoras}
+       employeeName={employeeName??"Empleado"}
+       stationName={stationName}
+       ready={bitacorasReady}
+       onSync={setSyncState}
       />
-     ))}
-    </>:null}
-    {tab==="bitacoras"?(
-     <BitacoraHub
-      entries={bitacoras}
-      employeeName={employeeName??"Empleado"}
-      stationName={stationName}
-      ready={bitacorasReady}
-      onSync={setSyncState}
-     />
-    ):null}
-    {tab==="incident"?(
-     <IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} onDone={()=>router.refresh()}/>
-    ):null}
-    <p className="small muted ops-foot-note">Al salir volverás al ingreso con código y PIN.</p>
+     ):null}
+     {tab==="incident"?(
+      <IncidentForm busy={busy} setBusy={setBusy} setMsg={setMsg} onDone={()=>router.refresh()}/>
+     ):null}
+    </div>
    </div>
+
+   <nav className="ops-bottom-nav" role="tablist" aria-label="Secciones del panel">
+    <button
+     type="button"
+     role="tab"
+     aria-selected={tab==="tasks"}
+     className={tab==="tasks"?"selected":""}
+     onClick={()=>setTab("tasks")}
+    >
+     <ClipboardCheck size={22} aria-hidden="true"/>
+     <span>Tareas</span>
+    </button>
+    <button
+     type="button"
+     role="tab"
+     aria-selected={tab==="bitacoras"}
+     className={tab==="bitacoras"?"selected":""}
+     onClick={()=>setTab("bitacoras")}
+    >
+     <span className="ops-bottom-nav-icon">
+      <NotebookTabs size={22} aria-hidden="true"/>
+      {openBitacoras?(
+       <em className="ops-bottom-nav-badge" aria-label={`${openBitacoras} pendientes`}>{openBitacoras>9?"9+":openBitacoras}</em>
+      ):null}
+     </span>
+     <span>Bitácoras</span>
+    </button>
+    <button
+     type="button"
+     role="tab"
+     aria-selected={tab==="incident"}
+     className={tab==="incident"?"selected":""}
+     onClick={()=>setTab("incident")}
+    >
+     <TriangleAlert size={22} aria-hidden="true"/>
+     <span>Incidente</span>
+    </button>
+   </nav>
 
    {showIncidentPopup?(
     <div className="modal-backdrop ops-incident-popup" role="dialog" aria-modal="true" aria-labelledby="ops-incident-popup-title">

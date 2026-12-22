@@ -11,8 +11,8 @@ import {
 } from "@/lib/bitacora-offline";
 import {
  BITACORA_FILTERS,DISPENSERS,FUELS,HOSES,STATION_PROFILE,TANK_FUELS,
- catalogOf,dueLabel,emptyPayload,inventoryDiffs,mergePayload,missingFields,progressOf,statusLabel,
- type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,
+ catalogOf,dueLabel,emptyPayload,inventoryDiffs,isTriYes,mergePayload,missingFields,progressOf,statusLabel,
+ type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,type TriBool,
 } from "@/lib/bitacoras";
 
 const PHOTO_W=640,PHOTO_H=480;
@@ -93,10 +93,7 @@ export function BitacoraHub({
 
  return (
   <div className="bit-hub">
-   <div>
-    <h2 className="bit-hub-title">Bitácoras obligatorias</h2>
-    <p className="muted small">Seleccioná una bitácora asignada para registrar los datos del turno.</p>
-   </div>
+   <h2 className="bit-hub-title">Bitácoras</h2>
    <div className="bit-filters" role="tablist" aria-label="Frecuencia">
     {["Hoy",...BITACORA_FILTERS.filter(item=>item!=="Todas")].map(item=>{
      const value=(item==="Hoy"?"Todas":item) as BitacoraFilter;
@@ -211,6 +208,7 @@ function BitacoraForm({
    photos:nextPhotos,
    updatedAt:new Date().toISOString(),
    pendingSync:pending,
+   schemaVersion:3,
   }).catch(()=>{});
  }
 
@@ -285,7 +283,13 @@ function BitacoraForm({
  return (
   <div className="bit-form">
    <div className="bit-form-nav">
-    <button type="button" className="secondary small-button" onClick={onBack}><ChevronLeft size={16}/> Volver</button>
+    <button
+     type="button"
+     className="secondary small-button"
+     onClick={e=>{e.preventDefault();e.stopPropagation();onBack();}}
+    >
+     <ChevronLeft size={16}/> Volver
+    </button>
     <StatusBadge status={entry.status}/>
    </div>
    <section className="bit-head-card">
@@ -357,7 +361,7 @@ function BitacoraForm({
         <label>Hora<input type="time" value={row.hora} disabled={locked} onChange={e=>update({...payload,tanques:{...payload.tanques,[fuel]:{...row,hora:e.target.value}}})}/></label>
         <YesNo label="Agua" value={row.agua} disabled={locked} onChange={v=>update({...payload,tanques:{...payload.tanques,[fuel]:{...row,agua:v}}})}/>
         <YesNo label="Sedimentos" value={row.sedimentos} disabled={locked} onChange={v=>update({...payload,tanques:{...payload.tanques,[fuel]:{...row,sedimentos:v}}})}/>
-        {(row.agua||row.sedimentos)?(
+        {(isTriYes(row.agua)||isTriYes(row.sedimentos))?(
          <label className="bit-warn">Medida correctiva<textarea rows={2} value={row.correctiva} disabled={locked} onChange={e=>update({...payload,tanques:{...payload.tanques,[fuel]:{...row,correctiva:e.target.value}}})}/></label>
         ):null}
        </section>
@@ -391,7 +395,7 @@ function BitacoraForm({
          <h3>Pozo {fuel}</h3>
          <YesNo label="Combustible" value={row.presencia} disabled={locked} onChange={v=>update({...payload,pozos:{...payload.pozos,[fuel]:{...row,presencia:v}}})}/>
         </div>
-        {row.presencia?(
+        {isTriYes(row.presencia)?(
          <label className="bit-warn">Medida correctiva<textarea rows={2} value={row.correctiva} disabled={locked} onChange={e=>update({...payload,pozos:{...payload.pozos,[fuel]:{...row,correctiva:e.target.value}}})}/></label>
         ):null}
        </section>
@@ -413,16 +417,58 @@ function BitacoraForm({
     <p className="alert success">Esta bitácora ya quedó cerrada y guardada.</p>
    )}
 
-   <input ref={fileRef} type="file" accept="image/*" capture="environment" className="ops-evidence-file" onChange={e=>void onFile(e.target.files?.[0])}/>
+   <input
+    ref={fileRef}
+    type="file"
+    accept="image/*"
+    capture="environment"
+    tabIndex={-1}
+    aria-hidden="true"
+    className="ops-evidence-file"
+    onChange={e=>{
+     const file=e.target.files?.[0];
+     e.target.value="";
+     void onFile(file);
+    }}
+   />
   </div>
  );
 }
 
-function YesNo({label,value,onChange,disabled}:{label:string;value:boolean;onChange:(v:boolean)=>void;disabled?:boolean}){
+function YesNo({
+ label,value,onChange,disabled,yesLabel="SÍ",noLabel="NO",
+}:{
+ label:string;
+ value:TriBool;
+ onChange:(v:TriBool)=>void;
+ disabled?:boolean;
+ yesLabel?:string;
+ noLabel?:string;
+}){
+ const current=value==="si"||value==="no"?value:null;
  return (
   <div className="bit-row">
    <span>{label}</span>
-   <button type="button" className={`bit-toggle${value?" is-yes":""}`} disabled={disabled} onClick={()=>onChange(!value)}>{value?"SÍ":"NO"}</button>
+   <div className={`bit-yesno${current==null?" is-neutral":""}`} role="group" aria-label={label}>
+    <button
+     type="button"
+     className={current==="si"?"selected is-yes":""}
+     disabled={disabled}
+     aria-pressed={current==="si"}
+     onClick={()=>onChange("si")}
+    >
+     {yesLabel}
+    </button>
+    <button
+     type="button"
+     className={current==="no"?"selected is-no":""}
+     disabled={disabled}
+     aria-pressed={current==="no"}
+     onClick={()=>onChange("no")}
+    >
+     {noLabel}
+    </button>
+   </div>
   </div>
  );
 }
@@ -534,12 +580,15 @@ function DescargaForm({
       ["tierra","Conexión a tierra verificada"],
       ["cisternaOk","Marchamos de cisterna OK"],
      ] as const).map(([key,label])=>(
-      <div key={key} className="bit-row">
-       <span>{label}</span>
-       <button type="button" className={`bit-toggle${safety[key]?"":" is-yes"}`} disabled={locked} onClick={()=>onChange({...payload,descarga:{...payload.descarga,seguridad:{...safety,[key]:!safety[key]}}})}>
-        {safety[key]?"OK":"Observación"}
-       </button>
-      </div>
+      <YesNo
+       key={key}
+       label={label}
+       value={safety[key]}
+       disabled={locked}
+       yesLabel="OK"
+       noLabel="Observación"
+       onChange={v=>onChange({...payload,descarga:{...payload.descarga,seguridad:{...safety,[key]:v}}})}
+      />
      ))}
      <button type="button" className={`bit-photo${photos.cisterna?" is-on":""}`} disabled={locked} onClick={()=>onPhoto("cisterna")}>
       <Camera size={16}/> {photos.cisterna?"Foto de cisterna guardada":"Foto de seguridad / cisterna"}

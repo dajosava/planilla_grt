@@ -48,18 +48,58 @@ export const BITACORA_CATALOG:BitacoraCatalogItem[]=[
 
 export const BITACORA_FILTERS:BitacoraFilter[]=["Todas","Diarias","Quincenales","Mensuales","Eventos"];
 
-export const BITACORA_RECURRENCES=["daily","weekdays","biweekly","monthly","once"] as const;
+export const BITACORA_RECURRENCES=["daily","weekdays","weekly","biweekly","monthly","yearly","once"] as const;
 export type BitacoraRecurrence=typeof BITACORA_RECURRENCES[number];
 export const BITACORA_RECURRENCE_LABEL:Record<BitacoraRecurrence,string>={
  daily:"Diaria",
  weekdays:"Lunes a viernes",
+ weekly:"Semanal",
  biweekly:"Quincenal",
  monthly:"Mensual",
+ yearly:"Anual",
  once:"Cuando sea necesario",
 };
 
+/** Etiqueta de período para listados (la fecha ancla viene de SQL). */
+export function periodLabel(recurrence:string|null|undefined,runDate:string){
+ const label=BITACORA_RECURRENCE_LABEL[recurrence as BitacoraRecurrence];
+ if(!label)return dateOnlySafe(runDate);
+ if(recurrence==="monthly")return `Mes ${runDate.slice(0,7)}`;
+ if(recurrence==="yearly")return `Año ${runDate.slice(0,4)}`;
+ if(recurrence==="weekly"||recurrence==="biweekly")return `${label} · desde ${dateOnlySafe(runDate)}`;
+ return `${label} · ${dateOnlySafe(runDate)}`;
+}
+
+function dateOnlySafe(date:string){
+ try{
+  return new Intl.DateTimeFormat("es-CR",{timeZone:"UTC",dateStyle:"medium"}).format(new Date(date+"T00:00:00Z"));
+ }catch{
+  return date;
+ }
+}
+
 export function catalogOf(kind:string){
  return BITACORA_CATALOG.find(item=>item.kind===kind)??null;
+}
+
+/** null = neutro; "si" / "no" = respuesta explícita del usuario */
+export type TriBool="si"|"no"|null;
+
+/** Solo "si"/"no" cuentan; true/false viejos se ignoran (eran defaults). */
+export function asTri(value:unknown):TriBool{
+ if(value==="si"||value==="yes"||value==="OK")return "si";
+ if(value==="no"||value==="Observación")return "no";
+ return null;
+}
+
+export function isTriYes(value:TriBool|undefined){
+ return value==="si";
+}
+
+export function triLabel(value:TriBool,yes="SÍ",no="NO",empty="—"){
+ if(value==="si")return yes;
+ if(value==="no")return no;
+ return empty;
 }
 
 export function statusLabel(status:BitacoraStatus){
@@ -68,10 +108,10 @@ export function statusLabel(status:BitacoraStatus){
  return "Pendiente";
 }
 
-export type HoseMeasure={m1:string;m2:string;m3:string;fuel:string;agua:boolean};
+export type HoseMeasure={m1:string;m2:string;m3:string;fuel:string;agua:TriBool};
 export type HoseCalibration={descal:string;marchamoAnt:string;calActual:string;marchamoNuevo:string};
-export type TankCheck={agua:boolean;sedimentos:boolean;correctiva:string;hora:string};
-export type WellCheck={presencia:boolean;correctiva:string};
+export type TankCheck={agua:TriBool;sedimentos:TriBool;correctiva:string;hora:string};
+export type WellCheck={presencia:TriBool;correctiva:string};
 
 export type TankReading={producto:string;inicial:string;final:string};
 
@@ -86,14 +126,14 @@ export type BitacoraPayload={
  reporte:{solidos:string;ph:string;temperatura:string;observaciones:string};
  calibraciones:Record<string,HoseCalibration>;
  descarga:{
-  seguridad:{extintores:boolean;conos:boolean;tierra:boolean;cisternaOk:boolean};
-  muestras:Record<string,{sedimentos:boolean;color:string;agua:boolean}>;
+  seguridad:{extintores:TriBool;conos:TriBool;tierra:TriBool;cisternaOk:TriBool};
+  muestras:Record<string,{sedimentos:TriBool;color:string;agua:TriBool}>;
   tanques:Record<string,TankReading>;
   inventario:{inicial:string;recibido:string;final:string;ventaDuranteDescarga:string};
  };
  queja:{boleta:string;motivo:string;solucion:string;contacto:string};
  tanques:Record<string,TankCheck>;
- trampas:{empresa:string;tecnico:string;reciclaje:string;vistoBueno:boolean;certificado:boolean};
+ trampas:{empresa:string;tecnico:string;reciclaje:string;vistoBueno:TriBool;certificado:boolean};
  pozos:Record<string,WellCheck>;
  photos:Record<string,boolean>;
 };
@@ -120,7 +160,7 @@ export function emptyPayload(responsable:string,fecha:string):BitacoraPayload{
  const calibraciones:Record<string,HoseCalibration>={};
  for(const d of DISPENSERS){
   for(const h of HOSES){
-   mediciones[hoseKey(d,h)]={m1:"",m2:"",m3:"",fuel:"Plus 91",agua:false};
+   mediciones[hoseKey(d,h)]={m1:"",m2:"",m3:"",fuel:"Plus 91",agua:null};
    calibraciones[hoseKey(d,h)]={descal:"",marchamoAnt:"",calActual:"",marchamoNuevo:""};
   }
  }
@@ -128,8 +168,8 @@ export function emptyPayload(responsable:string,fecha:string):BitacoraPayload{
  const pozos:Record<string,WellCheck>={};
  const descargaTanques:Record<string,TankReading>={};
  for(const fuel of TANK_FUELS){
-  tanques[fuel]={agua:false,sedimentos:false,correctiva:"",hora:""};
-  pozos[fuel]={presencia:false,correctiva:""};
+  tanques[fuel]={agua:null,sedimentos:null,correctiva:"",hora:""};
+  pozos[fuel]={presencia:null,correctiva:""};
  }
  for(let n=1;n<=6;n++){
   descargaTanques[String(n)]={producto:n<=2?"Diésel":n<=4?"Regular":"Súper",inicial:"",final:""};
@@ -145,26 +185,26 @@ export function emptyPayload(responsable:string,fecha:string):BitacoraPayload{
   reporte:{solidos:"",ph:"",temperatura:"",observaciones:""},
   calibraciones,
   descarga:{
-   seguridad:{extintores:true,conos:true,tierra:true,cisternaOk:true},
+   seguridad:{extintores:null,conos:null,tierra:null,cisternaOk:null},
    muestras:{
-    "Plus 91":{sedimentos:false,color:"OK",agua:false},
-    Súper:{sedimentos:false,color:"OK",agua:false},
-    Diésel:{sedimentos:false,color:"OK",agua:false},
+    "Plus 91":{sedimentos:null,color:"OK",agua:null},
+    Súper:{sedimentos:null,color:"OK",agua:null},
+    Diésel:{sedimentos:null,color:"OK",agua:null},
    },
    tanques:descargaTanques,
    inventario:{inicial:"",recibido:"",final:"",ventaDuranteDescarga:""},
   },
   queja:{boleta:"",motivo:"",solucion:"",contacto:""},
   tanques,
-  trampas:{empresa:"",tecnico:"",reciclaje:"Sí",vistoBueno:false,certificado:false},
+  trampas:{empresa:"",tecnico:"",reciclaje:"",vistoBueno:null,certificado:false},
   pozos,
   photos:{},
  };
 }
 
 export function mergePayload(base:BitacoraPayload,saved:Partial<BitacoraPayload>|null|undefined):BitacoraPayload{
- if(!saved)return base;
- return {
+ if(!saved)return normalizeTriFields(base);
+ const merged:BitacoraPayload={
   ...base,
   ...saved,
   mediciones:{...base.mediciones,...(saved.mediciones??{})},
@@ -181,6 +221,53 @@ export function mergePayload(base:BitacoraPayload,saved:Partial<BitacoraPayload>
   trampas:{...base.trampas,...(saved.trampas??{})},
   pozos:{...base.pozos,...(saved.pozos??{})},
   photos:{...base.photos,...(saved.photos??{})},
+ };
+ return normalizeTriFields(merged);
+}
+
+/** Normaliza SÍ/NO: solo "si"/"no" valen; booleanos viejos quedan neutros. */
+export function normalizeTriFields(payload:BitacoraPayload):BitacoraPayload{
+ const mediciones={...payload.mediciones};
+ for(const key of Object.keys(mediciones)){
+  mediciones[key]={...mediciones[key],agua:asTri(mediciones[key]?.agua)};
+ }
+ const tanques={...payload.tanques};
+ for(const key of Object.keys(tanques)){
+  tanques[key]={
+   ...tanques[key],
+   agua:asTri(tanques[key]?.agua),
+   sedimentos:asTri(tanques[key]?.sedimentos),
+  };
+ }
+ const pozos={...payload.pozos};
+ for(const key of Object.keys(pozos)){
+  pozos[key]={...pozos[key],presencia:asTri(pozos[key]?.presencia)};
+ }
+ const muestras={...payload.descarga.muestras};
+ for(const key of Object.keys(muestras)){
+  muestras[key]={
+   ...muestras[key],
+   agua:asTri(muestras[key]?.agua),
+   sedimentos:asTri(muestras[key]?.sedimentos),
+  };
+ }
+ const safety=payload.descarga.seguridad;
+ return {
+  ...payload,
+  mediciones,
+  tanques,
+  pozos,
+  descarga:{
+   ...payload.descarga,
+   seguridad:{
+    extintores:asTri(safety.extintores),
+    conos:asTri(safety.conos),
+    tierra:asTri(safety.tierra),
+    cisternaOk:asTri(safety.cisternaOk),
+   },
+   muestras,
+  },
+  trampas:{...payload.trampas,vistoBueno:asTri(payload.trampas.vistoBueno)},
  };
 }
 
@@ -219,6 +306,16 @@ export function missingFields(kind:BitacoraKind,payload:BitacoraPayload,hasSigna
  }
  if(kind==="descarga_combustible"){
   const inv=payload.descarga.inventario;
+  const safety=payload.descarga.seguridad;
+  if(safety.extintores==null)missing.push("Extintores");
+  if(safety.conos==null)missing.push("Conos");
+  if(safety.tierra==null)missing.push("Conexión a tierra");
+  if(safety.cisternaOk==null)missing.push("Marchamos de cisterna");
+  for(const fuel of FUELS){
+   const sample=payload.descarga.muestras[fuel];
+   if(sample?.sedimentos==null)missing.push(`Sedimentos ${fuel}`);
+   if(sample?.agua==null)missing.push(`Agua muestra ${fuel}`);
+  }
   if(!filled(inv.inicial))missing.push("Lectura inicial");
   if(!filled(inv.recibido))missing.push("Recibido RECOPE");
   if(!filled(inv.final))missing.push("Lectura final");
@@ -236,18 +333,22 @@ export function missingFields(kind:BitacoraKind,payload:BitacoraPayload,hasSigna
   for(const fuel of TANK_FUELS){
    const row=payload.tanques[fuel];
    if(!filled(row?.hora))missing.push(`Hora tanque ${fuel}`);
-   if((row?.agua||row?.sedimentos)&&!filled(row?.correctiva))missing.push(`Correctiva ${fuel}`);
+   if(row?.agua==null)missing.push(`Agua tanque ${fuel}`);
+   if(row?.sedimentos==null)missing.push(`Sedimentos tanque ${fuel}`);
+   if((isTriYes(row?.agua)||isTriYes(row?.sedimentos))&&!filled(row?.correctiva))missing.push(`Correctiva ${fuel}`);
   }
  }
  if(kind==="limpieza_trampas"){
   if(!filled(payload.trampas.empresa))missing.push("Empresa gestora");
   if(!filled(payload.trampas.tecnico))missing.push("Técnico");
+  if(payload.trampas.vistoBueno==null)missing.push("Visto bueno del supervisor");
   if(!payload.trampas.certificado)missing.push("Certificación");
  }
  if(kind==="control_pozos"){
   for(const fuel of TANK_FUELS){
    const row=payload.pozos[fuel];
-   if(row?.presencia&&!filled(row.correctiva))missing.push(`Correctiva pozo ${fuel}`);
+   if(row?.presencia==null)missing.push(`Presencia pozo ${fuel}`);
+   if(isTriYes(row?.presencia)&&!filled(row.correctiva))missing.push(`Correctiva pozo ${fuel}`);
   }
  }
  return missing;

@@ -28,7 +28,7 @@ export function BitacoraSignature({
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
   ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.fillStyle="#171a1f";
+  ctx.fillStyle="#ffffff";
   ctx.fillRect(0,0,width,height);
   if(value){
    const img=new Image();
@@ -56,7 +56,7 @@ export function BitacoraSignature({
   if(!canvas||!ctx)return;
   canvas.setPointerCapture(e.pointerId);
   const {x,y}=point(e);
-  ctx.strokeStyle="#1ec97e";
+  ctx.strokeStyle="#111111";
   ctx.lineWidth=2.5;
   ctx.lineCap="round";
   ctx.lineJoin="round";

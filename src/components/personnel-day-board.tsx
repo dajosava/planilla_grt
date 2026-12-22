@@ -5,7 +5,7 @@ import Link from "next/link";
 import {Check,ChevronRight,CircleAlert} from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
 import {Badge} from "@/components/ui/badge";
-import {timeOnly} from "@/lib/format";
+import {timeOnly,titleCaseName} from "@/lib/format";
 
 export type DashboardSession={
  id:string;
@@ -63,8 +63,8 @@ export function PersonnelDayBoard({
   if(filter==="closed")return Boolean(session.endedAt);
   return true;
  }),[filter,sessions]);
+ const timeline=visible;
 
- const timeline=sessions;
  const timelineRange=useMemo(()=>{
   const points=[minuteInDay(now,dayStart),...timeline.flatMap(session=>[
    minuteInDay(session.startedAt,dayStart),
@@ -89,14 +89,25 @@ export function PersonnelDayBoard({
 
  return <div className="summary-dashboard-grid">
   <section className="summary-timeline-card">
-   <div className="summary-section-head">
+    <div className="summary-section-head">
     <div>
      <h2>Jornadas del día</h2>
-     <p>Cada barra representa una jornada, desde la entrada hasta la salida o la hora actual.</p>
+     <p>Desde la entrada hasta la salida o la hora actual.</p>
     </div>
-    <div className="summary-legend" aria-label="Leyenda">
-     <span><i className="is-open"/>Abierta</span>
-     <span><i className="is-closed"/>Cerrada</span>
+    <div className="summary-head-tools">
+     <div className="summary-seg" role="group" aria-label="Filtrar jornadas">
+      {([
+       ["all",`Todas (${sessions.length})`],
+       ["open",`Abiertas (${sessions.filter(s=>!s.endedAt).length})`],
+       ["closed",`Cerradas (${sessions.filter(s=>s.endedAt).length})`],
+      ] as Array<[Filter,string]>).map(([id,label])=>(
+       <button key={id} type="button" className={filter===id?"is-on":undefined} onClick={()=>setFilter(id)}>{label}</button>
+      ))}
+     </div>
+     <div className="summary-legend" aria-label="Leyenda">
+      <span><i className="is-open"/>Abierta</span>
+      <span><i className="is-closed"/>Cerrada</span>
+     </div>
     </div>
    </div>
    {!timeline.length?(
@@ -116,7 +127,7 @@ export function PersonnelDayBoard({
         const finish=pct(minuteInDay(session.endedAt??now,dayStart));
         const barWidth=finish-start;
         return <div className="summary-timeline-row" key={session.id}>
-         <span title={session.employeeName}>{session.employeeName}</span>
+         <span title={titleCaseName(session.employeeName)}>{titleCaseName(session.employeeName)}</span>
          <div className="summary-timeline-track">
           <i
            className={session.endedAt?"is-closed":"is-open"}
@@ -187,7 +198,7 @@ export function PersonnelDayBoard({
       <thead><tr><th>Empleado</th><th>Sociedad</th><th>Entrada → salida</th><th>Duración</th><th>Estado</th><th/></tr></thead>
       <tbody>{visible.map(session=>(
        <tr key={session.id}>
-        <td><span className="summary-person"><Avatar name={session.employeeName}/><strong>{session.employeeName}</strong></span></td>
+        <td><span className="summary-person"><Avatar name={titleCaseName(session.employeeName)}/><strong>{titleCaseName(session.employeeName)}</strong></span></td>
         <td><span className="summary-area-chip">{session.department}</span></td>
         <td className="tabular">{timeOnly(session.startedAt)} → {session.endedAt?timeOnly(session.endedAt):"ahora"}</td>
         <td className="tabular">{durationLabel(session,now)}</td>

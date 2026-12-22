@@ -25,6 +25,7 @@ export type OpsDashboard={
  tasks:{
   total:number;pending:number;in_progress:number;completed:number;
   approved:number;rejected:number;late:number;done:number;
+  bitacoras?:number;task_items?:number;
  };
  by_status:{status:string;count:number}[];
  by_area:{area:string;total:number;pending:number;in_progress:number;done:number;approved:number;rejected:number}[];

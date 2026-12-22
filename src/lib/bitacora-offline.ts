@@ -1,7 +1,7 @@
 /** Borradores de bitácora en IndexedDB para captura con señal débil. */
 
 const DB_NAME="grt-bitacoras";
-const DB_VERSION=1;
+const DB_VERSION=3;
 const STORE="drafts";
 
 export type BitacoraDraft={
@@ -11,6 +11,7 @@ export type BitacoraDraft={
  photos:Record<string,string>;
  updatedAt:string;
  pendingSync:boolean;
+ schemaVersion?:number;
 };
 
 function openDb(){
@@ -18,7 +19,9 @@ function openDb(){
   const req=indexedDB.open(DB_NAME,DB_VERSION);
   req.onupgradeneeded=()=>{
    const db=req.result;
-   if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:"id"});
+   // v3: borradores con booleans viejos (false=NO) se descartan
+   if(db.objectStoreNames.contains(STORE))db.deleteObjectStore(STORE);
+   db.createObjectStore(STORE,{keyPath:"id"});
   };
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error??new Error("No se pudo abrir el almacenamiento local."));

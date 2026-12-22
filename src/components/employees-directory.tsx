@@ -6,7 +6,7 @@ import {DeleteEmployee} from "@/components/delete-employee";
 import {EmployeePayFields} from "@/components/employee-pay-fields";
 import {Badge} from "@/components/ui/badge";
 import {COMPANIES} from "@/lib/companies";
-import {cedula,dateOnly,money} from "@/lib/format";
+import {cedula,dateOnly,money,titleCaseName} from "@/lib/format";
 import {deleteEmployee,toggleEmployee,updateEmployee} from "@/app/admin/actions";
 
 function normalizeQuery(value:string){
@@ -68,7 +68,7 @@ function EditEmployeeModal({
      <div className="modal-head">
       <div className="modal-head-copy">
        <p className="eyebrow">Editar empleado</p>
-       <h2 id={`emp-edit-${employee.id}`}>{employee.full_name}</h2>
+       <h2 id={`emp-edit-${employee.id}`}>{titleCaseName(employee.full_name)}</h2>
        <p className="muted small" style={{margin:"4px 0 0"}}>
         {employee.code} · {cedula(employee.cedula)} · Ingreso {dateOnly(employee.hired_on)}
        </p>
@@ -136,7 +136,7 @@ function EditEmployeeModal({
       </form>
       <DeleteEmployee
        id={employee.id}
-       name={employee.full_name}
+       name={titleCaseName(employee.full_name)}
        code={employee.code}
        action={deleteEmployee}
       />
@@ -221,7 +221,7 @@ export function EmployeesDirectory({
       >
        <span className="employee-dir-code muted small">N.º {e.code}</span>
        <span className="employee-dir-main">
-        <strong>{e.full_name}</strong>
+        <strong>{titleCaseName(e.full_name)}</strong>
         <small>{e.pay_by_hours?` · ${money(e.hourly_rate_cents)}/h`:""}</small>
        </span>
        <span className="employee-dir-dept muted small">{e.department}</span>

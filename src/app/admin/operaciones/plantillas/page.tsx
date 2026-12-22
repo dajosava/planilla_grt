@@ -1,12 +1,10 @@
 import {requireRole} from "@/lib/auth";
-import {Heading,Panel,Empty,CollapsiblePanel} from "@/components/admin-ui";
-import {ActionForm} from "@/components/action-form";
+import {Heading,Panel,Empty} from "@/components/admin-ui";
 import {OpsNavBar} from "@/components/ops-nav-bar";
-import {TemplatesDirectory,TemplateCreateFields,type TemplateListItem} from "@/components/templates-directory";
-import {saveTemplate} from "../../ops-actions";
-import {saveBitacoraTemplate} from "../../bitacora-actions";
-import {BitacoraTemplateCreateFields,BitacoraTemplatesDirectory,type BitacoraTemplateItem} from "@/components/bitacora-templates-directory";
+import {TemplatesDirectory,type TemplateListItem} from "@/components/templates-directory";
+import {BitacoraTemplatesDirectory,type BitacoraTemplateItem} from "@/components/bitacora-templates-directory";
 import {GenerateBitacorasButton} from "@/components/generate-bitacoras-button";
+import {PlantillaCreateActions} from "@/components/plantilla-create-modals";
 
 type Emp={id:string;full_name:string;code:string};
 type Item={label:string;sort_order:number;requires_photo:boolean;for_bitacora?:boolean};
@@ -57,19 +55,13 @@ export default async function Page(){
  });
 
  return <>
-  <Heading title="Plantillas de operaciones" description="Definí checklists y plantillas de bitácoras con nombre. Cada plantilla de bitácoras puede incluir las que necesités."/>
-  <OpsNavBar/>
+  <Heading title="Plantillas de operaciones"/>
+  <OpsNavBar end={<PlantillaCreateActions employees={staff} allowBitacoras={!bitError}/>}/>
   <Panel title="Plantillas de tareas">
    {!list.length?<Empty/>:(
     <TemplatesDirectory templates={list} employees={staff}/>
    )}
   </Panel>
-  <CollapsiblePanel title="Nueva plantilla de tarea">
-   <p className="muted small">Agregá ítems al checklist. Cámara = foto obligatoria. Bitácora = queda para posible impresión.</p>
-   <ActionForm action={saveTemplate} submit="Crear plantilla">
-    <TemplateCreateFields employees={staff}/>
-   </ActionForm>
-  </CollapsiblePanel>
   <Panel title="Plantillas de bitácoras" action={<GenerateBitacorasButton/>}>
    {bitError?(
     <p>Para crear plantillas de bitácoras con nombre, ejecutá en Supabase <code>supabase/migrations/202612200002_bitacora_templates.sql</code> y después <code>supabase/migrations/202612200003_bitacora_named_templates.sql</code>.</p>
@@ -77,13 +69,5 @@ export default async function Page(){
     <BitacoraTemplatesDirectory templates={bitList} employees={staff}/>
    )}
   </Panel>
-  {!bitError?(
-   <CollapsiblePanel title="Nueva plantilla de bitácoras">
-    <p className="muted small">Poné un nombre y marcá las bitácoras que van adentro. Usá “Cuando sea necesario” para asignarla solo cuando la pidas.</p>
-    <ActionForm action={saveBitacoraTemplate} submit="Crear plantilla de bitácoras">
-     <BitacoraTemplateCreateFields employees={staff}/>
-    </ActionForm>
-   </CollapsiblePanel>
-  ):null}
  </>;
 }

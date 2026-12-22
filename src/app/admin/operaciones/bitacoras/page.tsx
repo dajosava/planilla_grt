@@ -5,13 +5,14 @@ import {ActionForm} from "@/components/action-form";
 import {OpsNavBar} from "@/components/ops-nav-bar";
 import {OpsDateFilters} from "@/components/ops-date-filters";
 import {assignBitacora,assignBitacoraTemplate,deleteBitacora} from "../../bitacora-actions";
-import {BITACORA_CATALOG,catalogOf,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
+import {BITACORA_CATALOG,catalogOf,periodLabel,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
 import {dateOnly,dateTime,todayCR} from "@/lib/format";
 
 type Emp={id:string;full_name:string;code:string};
 type Row={
  id:string;kind:string;run_date:string;due_at:string|null;status:BitacoraStatus;
  assignee:{full_name:string;code:string}|null;
+ template:{recurrence:string;title:string}|null;
 };
 type TemplateOption={id:string;title:string;kinds:string[]};
 
@@ -21,13 +22,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const {client}=await requireRole("admin");
  const params=await searchParams;
  const today=todayCR();
- let from=isDate(params.desde)?params.desde:today;
- let to=isDate(params.hasta)?params.hasta:from;
+ const monthStart=`${today.slice(0,8)}01`;
+ let from=isDate(params.desde)?params.desde:monthStart;
+ let to=isDate(params.hasta)?params.hasta:today;
  if(from>to)[from,to]=[to,from];
 
  const [{data,error},{data:employees},{data:templates}]=await Promise.all([
   client.from("bitacora_entries")
-   .select("id,kind,run_date,due_at,status,assignee:assigned_employee_id(full_name,code)")
+   .select("id,kind,run_date,due_at,status,assignee:assigned_employee_id(full_name,code),template:template_id(recurrence,title)")
    .gte("run_date",from)
    .lte("run_date",to)
    .order("run_date",{ascending:false})
@@ -49,7 +51,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  });
 
  return <>
-  <Heading title="Bitácoras" description="Asigná una plantilla completa o una bitácora suelta. Los datos quedan guardados para consulta e impresión."/>
+  <Heading title="Bitácoras" description="Cada día, semana, quincena, mes o año guarda su propio registro. Filtrá por fechas para recuperarlo e imprimirlo."/>
   <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/bitacoras" from={from} to={to}/>}/>
   {error?(
    <Panel title="Migración pendiente">
@@ -95,19 +97,26 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      <label>Vence (minutos desde medianoche CR)<input name="due_offset_minutes" type="number" defaultValue={1080} min={5} max={44640} required/></label>
     </ActionForm>
    </CollapsiblePanel>
-   <Panel title={`Bitácoras · ${dateOnly(from)}${from===to?"":` → ${dateOnly(to)}`}`}>
-    {!rows.length?<Empty text="No hay bitácoras asignadas en este rango."/>:<Table headers={["Bitácora","Fecha","Estado","Asignado","Vence","Acción"]}>{rows.map(row=>{
+   <Panel title={`Historial · ${dateOnly(from)}${from===to?"":` → ${dateOnly(to)}`}`}>
+    <p className="muted small" style={{marginTop:0}}>Cada período queda como registro independiente. Abrí uno para consultarlo o imprimirlo.</p>
+    {!rows.length?<Empty text="No hay bitácoras en este rango. Ampliá las fechas o generá/asigná el período."/>:<Table headers={["Bitácora","Período","Estado","Asignado","Vence","Acción"]}>{rows.map(row=>{
      const meta=catalogOf(row.kind);
+     const recurrence=row.template?.recurrence;
      return <tr key={row.id}>
-      <td><strong>{meta?`${meta.number}. ${meta.title}`:row.kind}</strong><small>{meta?.frequency}</small></td>
-      <td>{dateOnly(row.run_date)}</td>
+      <td>
+       <strong>{meta?`${meta.number}. ${meta.title}`:row.kind}</strong>
+       <small>{row.template?.title?row.template.title:meta?.frequency}</small>
+      </td>
+      <td>{periodLabel(recurrence,row.run_date)}</td>
       <td><span className="badge">{statusLabel(row.status)}</span></td>
       <td>{row.assignee?`${row.assignee.full_name} (${row.assignee.code})`:"—"}</td>
       <td>{row.due_at?dateTime(row.due_at):"—"}</td>
       <td>
        <div className="row-actions">
         <Link className="button" href={`/admin/operaciones/bitacoras/${row.id}`}>Ver / imprimir</Link>
-        <ActionForm action={deleteBitacora} submit="Eliminar"><input type="hidden" name="id" value={row.id}/></ActionForm>
+        {row.status!=="completed"?(
+         <ActionForm action={deleteBitacora} submit="Eliminar"><input type="hidden" name="id" value={row.id}/></ActionForm>
+        ):null}
        </div>
       </td>
      </tr>;

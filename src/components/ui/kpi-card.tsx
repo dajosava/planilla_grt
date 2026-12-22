@@ -41,7 +41,7 @@ export function KpiCard({
      {trend&&trend.length>0?<KpiSpark points={trend} tone={trendTone}/>:null}
     </div>
    </div>
-   {icon&&!trend?<div className={`kpi-icon ${tone}`} aria-hidden="true">{icon}</div>:null}
+   {icon?<div className={`kpi-icon ${tone}`} aria-hidden="true">{icon}</div>:null}
   </div>
   {sub&&<p className={`kpi-sub${subTone?` tone-${subTone}`:""}`}>{sub}</p>}
   {badge&&<div className="kpi-badge">{badge}</div>}

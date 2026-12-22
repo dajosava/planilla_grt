@@ -6,7 +6,7 @@ import {type ActionState} from "@/components/action-form";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
 import {Table} from "@/components/admin-ui";
 import {Badge} from "@/components/ui/badge";
-import {dateOnly} from "@/lib/format";
+import {dateOnly,titleCaseName} from "@/lib/format";
 import {ackAttendanceAlertBulk} from "@/app/admin/actions";
 
 export type AttendanceOtItem={
@@ -150,12 +150,12 @@ export function AttendanceOtAlert({
           type="checkbox"
           checked={selected.has(ref)}
           onChange={()=>toggleRef(ref)}
-          aria-label={`Seleccionar aviso de ${i.employee_name}`}
+          aria-label={`Seleccionar aviso de ${titleCaseName(i.employee_name)}`}
          />
         </label>
        </td>
-       <td className="ot-cell-employee" title={`${i.employee_name} (${i.employee_code})`}>
-        <strong>{i.employee_name}</strong>
+       <td className="ot-cell-employee" title={`${titleCaseName(i.employee_name)} (${i.employee_code})`}>
+        <strong>{titleCaseName(i.employee_name)}</strong>
         <span className="muted small"> ({i.employee_code})</span>
        </td>
        <td className="ot-cell-nowrap">{i.department}</td>

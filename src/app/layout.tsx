@@ -2,6 +2,7 @@ import type {Metadata,Viewport} from "next";
 import {Geist,Geist_Mono,Inter} from "next/font/google";
 import {SerwistProvider} from "@serwist/turbopack/react";
 import "./globals.css";
+import "./admin-theme.css";
 
 const geist=Geist({subsets:["latin"],variable:"--font-geist",display:"swap"});
 const geistMono=Geist_Mono({subsets:["latin"],variable:"--font-geist-mono",display:"swap"});

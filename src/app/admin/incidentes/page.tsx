@@ -3,7 +3,7 @@ import {Heading,Panel,Empty} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
 import {OpsNavBar} from "@/components/ops-nav-bar";
 import {updateIncident} from "../ops-actions";
-import {dateTime} from "@/lib/format";
+import {dateTime,titleCaseName} from "@/lib/format";
 import {ChevronDown} from "lucide-react";
 
 const sev:Record<string,string>={low:"Baja",medium:"Media",high:"Alta",critical:"Crítica"};
@@ -27,7 +27,7 @@ export default async function Page(){
      <td>{i.category}</td>
      <td><span className={`badge ${sevTone[i.severity]??""}`}>{sev[i.severity]}</span></td>
      <td><span className="badge">{st[i.status]}</span></td>
-     <td>{emp?`${emp.full_name} (${emp.code})`:"—"}</td>
+     <td>{emp?`${emp.full_name?titleCaseName(emp.full_name):"—"} (${emp.code})`:"—"}</td>
      <td><details><summary className="button secondary btn-sm" style={{listStyle:"none",cursor:"pointer"}}><ChevronDown size={14} aria-hidden="true"/> Actualizar</summary><ActionForm action={updateIncident} submit="Guardar">
       <input type="hidden" name="id" value={i.id}/>
       <label>Estado<select name="status" defaultValue={i.status}><option value="open">Abierto</option><option value="assigned">Asignado</option><option value="resolved">Resuelto</option><option value="closed">Cerrado</option></select></label>

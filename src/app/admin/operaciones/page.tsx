@@ -1,16 +1,17 @@
 import {Suspense} from "react";
 import Link from "next/link";
-import {AlertTriangle,CheckCircle2,ClipboardList,Loader2,Percent,ShieldAlert} from "lucide-react";
+import {AlertTriangle} from "lucide-react";
 import {requireRole} from "@/lib/auth";
-import {Heading,Panel,Empty,Table} from "@/components/admin-ui";
+import {Heading,Panel} from "@/components/admin-ui";
 import {GenerateTasksButton} from "@/components/generate-tasks-button";
-import {AreaBars,DayBars,EmployeeBars,StatusDonut} from "@/components/ops-charts";
 import {OpsTaskBoard,type BoardTask} from "@/components/ops-task-board";
 import {OpsNavBar} from "@/components/ops-nav-bar";
+import {OpsStatusOverview,type OpsAreaRow} from "@/components/ops-status-overview";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {Badge} from "@/components/ui/badge";
 import type {OpsDashboard} from "@/lib/ops";
-import {dateOnly,todayCR} from "@/lib/format";
+import {catalogOf} from "@/lib/bitacoras";
+import {todayCR,titleCaseName} from "@/lib/format";
 
 function addDays(iso:string,n:number){
  const d=new Date(iso+"T12:00:00Z");
@@ -42,110 +43,161 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  if(error)throw new Error(error.message.includes("rango")||error.message.includes("fecha")?error.message:"No se pudo cargar el dashboard de operaciones");
  const dash=data as OpsDashboard;
 
- const {data:tasksRaw}=await client.from("tasks")
-  .select("id,title,area,status,due_at,run_date,assignee:assigned_employee_id(full_name,code)")
-  .gte("run_date",from).lte("run_date",to).order("due_at",{ascending:true}).limit(100);
+ const [{data:tasksRaw},{data:bitRaw}]=await Promise.all([
+  client.from("tasks")
+   .select("id,title,area,status,due_at,run_date,assignee:assigned_employee_id(full_name,code)")
+   .gte("run_date",from).lte("run_date",to).order("due_at",{ascending:true}).limit(100),
+  client.from("bitacora_entries")
+   .select("id,kind,status,due_at,run_date,assignee:assigned_employee_id(full_name,code)")
+   .gte("run_date",from).lte("run_date",to).order("due_at",{ascending:true}).limit(100),
+ ]);
 
- const tasks:BoardTask[]=(tasksRaw??[]).map(t=>({
-  id:t.id,title:t.title,area:t.area,status:t.status,due_at:t.due_at,run_date:t.run_date,
-  assignee:(t.assignee as BoardTask["assignee"])??null,
- }));
+ const taskItems:BoardTask[]=(tasksRaw??[]).map(t=>{
+  const raw=t.assignee as BoardTask["assignee"];
+  return {
+   id:t.id as string,
+   title:t.title as string,
+   area:t.area as string,
+   status:t.status as string,
+   due_at:String(t.due_at??""),
+   run_date:t.run_date as string,
+   assignee:raw?{full_name:raw.full_name?titleCaseName(raw.full_name):raw.full_name,code:raw.code}:null,
+   type:"task" as const,
+  };
+ });
+
+ const bitItems:BoardTask[]=(bitRaw??[]).map(b=>{
+  const meta=catalogOf(String(b.kind??""));
+  const raw=b.assignee as BoardTask["assignee"]|BoardTask["assignee"][]|null;
+  const assignee=Array.isArray(raw)?raw[0]??null:raw;
+  return {
+   id:b.id as string,
+   title:meta?`${meta.number}. ${meta.title}`:String(b.kind??"Bitácora"),
+   area:"Bitácoras",
+   status:String(b.status??"pending"),
+   due_at:b.due_at?String(b.due_at):"",
+   run_date:String(b.run_date??""),
+   assignee:assignee?{full_name:assignee.full_name?titleCaseName(assignee.full_name):assignee.full_name,code:assignee.code}:null,
+   type:"bitacora" as const,
+  };
+ });
+
+ const tasks:BoardTask[]=[...taskItems,...bitItems].sort((a,b)=>{
+  const ad=a.due_at||a.run_date;
+  const bd=b.due_at||b.run_date;
+  return ad.localeCompare(bd);
+ });
 
  const t=dash.tasks;
  const total=t?.total??0;
  const done=t?.done??((t?.completed??0)+(t?.approved??0));
  const pct=total?Math.round(done*100/total):0;
- const sameDay=from===to;
- const statusItems=(dash.by_status?.length?dash.by_status:[
-  {status:"pending",count:t?.pending??0},
-  {status:"in_progress",count:t?.in_progress??0},
-  {status:"completed",count:t?.completed??0},
-  {status:"approved",count:t?.approved??0},
-  {status:"rejected",count:t?.rejected??0},
- ]).filter(s=>s.count>0);
-
+ const nowMs=Date.now();
+ const lateCount=t?.late??0;
+ const openCount=Math.max(0,(t?.pending??0)+(t?.in_progress??0)-lateCount);
+ const lateByArea=new Map<string,number>();
+ const ownerByArea=new Map<string,string>();
+ for(const item of [...taskItems,...bitItems]){
+  const late=["pending","in_progress"].includes(item.status)&&item.due_at&&new Date(item.due_at).getTime()<nowMs;
+  if(late)lateByArea.set(item.area,(lateByArea.get(item.area)??0)+1);
+  if(item.assignee?.full_name&&!ownerByArea.has(item.area))ownerByArea.set(item.area,item.assignee.full_name);
+ }
+ const areaRows:OpsAreaRow[]=(dash.by_area??[]).map(a=>({
+  area:a.area,
+  pending:a.pending,
+  late:lateByArea.get(a.area)??0,
+  in_progress:a.in_progress,
+  done:a.done,
+  total:a.total,
+  responsable:ownerByArea.get(a.area),
+ }));
+ const lateAreas=[...lateByArea.entries()].sort((a,b)=>b[1]-a[1]).map(([name])=>name);
  const base={desde:from,hasta:to};
- const rangeLabel=sameDay?dateOnly(from):`${dateOnly(from)} → ${dateOnly(to)}`;
 
  return <div className="ops-dashboard">
-  <Heading
-   title="Operaciones"
-   leading={
-    <p className="muted page-heading-desc">
-     {`Cumplimiento del turno · ${rangeLabel}. Un vistazo y sabes cómo va el día.`}
-    </p>
-   }
-   actions={<GenerateTasksButton/>}
-  />
+  <Heading title="Operaciones"/>
 
-  <OpsNavBar end={
-   <div className="ops-toolbar-filters">
-    <form className="filters ops-dash-filters" method="get">
-     <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
-     <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
-     {estado&&<input type="hidden" name="estado" value={estado}/>}
-     {area&&<input type="hidden" name="area" value={area}/>}
-     <button type="submit" className="secondary">Aplicar</button>
-    </form>
-    <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
-     <Link className={`chip${from===today&&to===today?" active":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
-     <Link className={`chip${from===weekStart&&to===today?" active":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>Últimos 7 días</Link>
-     <Link className={`chip${from===monthStart&&to===today?" active":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:today})}`}>Mes en curso</Link>
-     <Link className={`chip${from===monthStart&&to===monthEnd?" active":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
-    </div>
+  <OpsNavBar end={<GenerateTasksButton/>}/>
+  <div className="ops-toolbar-filters ops-dash-filter-row">
+   <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
+    <Link className={`seg${from===today&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
+    <Link className={`seg${from===weekStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>7d</Link>
+    <Link className={`seg${from===monthStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:today})}`}>Mes</Link>
+    <Link className={`seg${from===monthStart&&to===monthEnd?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
    </div>
-  }/>
+   <form className="filters ops-dash-filters" method="get" key={`${from}-${to}`}>
+    <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
+    <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
+    {estado&&<input type="hidden" name="estado" value={estado}/>}
+    {area&&<input type="hidden" name="area" value={area}/>}
+    <button type="submit" className="secondary">Aplicar</button>
+   </form>
+  </div>
+
+  {lateCount>0?(
+   <div className="ops-attention">
+    <p>
+     <strong>Requiere atención:</strong>{" "}
+     {lateCount} {lateCount===1?"ítem atrasado":"ítems atrasados"}
+     {lateAreas.length?` en ${lateAreas.join(" y ")}`:""}.
+    </p>
+    <Link className="button secondary" href={`/admin/operaciones${qs(base,{estado:"late"})}`}>Ver atrasadas</Link>
+   </div>
+  ):null}
 
   <div className="stats ops-stats">
    <KpiCard
-    label="Cumplimiento" value={`${pct}%`} tone="green" icon={<Percent size={18}/>} progress={pct}
-    sub={`${done} de ${total} tareas`} title="Porcentaje de tareas completadas o aprobadas en el periodo"
+    label="Cumplimiento" value={`${pct}%`} tone="green" progress={pct}
+    sub={`${done} de ${total} ítems completados`}
+    title="Porcentaje de tareas y bitácoras completadas o aprobadas en el periodo"
     href={`/admin/operaciones${qs(base)}`}
    />
    <KpiCard
-    label="Pendientes" value={t?.pending??0} tone="orange" icon={<ClipboardList size={18}/>}
-    sub="Por iniciar"
-    badge={(t?.late??0)>0?<Badge tone="late"><AlertTriangle size={12}/> {t.late} atrasadas</Badge>:undefined}
-    href={`/admin/operaciones${qs(base,{estado:"pending"})}`}
+    label="Atrasadas" value={lateCount} tone={lateCount?"danger":"navy"}
+    sub={lateCount? (lateAreas.length?`En ${lateAreas.join(" y ")}`:"Ítems vencidos del periodo") :"Sin atrasos en el periodo"}
+    badge={lateCount>0?<Badge tone="late"><AlertTriangle size={12}/> Acción requerida</Badge>:undefined}
+    href={`/admin/operaciones${qs(base,{estado:"late"})}`}
    />
    <KpiCard
-    label="En proceso" value={t?.in_progress??0} tone="amber" icon={<Loader2 size={18}/>}
-    sub="En ejecución"
+    label="En proceso" value={t?.in_progress??0} tone="amber"
+    sub="En ejecución activa"
     badge={(dash.unassigned??0)>0?<Badge tone="pending">{dash.unassigned} sin asignar</Badge>:undefined}
     href={`/admin/operaciones${qs(base,{estado:"in_progress"})}`}
    />
    <KpiCard
-    label="Completadas" value={(t?.completed??0)+(t?.approved??0)} tone="green" icon={<CheckCircle2 size={18}/>}
-    sub={`${t?.approved??0} aprobadas · ${t?.rejected??0} rechazadas`}
+    label="Completadas" value={done} tone="green"
+    sub={`${t?.approved??0} aprobadas · ${t?.completed??0} por aprobar`}
     href={`/admin/operaciones${qs(base,{estado:"completed"})}`}
    />
    <KpiCard
-    label="Incidentes" value={dash.incidents?.open??0} tone={(dash.incidents?.critical??0)>0?"danger":"navy"} icon={<ShieldAlert size={18}/>}
-    sub={`${dash.incidents?.reported??0} reportados en el periodo`}
-    badge={(dash.incidents?.critical??0)>0?<Badge tone="critical">{dash.incidents!.critical} críticos</Badge>:undefined}
+    label="Incidentes" value={dash.incidents?.open??0} tone={(dash.incidents?.critical??0)>0?"danger":"navy"}
+    sub={`${dash.incidents?.open??0} abiertos · ${dash.incidents?.reported??0} en el periodo`}
+    badge={(dash.incidents?.critical??0)>0?<Badge tone="critical">{dash.incidents!.critical} críticos</Badge>:(dash.incidents?.open??0)===0?<Badge tone="approved">Operación normal</Badge>:undefined}
     href="/admin/incidentes"
    />
   </div>
 
-  <div className="two-col">
-   <Panel title="Estados">{!statusItems.length?<Empty text="Sin tareas en el periodo."/>:(
-    <Suspense fallback={<Empty text="Cargando gráfica…"/>}><StatusDonut items={statusItems}/></Suspense>
-   )}</Panel>
-   <Panel title={sameDay?"Áreas del día":"Áreas del periodo"}>{!(dash.by_area?.length)?<Empty text="Sin datos por área."/>:<AreaBars areas={dash.by_area}/>}</Panel>
-  </div>
+  <Suspense fallback={<p className="muted small">Cargando resumen por área…</p>}>
+   <OpsStatusOverview
+    areas={areaRows}
+    total={total}
+    periodLabel="Avance consolidado de tareas y bitácoras."
+    counts={{
+     late:lateCount,
+     open:openCount,
+     review:t?.completed??0,
+     done:t?.approved??0,
+     reject:t?.rejected??0,
+    }}
+   />
+  </Suspense>
 
-  {!sameDay&&<Panel title="Tendencia diaria">{!(dash.by_day?.length)?<Empty text="Sin datos diarios."/>:<DayBars days={dash.by_day}/>}</Panel>}
-
-  <div className="two-col">
-   <Panel title="Por empleado asignado">{!(dash.by_employee?.length)?<Empty text="No hay tareas asignadas en este periodo."/>:<EmployeeBars rows={dash.by_employee}/>}</Panel>
-   <Panel title="Resumen por área">{!(dash.by_area?.length)?<Empty/>:<Table headers={["Área","Pend.","Proceso","Hechas","Total","%"]}>{dash.by_area.map(a=>{
-    const p=a.total?Math.round(a.done*100/a.total):0;
-    const tone=p<50?"late":p<80?"pending":"approved";
-    return <tr key={a.area}><td>{a.area}</td><td>{a.pending}</td><td>{a.in_progress}</td><td>{a.done}</td><td>{a.total}</td><td><Badge tone={tone}>{p}%</Badge></td></tr>;
-   })}</Table>}</Panel>
-  </div>
-
-  <Panel title="Tablero de tareas" action={<Link className="text-link" href="/admin/operaciones/tareas">Asignar y aprobar →</Link>}>
+  <Panel title="Tablero de tareas y bitácoras" action={
+   <div className="row-actions">
+    <Link className="text-link" href="/admin/operaciones/tareas">Tareas →</Link>
+    <Link className="text-link" href="/admin/operaciones/bitacoras">Bitácoras →</Link>
+   </div>
+  }>
    <OpsTaskBoard tasks={tasks} filterStatus={estado} filterArea={area} nowMs={Date.now()}/>
   </Panel>
  </div>;

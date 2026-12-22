@@ -4,7 +4,7 @@ import {Search,X} from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {ActionForm} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
-import {money,dateOnly} from "@/lib/format";
+import {money,dateOnly,titleCaseName} from "@/lib/format";
 import {doubleOvertimeAmountCents,overtimeAmountCents,tripleOvertimeAmountCents} from "@/lib/payroll";
 import {
  updatePayroll,syncPayrollOt,approvePayrollOt,rejectPayrollOt,
@@ -290,7 +290,7 @@ function EditPayrollItemModal({
     <div className="modal-head">
      <div className="modal-head-copy">
       <p className="eyebrow">{isDraft?"Extras y deducciones":"Detalle de nómina"}</p>
-      <h2 id={`pay-edit-${item.id}`}>{item.employee_name}</h2>
+      <h2 id={`pay-edit-${item.id}`}>{titleCaseName(item.employee_name)}</h2>
       <p className="muted small" style={{margin:"4px 0 0"}}>
        {item.employee_code}
        {item.pay_by_hours
@@ -524,7 +524,7 @@ export function PayrollItemsDirectory({
         onClick={()=>setOpenId(i.id)}
        >
         <span className="employee-dir-main">
-         <strong>{i.employee_name}</strong>
+         <strong>{titleCaseName(i.employee_name)}</strong>
          <small>· N.º {i.employee_code}{i.pay_by_hours?` · ${Number(i.ordinary_hours??0).toFixed(2)} h`:""}</small>
         </span>
         <span className="employee-dir-meta muted small payroll-dir-meta">

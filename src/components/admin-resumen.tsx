@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import {Users,Clock3} from "lucide-react";
+import {Users,Clock3,FileCheck2,Timer} from "lucide-react";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {PageSkeleton} from "@/components/ui/skeleton";
 import {PersonnelDayBoard} from "@/components/personnel-day-board";
@@ -117,8 +117,6 @@ export function AdminResumen(){
     tone="navy"
     icon={<Users size={18}/>}
     sub={data.companySub}
-    trend={data.activeTrend}
-    trendTone="green"
     href="/admin/empleados"
    />
    <KpiCard
@@ -127,18 +125,14 @@ export function AdminResumen(){
     tone={data.openCount?"danger":"green"}
     icon={<Clock3 size={18}/>}
     sub={data.openSub}
-    trend={data.openTrend}
-    trendTone={data.openCount?"danger":"green"}
     href="/admin/asistencia?alerta=1"
    />
    <KpiCard
     label="Total planillas cerradas"
     value={data.closedTotal}
     tone="green"
+    icon={<FileCheck2 size={16}/>}
     sub={data.closedSub}
-    subTone="green"
-    trend={data.closedTrend}
-    trendTone="green"
     title="Quincenas cerradas por sociedad"
     href="/admin/planilla"
    />
@@ -146,10 +140,9 @@ export function AdminResumen(){
     label="Horas extras del periodo"
     value={data.otHoursLabel}
     tone="orange"
+    icon={<Timer size={16}/>}
     sub={`${data.otLimitPct} % del límite interno`}
     subTone="orange"
-    trend={data.otTrend}
-    trendTone="orange"
     title={data.otTitle}
     href="/admin/planilla"
    />

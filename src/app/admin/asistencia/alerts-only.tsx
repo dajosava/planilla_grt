@@ -6,7 +6,7 @@ import {AlertsOtBulkTable,type AlertOtRow} from "@/components/alerts-ot-bulk-tab
 import {AttendanceOtAlert,type AttendanceOtItem} from "@/components/attendance-ot-alert";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
-import {dateTime,dateCR,todayCR,labels} from "@/lib/format";
+import {dateTime,dateCR,todayCR,labels,titleCaseName} from "@/lib/format";
 
 export const maxDuration=25;
 
@@ -120,7 +120,7 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  }
 
  const ackedExit=new Set(acksData.filter(a=>a.kind==="missing_exit").map(a=>a.ref_id));
- const names=new Map(empData.map(e=>[e.id,`${e.full_name} (${e.code})`]));
+ const names=new Map(empData.map(e=>[e.id,`${titleCaseName(e.full_name)} (${e.code})`]));
  const missingExit=(s:SessRow)=>
   !s.ended_at&&(s.started_at<startCR(today)||openHours(s.started_at)>MAX_OPEN_HOURS);
  const alerts=openData.filter(s=>missingExit(s)&&!ackedExit.has(s.id)&&(!employee||s.employee_id===employee));
@@ -149,40 +149,38 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
  ];
 
  return <>
-  <Heading
-   title="Asistencia"
-   description="Revisa jornadas (diurna / mixta / nocturna según legislación CR). Las extras se calculan sobre 8h, 7h o 6h según el tipo de jornada."
-   actions={
-    <nav className="module-tabs" aria-label="Secciones de asistencia">
+  <Heading title="Asistencia"/>
+
+  <AttendanceLoadingGate paramsKey={`alerts|${employee}|${alertWindowFrom}|${otItems.length}`}>
+   <div className="attendance-topbar">
+    <AttendanceFilters
+     presets={presets}
+     from={alertWindowFrom}
+     to={today}
+     today={today}
+     employee={employee}
+     employees={empData.map(e=>({id:e.id,full_name:titleCaseName(e.full_name),code:e.code}))}
+     soloAlertas
+     alertWindowFrom={alertWindowFrom}
+    />
+    <nav className="attendance-section-tabs" aria-label="Secciones de asistencia">
+     <Link
+      href={`/admin/asistencia?${new URLSearchParams({desde:today,hasta:today,tab:"ajustes",...(employee?{empleado:employee}:{})})}`}
+      prefetch={false}
+      className="button"
+     >
+      Ajustes de jornada
+     </Link>
      <Link
       href={`/admin/asistencia?${new URLSearchParams({desde:alertWindowFrom,hasta:today,alerta:"1",...(employee?{empleado:employee}:{})})}`}
       prefetch={false}
-      className="active"
+      className="button active"
       aria-current="page"
      >
       Jornadas
      </Link>
-     <Link
-      href={`/admin/asistencia?${new URLSearchParams({desde:today,hasta:today,tab:"ajustes",...(employee?{empleado:employee}:{})})}`}
-      prefetch={false}
-     >
-      Ajustes
-     </Link>
     </nav>
-   }
-  />
-
-  <AttendanceLoadingGate paramsKey={`alerts|${employee}|${alertWindowFrom}|${otItems.length}`}>
-   <AttendanceFilters
-    presets={presets}
-    from={alertWindowFrom}
-    to={today}
-    today={today}
-    employee={employee}
-    employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
-    soloAlertas
-    alertWindowFrom={alertWindowFrom}
-   />
+   </div>
 
    {loadWarning?(
     <p className="alert error" role="status">{loadWarning}</p>

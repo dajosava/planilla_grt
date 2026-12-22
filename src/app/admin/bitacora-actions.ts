@@ -59,11 +59,10 @@ export async function saveBitacoraOffice(_:ActionState,form:FormData):Promise<Ac
    estado:z.string().max(80).parse(String(form.get("estado")??"En revisión")),
    resultado:z.string().max(2000).parse(String(form.get("resultado")??"")),
   };
-  const signature=String(form.get("signature")??"").trim();
   const {error}=await client.rpc("ops_save_bitacora_office",{
    p_id:id,
    p_office:office,
-   p_signature:signature||null,
+   p_signature:null,
   });
   dbError(error);
   revalidatePath("/admin/operaciones/bitacoras");
@@ -102,7 +101,7 @@ export async function saveBitacoraTemplate(_:ActionState,form:FormData):Promise<
   dbError(error);
   revalidateBitacoras();
   return {success:assignee
-   ?"Plantilla guardada. Las bitácoras abiertas de hoy ya quedaron asignadas a ese empleado."
+   ?"Plantilla guardada. El período actual (según la recurrencia) quedó asignado a ese empleado."
    :"Plantilla guardada. Asigná un empleado, o usala desde Bitácoras cuando la necesites."};
  }catch(e){return failure(e)}
 }

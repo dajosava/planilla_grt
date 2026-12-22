@@ -11,7 +11,7 @@ import {DeleteAttendance} from "@/components/delete-attendance";
 import {AttendancePhotoThumb} from "@/components/attendance-photo-thumb";
 import {CorrectSessionForm,type CorrectableSession} from "@/components/correct-session-form";
 import {ScrollToSession} from "@/components/scroll-to-session";
-import {dateTime,dateCR,todayCR,labels} from "@/lib/format";
+import {dateTime,dateCR,todayCR,labels,titleCaseName} from "@/lib/format";
 import {classifyShift,overtimeHours,type ShiftResult} from "@/lib/shift-cr";
 import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
@@ -157,7 +157,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const ackedPhoto=new Set(acksData.filter(a=>a.kind==="missing_photo").map(a=>a.ref_id));
  const ackedExit=new Set(acksData.filter(a=>a.kind==="missing_exit").map(a=>a.ref_id));
 
- const names=new Map(empData.map(e=>[e.id,`${e.full_name} (${e.code})`]));
+ const names=new Map(empData.map(e=>[e.id,`${titleCaseName(e.full_name)} (${e.code})`]));
  const missingExit=(s:{ended_at:string|null;started_at:string})=>!s.ended_at&&(s.started_at<startCR(today)||openHours(s.started_at)>MAX_OPEN_HOURS);
  const alerts=openData.filter(s=>missingExit(s)&&!ackedExit.has(s.id)&&(!employee||s.employee_id===employee));
  const rows=sessionsData.filter(s=>overlapsRange(s.started_at,s.ended_at,from,to));
@@ -265,36 +265,37 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   return v;
  };
 
+ const sectionTabs=(
+  <nav className="attendance-section-tabs" aria-label="Secciones de asistencia">
+   <Link href={tabHref("ajustes")} prefetch={false} className={`button${tab==="ajustes"?" active":""}`} aria-current={tab==="ajustes"?"page":undefined}>
+    Ajustes de jornada
+   </Link>
+   <Link href={tabHref("jornadas")} prefetch={false} className={`button${tab==="jornadas"?" active":""}`} aria-current={tab==="jornadas"?"page":undefined}>
+    Jornadas
+   </Link>
+  </nav>
+ );
+
  return <>
   {tab==="jornadas"&&focusSession?<ScrollToSession sessionId={focusSession}/>:null}
-  <Heading
-   title="Asistencia"
-   description="Revisa jornadas (diurna / mixta / nocturna según legislación CR). Las extras se calculan sobre 8h, 7h o 6h según el tipo de jornada."
-   actions={
-    <nav className="module-tabs" aria-label="Secciones de asistencia">
-     <Link href={tabHref("jornadas")} prefetch={false} className={tab==="jornadas"?"active":""} aria-current={tab==="jornadas"?"page":undefined}>
-      Jornadas
-     </Link>
-     <Link href={tabHref("ajustes")} prefetch={false} className={tab==="ajustes"?"active":""} aria-current={tab==="ajustes"?"page":undefined}>
-      Ajustes de jornada
-     </Link>
-    </nav>
-   }
-  />
+  <Heading title="Asistencia"/>
 
   {tab==="ajustes"?(
   <AttendanceLoadingGate paramsKey={`ajustes|${from}|${to}|${employee}`}>
-   <AttendanceFilters
-    presets={presets}
-    from={from}
-    to={to}
-    today={today}
-    employee={employee}
-    employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
-    alertWindowFrom={alertWindowFrom}
-    tab="ajustes"
-    showAlertasFilter={false}
-   />
+   <div className="attendance-topbar">
+    <AttendanceFilters
+     presets={presets}
+     from={from}
+     to={to}
+     today={today}
+     employee={employee}
+     employees={empData.map(e=>({id:e.id,full_name:titleCaseName(e.full_name),code:e.code}))}
+     alertWindowFrom={alertWindowFrom}
+     tab="ajustes"
+     showAlertasFilter={false}
+    />
+    {sectionTabs}
+   </div>
    {rangeClamped?(
     <p className="muted small" role="status">
      El rango se limitó a los últimos {MAX_RANGE_DAYS} días ({from} → {to}) para que la página cargue sin errores.
@@ -308,7 +309,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      </p>
      <ActionForm action={createManualSession} submit="Registrar jornada">
       <EmployeeSelect
-       employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
+       employees={empData.map(e=>({id:e.id,full_name:titleCaseName(e.full_name),code:e.code}))}
        defaultEmployeeId={employee||undefined}
       />
       <label>Entrada<input name="started_at" type="datetime-local" required/></label>
@@ -340,16 +341,19 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   </AttendanceLoadingGate>
   ):(
   <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}`}>
-  <AttendanceFilters
-   presets={presets}
-   from={from}
-   to={to}
-   today={today}
-   employee={employee}
-   employees={empData.map(e=>({id:e.id,full_name:e.full_name,code:e.code}))}
-   soloAlertas={false}
-   alertWindowFrom={alertWindowFrom}
-  />
+  <div className="attendance-topbar">
+   <AttendanceFilters
+    presets={presets}
+    from={from}
+    to={to}
+    today={today}
+    employee={employee}
+       employees={empData.map(e=>({id:e.id,full_name:titleCaseName(e.full_name),code:e.code}))}
+    soloAlertas={false}
+    alertWindowFrom={alertWindowFrom}
+   />
+   {sectionTabs}
+  </div>
 
   {rangeClamped?(
    <p className="muted small" role="status">

@@ -3,6 +3,13 @@ export const dateTime = (date: string) => new Intl.DateTimeFormat("es-CR", {time
 export const todayCR = () => new Intl.DateTimeFormat("en-CA", {timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 export const dateOnly = (date: string) => new Intl.DateTimeFormat("es-CR", {timeZone:"UTC", dateStyle:"medium"}).format(new Date(date+"T00:00:00Z"));
 
+/** Title Case para nombres en UI (es-CR). */
+export function titleCaseName(name:string){
+ return name.trim().split(/\s+/).filter(Boolean).map(part=>
+  part.charAt(0).toLocaleUpperCase("es-CR")+part.slice(1).toLocaleLowerCase("es-CR")
+ ).join(" ");
+}
+
 /** Hora fija America/Costa_Rica — evita mismatch de hidratación (NBSP vs espacio en "a. m."). */
 export function timeOnly(iso: string) {
   const parts = new Intl.DateTimeFormat("en-US", {

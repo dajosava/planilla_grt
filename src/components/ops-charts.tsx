@@ -2,6 +2,7 @@
 import {useRouter,usePathname,useSearchParams} from "next/navigation";
 
 const STATUS_COLORS:Record<string,string>={
+ late:"var(--danger)",
  pending:"var(--status-pending)",
  in_progress:"var(--status-progress)",
  completed:"var(--status-completed)",
@@ -9,6 +10,7 @@ const STATUS_COLORS:Record<string,string>={
  rejected:"var(--danger)",
 };
 const STATUS_HEX:Record<string,string>={
+ late:"#E5484D",
  pending:"#F5A524",
  in_progress:"#29B6F6",
  completed:"#2DD4BF",
@@ -16,6 +18,7 @@ const STATUS_HEX:Record<string,string>={
  rejected:"#E5484D",
 };
 const STATUS_LABEL:Record<string,string>={
+ late:"Atrasada",
  pending:"Pendiente",
  in_progress:"En proceso",
  completed:"Completada",

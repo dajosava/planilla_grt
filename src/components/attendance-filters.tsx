@@ -66,7 +66,7 @@ export function AttendanceFilters({
  }
 
  return (
-  <div className="attendance-toolbar-filters attendance-toolbar-filters-below">
+  <div className="attendance-toolbar-filters">
    <div className="attendance-filter-presets" role="group" aria-label="Filtros rápidos">
     {presets.map(p=>(
      <button
