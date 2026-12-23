@@ -71,13 +71,12 @@ body:has(.shell) .sidebar{
 body:has(.shell) .brand{
   min-height:64px;padding:12px 8px;border-bottom:1px solid rgba(255,255,255,.06);
 }
-body:has(.shell) .brand-logo{
-  width:36px;height:36px;border-radius:12px;background:#FFFFFF;
-  border:1px solid rgba(255,255,255,.12);padding:3px;
-  overflow:hidden;object-fit:contain;
-}
-body:has(.shell) .brand strong{font-size:13px;font-weight:600}
-body:has(.shell) .brand span{font-size:11px;color:#8B93A1}
+body:has(.shell) .brand-bridge{width:44px;height:31px}
+body:has(.shell) .brand-kicker{font-size:9px;font-weight:650;letter-spacing:.12em;color:#A1A1AA}
+body:has(.shell) .brand-name{font-size:15px;font-weight:750;color:inherit}
+body:has(.shell) .brand-name span{display:inline;font-size:inherit;line-height:inherit}
+body:has(.shell) .brand-name span:first-child{color:#34D399}
+body:has(.shell) .brand-name span:last-child{color:#FBBF24}
 body:has(.shell) .nav-label{
   color:#717887;letter-spacing:.08em;font-size:10px;margin:0 0 8px 10px;
 }
@@ -139,7 +138,8 @@ body:has(.shell) .kpi-icon{
 }
 body:has(.shell) .kpi-sub{color:#8B93A1}
 body:has(.shell) .summary-stats .kpi-sub,
-body:has(.shell) .ops-stats .kpi-sub{color:#8B93A1}
+body:has(.shell) .summary-stats .kpi-sub.tone-orange,
+body:has(.shell) .ops-stats .kpi-sub{color:#34D399;font-weight:600}
 
 body:has(.shell) th{
   background:transparent;color:#717887;border-bottom:1px solid rgba(255,255,255,.06);
@@ -342,7 +342,13 @@ body:has(.shell) .summary-checklist>a.is-done{border-color:rgba(255,255,255,.06)
 body:has(.shell) .summary-check-icon{color:#FB7185}
 body:has(.shell) .summary-checklist .is-done .summary-check-icon{background:rgba(52,211,153,.16);color:#34D399}
 body:has(.shell) .summary-area-chip{border-color:rgba(255,255,255,.08);background:#14181F}
-body:has(.shell) .summary-stats .kpi-sub{color:#8B93A1}
+body:has(.shell) .summary-stats .kpi-sub,
+body:has(.shell) .summary-stats .kpi-sub.tone-orange{color:#34D399;font-weight:600}
+body:has(.shell) button.summary-alert-close,
+body:has(.shell) button.summary-alert-close:hover:not(:disabled){
+  background:transparent;color:#A8B0BD;border:0;
+}
+body:has(.shell) button.summary-alert-close:hover:not(:disabled){background:rgba(255,255,255,.06);color:#F4F7FB}
 body:has(.shell) .summary-stats .kpi-card:nth-child(2):has(.badge.late){
   background:rgba(244,63,94,.06);border-color:rgba(244,63,94,.2);
 }
@@ -414,6 +420,62 @@ body:has(.shell) .module-tabs a,.body:has(.shell) .attendance-section-tabs .butt
 body:has(.shell) .employee-dir-row,.body:has(.shell) .template-dir-row{
   border-color:rgba(255,255,255,.06);
 }
+body:has(.shell) .docs-vault{background:#0F1217;border-color:rgba(255,255,255,.07)}
+body:has(.shell) .docs-side{background:rgba(15,18,23,.7);border-color:rgba(255,255,255,.07)}
+body:has(.shell) a.docs-folder{color:#A8B0BD}
+body:has(.shell) a.docs-folder:hover{color:#F4F7FB;background:#14181F}
+body:has(.shell) a.docs-folder.is-on{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25);color:#34D399}
+body:has(.shell) .docs-new,
+body:has(.shell) .docs-icon-btn,
+body:has(.shell) a.docs-icon-btn{
+  background:transparent;color:#8B93A1;border-color:transparent;
+}
+body:has(.shell) .docs-new{
+  background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07);color:#A8B0BD;
+}
+body:has(.shell) button.docs-new:hover:not(:disabled){background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25);color:#6EE7B7}
+body:has(.shell) button.docs-new:hover:not(:disabled) svg{color:#6EE7B7}
+body:has(.shell) button.docs-icon-btn:hover:not(:disabled),
+body:has(.shell) a.docs-icon-btn:hover{background:rgba(255,255,255,.06);color:#F4F7FB}
+body:has(.shell) button.docs-icon-btn:hover:not(:disabled) svg,
+body:has(.shell) a.docs-icon-btn:hover svg{color:inherit}
+body:has(.shell) .docs-icon-btn.is-ok{background:rgba(52,211,153,.15);color:#34D399}
+body:has(.shell) button.docs-icon-btn.docs-delete{color:#8B93A1;background:transparent}
+body:has(.shell) button.docs-icon-btn.docs-delete:hover:not(:disabled){background:rgba(244,63,94,.1);color:#FB7185}
+body:has(.shell) button.docs-icon-btn.docs-delete:hover:not(:disabled) svg{color:#FB7185}
+body:has(.shell) button.docs-upload-btn:hover:not(:disabled){color:#052E1C}
+body:has(.shell) .docs-menu-pop button,
+body:has(.shell) .docs-menu-pop button:hover:not(:disabled){background:transparent;color:#FB7185}
+body:has(.shell) .docs-menu-pop button:hover:not(:disabled){background:rgba(244,63,94,.1)}
+body:has(.shell) .docs-menu-pop button:hover:not(:disabled) svg{color:#FB7185}
+body:has(.shell) .docs-file-name a,body:has(.shell) .docs-file-name a:hover{color:#F4F7FB}
+body:has(.shell) .docs-menu>.docs-icon-btn{border-color:rgba(255,255,255,.07);background:#0F1217}
+body:has(.shell) .abs-panel,body:has(.shell) .abs-filters{background:#0F1217;border-color:rgba(255,255,255,.07)}
+body:has(.shell) .abs-filter{background:transparent;color:#8B93A1}
+body:has(.shell) .abs-filter.is-on,body:has(.shell) button.abs-filter.is-on:hover:not(:disabled){background:#14181F;color:#34D399;border-color:rgba(52,211,153,.2)}
+body:has(.shell) button.abs-filter:hover:not(:disabled){color:#F4F7FB;background:transparent}
+body:has(.shell) button.abs-panel-toggle,body:has(.shell) button.abs-panel-toggle:hover:not(:disabled){background:transparent;color:#F4F7FB}
+body:has(.shell) button.abs-icon-btn,body:has(.shell) button.abs-icon-btn:hover:not(:disabled){background:transparent}
+body:has(.shell) button.abs-icon-btn:hover:not(:disabled){background:rgba(52,211,153,.1);color:#34D399}
+body:has(.shell) button.abs-icon-btn.abs-reject:hover:not(:disabled){background:rgba(244,63,94,.1);color:#FB7185}
+body:has(.shell) .abs-form-grid input,body:has(.shell) .abs-form-grid select{background:#14181F;border-color:rgba(255,255,255,.07)}
+body:has(.shell) .emp-pills,body:has(.shell) .emp-panel,body:has(.shell) .emp-drawer,body:has(.shell) .emp-overlay-card{background:#0F1217;border-color:rgba(255,255,255,.07)}
+body:has(.shell) .emp-table th{background:#0F1217}
+body:has(.shell) button.emp-pill-btn{background:transparent;color:#8B93A1}
+body:has(.shell) button.emp-pill-btn.is-on,body:has(.shell) button.emp-pill-btn.is-on:hover:not(:disabled){background:#14181F;color:#34D399;border-color:rgba(52,211,153,.22)}
+body:has(.shell) button.emp-pill-btn:hover:not(:disabled){color:#F4F7FB;background:transparent}
+body:has(.shell) button.emp-sec-btn,body:has(.shell) button.emp-sec-btn:hover:not(:disabled){background:#0F1217;border-color:rgba(255,255,255,.07);color:#D5DBE4}
+body:has(.shell) button.emp-sec-btn:hover:not(:disabled){background:#14181F;color:#F4F7FB}
+body:has(.shell) button.emp-primary-btn,body:has(.shell) button.emp-primary-btn:hover:not(:disabled){background:#10B981;border-color:#10B981;color:#052E1C}
+body:has(.shell) button.emp-primary-btn:hover:not(:disabled){background:#34D399}
+body:has(.shell) button.emp-icon-btn,body:has(.shell) button.emp-icon-btn:hover:not(:disabled),
+body:has(.shell) button.emp-search-clear,body:has(.shell) button.emp-search-clear:hover:not(:disabled){background:transparent;color:#8B93A1}
+body:has(.shell) button.emp-icon-btn:hover:not(:disabled),body:has(.shell) button.emp-search-clear:hover:not(:disabled){color:#F4F7FB;background:rgba(255,255,255,.06)}
+body:has(.shell) button.emp-vac-adjust,body:has(.shell) button.emp-vac-adjust:hover:not(:disabled){background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.25);color:#34D399}
+body:has(.shell) .emp-form-grid input,body:has(.shell) .emp-form-grid select,
+body:has(.shell) .emp-overlay-form input,body:has(.shell) .emp-overlay-form select,
+body:has(.shell) .emp-search input{background:#14181F;border-color:rgba(255,255,255,.07)}
+body:has(.shell) .emp-search input{background:transparent;border:0}
 body:has(.shell) .employee-dir-row:hover,.body:has(.shell) .template-dir-row:hover{
   background:rgba(255,255,255,.03);
 }
@@ -429,7 +491,7 @@ body:has(.shell) .avatar{
 }
 
 /* Hover de botones del admin: las letras pasan a verde. */
-body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.ops-stack button),
+body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust),
 body:has(.shell) .button:hover:not(.active),
 body:has(.shell) a.button:hover:not(.active),
 body:has(.shell) .secondary:hover,
@@ -456,14 +518,14 @@ body:has(.shell) .template-dir-row:hover,
 body:has(.shell) summary.button:hover{
   color:#34D399;
 }
-body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout) svg,
+body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust) svg,
 body:has(.shell) .button:hover:not(.active) svg,
 body:has(.shell) .btn-icon:hover svg,
 body:has(.shell) .search-trigger:hover svg,
 body:has(.shell) .notif-btn:hover svg{
   color:#34D399;
 }
-body:has(.shell) button:not(.secondary):not(.btn-icon):not(.search-trigger):not(.notif-btn):not(.btn-logout):not(.danger):not(.danger-solid):not(.ops-sort):not(.ops-legend button):not(.summary-seg button):not(.summary-filter button):not(.view-toggle button):not(.attendance-filter-presets button):not(.cmdk-item):not(.employee-dir-row):not(.template-dir-row):not(.ops-stack button):hover,
+body:has(.shell) button:not(.secondary):not(.btn-icon):not(.search-trigger):not(.notif-btn):not(.btn-logout):not(.danger):not(.danger-solid):not(.ops-sort):not(.ops-legend button):not(.summary-seg button):not(.summary-filter button):not(.view-toggle button):not(.attendance-filter-presets button):not(.cmdk-item):not(.employee-dir-row):not(.template-dir-row):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):hover,
 body:has(.shell) .button:not(.secondary):not(.active):hover{
   color:#052E1C;
 }

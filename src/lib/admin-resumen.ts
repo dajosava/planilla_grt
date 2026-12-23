@@ -16,8 +16,17 @@ const addDays=(date:string,days:number)=>{
  return value.toISOString().slice(0,10);
 };
 const companyOrder=["Gasolinera","Supermercado","Transporte"];
-/** Soft budget: 2 h OT por empleado activo en la quincena. */
-const OT_INTERNAL_HOURS_PER_EMPLOYEE=2;
+/** Tope interno: 4 h extras por empleado activo en cada día del periodo. */
+const OT_INTERNAL_HOURS_PER_EMPLOYEE_DAY=4;
+
+function daysInclusive(start:string,end:string){
+ let days=0;
+ for(let cursor=start;cursor<=end;cursor=addDays(cursor,1)){
+  days+=1;
+  if(days>32)break;
+ }
+ return Math.max(days,1);
+}
 
 function currentFortnight(today:string){
  const y=Number(today.slice(0,4));
@@ -280,7 +289,8 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
   serverLog("admin-dashboard","ot_fallback",{ms:Date.now()-otStarted,sessions:periodSessions.data?.length??0});
  }
  const activeForLimit=Math.max(employeeRows.length,1);
- const otLimitHours=activeForLimit*OT_INTERNAL_HOURS_PER_EMPLOYEE;
+ const periodDays=daysInclusive(fortnight.start,fortnight.end);
+ const otLimitHours=activeForLimit*OT_INTERNAL_HOURS_PER_EMPLOYEE_DAY*periodDays;
  const otLimitPct=Math.min(999,Math.round((periodOtHours/otLimitHours)*100));
  const otTrendDays:string[]=[];
  for(let cursor=fortnight.start;cursor<=fortnight.end;cursor=addDays(cursor,1)){
@@ -376,7 +386,7 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
   otHoursLabel:formatOtHours(periodOtHours),
   otLimitPct,
   otTrend:hasOtTrend?otTrend:[0,Math.max(periodOtHours,0.01)],
-  otTitle:`Quincena ${fortnight.start} → ${fortnight.end}`,
+  otTitle:`Límite interno: 4 h extras por empleado por día · Quincena ${fortnight.start} → ${fortnight.end}`,
   sessions,
   closeChecks,
  };

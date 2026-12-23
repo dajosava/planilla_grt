@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import {Users,Clock3,FileCheck2,Timer} from "lucide-react";
+import {Users,Clock3,FileCheck2,Timer,TriangleAlert,X} from "lucide-react";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {PageSkeleton} from "@/components/ui/skeleton";
 import {PersonnelDayBoard} from "@/components/personnel-day-board";
@@ -39,6 +39,7 @@ export function AdminResumen(){
  const [data,setData]=useState<AdminResumenPayload|null>(null);
  const [error,setError]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
+ const [alertOpen,setAlertOpen]=useState(false);
 
  const load=useCallback(async(signal?:AbortSignal)=>{
   setLoading(true);
@@ -56,6 +57,7 @@ export function AdminResumen(){
    }
    if(signal?.aborted)return;
    setData(payload);
+   setAlertOpen(payload.longOpen>0);
   }catch(err){
    if(isAbort(err,signal))return;
    setData(null);
@@ -71,6 +73,13 @@ export function AdminResumen(){
   return ()=>controller.abort();
  },[load]);
 
+ useEffect(()=>{
+  if(!alertOpen)return;
+  const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setAlertOpen(false)};
+  window.addEventListener("keydown",onKey);
+  return ()=>window.removeEventListener("keydown",onKey);
+ },[alertOpen]);
+
  if(loading)return <PageSkeleton label="Cargando resumen…"/>;
  if(error||!data){
   return <section className="panel" role="alert">
@@ -85,7 +94,39 @@ export function AdminResumen(){
   </section>;
  }
 
+ const longOpenLabel=data.longOpen===1
+  ?"jornada abierta supera"
+  :"jornadas abiertas superan";
+
  return <>
+  {alertOpen&&data.longOpen>0?(
+   <div className="summary-alert-backdrop" onClick={()=>setAlertOpen(false)}>
+    <div
+     className="summary-alert-dialog"
+     role="alertdialog"
+     aria-modal="true"
+     aria-labelledby="summary-alert-title"
+     aria-describedby="summary-alert-text"
+     onClick={event=>event.stopPropagation()}
+    >
+     <div className="summary-alert-head">
+      <span className="summary-alert-icon" aria-hidden="true"><TriangleAlert size={18}/></span>
+      <button type="button" className="summary-alert-close" onClick={()=>setAlertOpen(false)} aria-label="Cerrar alerta">
+       <X size={16}/>
+      </button>
+     </div>
+     <h2 id="summary-alert-title">Atención</h2>
+     <p id="summary-alert-text">
+      {data.longOpen} {longOpenLabel} las 12 horas.
+     </p>
+     <p className="summary-alert-note">Esta alerta vuelve a aparecer cada vez que entrás al resumen, hasta que esas jornadas queden resueltas.</p>
+     <div className="summary-alert-actions">
+      <button type="button" className="secondary" onClick={()=>setAlertOpen(false)}>Cerrar</button>
+      <Link className="button" href="/admin/asistencia?alerta=1">Revisar jornadas</Link>
+     </div>
+    </div>
+   </div>
+  ):null}
   <header className="summary-hero">
    <div className="summary-hero-main">
     <p className="eyebrow">
@@ -97,11 +138,6 @@ export function AdminResumen(){
       <span>Actividad de hoy</span>
       <p>{data.insight}</p>
      </div>
-     {data.longOpen>0?(
-      <p className="summary-operational-alert">
-       Atención: {data.longOpen} {data.longOpen===1?"jornada abierta supera":"jornadas abiertas superan"} las 12 horas.
-      </p>
-     ):null}
     </div>
    </div>
    <div className="summary-hero-actions">
@@ -142,7 +178,6 @@ export function AdminResumen(){
     tone="orange"
     icon={<Timer size={16}/>}
     sub={`${data.otLimitPct} % del límite interno`}
-    subTone="orange"
     title={data.otTitle}
     href="/admin/planilla"
    />

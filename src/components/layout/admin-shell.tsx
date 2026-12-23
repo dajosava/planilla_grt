@@ -4,13 +4,14 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {
  Menu,PanelLeftClose,PanelLeft,Bell,Search,LogOut,
- ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,
+ ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,
 } from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
 import {AdminBadgesProvider,useAdminBadges,type AdminBadges} from "@/components/admin-badges";
 import {KioskConnectionStatus} from "@/components/kiosk-connection-status";
 import type {KioskPresenceList} from "@/lib/kiosk-presence";
 import {CommandPalette} from "./command-palette";
+import {BridgeMark} from "@/components/brand-mark";
 
 const collapseListeners=new Set<()=>void>();
 function getCollapsed(){return typeof window!=="undefined"&&localStorage.getItem("grt-sidebar-collapsed")==="1"}
@@ -33,6 +34,7 @@ const groups:{label:string;items:NavItem[]}[]=[
   {href:"/admin/ausencias",label:"Vacaciones y ausencias",icon:ClipboardList},
   {href:"/admin/planilla",label:"Planilla",icon:Wallet,badgeKey:"ot"},
   {href:"/admin/recordatorios",label:"Recordatorios",icon:AlarmClock,badgeKey:"reminders"},
+  {href:"/admin/documentacion",label:"Documentación",icon:FolderOpen},
   {href:"/admin/auditoria",label:"Auditoría",icon:ScrollText},
  ]},
 ];
@@ -42,7 +44,7 @@ const crumbs:Record<string,string>={
  "/admin/operaciones/tareas":"Tareas","/admin/operaciones/bitacoras":"Bitácoras","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
  "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias",
  "/admin/planilla":"Planilla quincenal","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
- "/admin/recordatorios":"Recordatorios y documentación","/admin/auditoria":"Auditoría",
+ "/admin/recordatorios":"Recordatorios y documentación","/admin/documentacion":"Documentación","/admin/auditoria":"Auditoría",
 };
 
 export function AdminShell({
@@ -103,16 +105,12 @@ function AdminShellFrame({
  <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
   <div className={`sidebar-backdrop${open?" open":""}`} onClick={()=>setOpen(false)} aria-hidden={!open}/>
   <aside className={`sidebar${open?" open":""}`} aria-label="Navegación principal">
-   <Link href="/admin" className="brand" onClick={()=>setOpen(false)}>
-    <img
-     src="/logo2.png"
-     alt="Gasolinera Río Tempisque"
-     className="brand-logo"
-     width={40}
-     height={40}
-     decoding="async"
-    />
-    <div><strong>Gasolinera Río Tempisque</strong><span>Gestión de Operaciones y<br/>personal</span></div>
+   <Link href="/admin" className="brand" aria-label="Gasolinera Río Tempisque" onClick={()=>setOpen(false)}>
+    <BridgeMark className="brand-bridge"/>
+    <div className="brand-copy">
+     <span className="brand-kicker">Gasolinera</span>
+     <strong className="brand-name"><span>Río</span> <span>Tempisque</span></strong>
+    </div>
    </Link>
    {groups.map(g=><div className="nav-group" key={g.label}>
     <p className="nav-label">{g.label}</p>

@@ -1,7 +1,7 @@
 "use client";
 import {useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
-import {ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,Search} from "lucide-react";
+import {ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,Search} from "lucide-react";
 
 const routes=[
  {href:"/admin",label:"Resumen",icon:LayoutDashboard,group:"Admin"},
@@ -16,6 +16,7 @@ const routes=[
  {href:"/admin/planilla",label:"Planilla",icon:Wallet,group:"Admin"},
  {href:"/admin/planilla/aguinaldo",label:"Aguinaldo",icon:Wallet,group:"Admin"},
  {href:"/admin/recordatorios",label:"Recordatorios",icon:AlarmClock,group:"Admin"},
+ {href:"/admin/documentacion",label:"Documentación",icon:FolderOpen,group:"Admin"},
  {href:"/admin/auditoria",label:"Auditoría",icon:ScrollText,group:"Admin"},
 ];
 

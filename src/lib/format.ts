@@ -1,5 +1,16 @@
 export const money = (cents: number) => new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC" }).format(cents / 100);
-export const dateTime = (date: string) => new Intl.DateTimeFormat("es-CR", {timeZone:"America/Costa_Rica", dateStyle:"short",timeStyle:"short"}).format(new Date(date));
+/** Fecha y hora en America/Costa_Rica. Espacios ASCII para evitar mismatch de hidratación. */
+export function dateTime(date: string) {
+  const parts = new Intl.DateTimeFormat("es-CR", {
+    timeZone: "America/Costa_Rica",
+    dateStyle: "short",
+    timeStyle: "short",
+  }).formatToParts(new Date(date));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const suffix = /^a/i.test(get("dayPeriod")) ? "a. m." : "p. m.";
+  return `${get("day")}/${get("month")}/${get("year")}, ${get("hour")}:${get("minute")} ${suffix}`;
+}
 export const todayCR = () => new Intl.DateTimeFormat("en-CA", {timeZone:"America/Costa_Rica",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 export const dateOnly = (date: string) => new Intl.DateTimeFormat("es-CR", {timeZone:"UTC", dateStyle:"medium"}).format(new Date(date+"T00:00:00Z"));
 
