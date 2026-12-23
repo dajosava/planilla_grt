@@ -12,6 +12,7 @@ import {
  Sun,
  Wind,
 } from "lucide-react";
+import {BridgeMark} from "@/components/brand-mark";
 
 type Weather={
  temp:number;
@@ -220,14 +221,13 @@ export function AdminLoginShell({
       <div className="admin-login-form-center">
        <section className="admin-login-card">
         <div className="admin-login-intro">
-         <img
-          src="/images/logo-rio-tempisque.png"
-          alt="Gasolinera Río Tempisque"
-          className="admin-login-logo"
-          width={200}
-          height={112}
-          decoding="async"
-         />
+         <div className="admin-login-brand">
+          <BridgeMark className="admin-login-bridge"/>
+          <div className="admin-login-brand-copy">
+           <span className="admin-login-kicker">Gasolinera</span>
+           <p className="admin-login-name"><span>Río</span> <span>Tempisque</span></p>
+          </div>
+         </div>
          <div className="admin-login-accent" aria-hidden="true"/>
          <h1>Panel administrativo</h1>
          <p>Ingrese con su cuenta autorizada.</p>
