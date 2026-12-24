@@ -13,6 +13,8 @@ import {
  Wind,
 } from "lucide-react";
 import {BridgeMark} from "@/components/brand-mark";
+import type {AresepFuelPrices} from "@/lib/aresep-prices";
+import {formatColonPrice,formatRecopeDate} from "@/lib/recope-prices";
 
 type Weather={
  temp:number;
@@ -109,7 +111,83 @@ function useNicoyaWeather(){
   const id=window.setInterval(load,15*60*1000);
   return ()=>{cancelled=true;window.clearInterval(id);};
  },[]);
- return weather;
+  return weather;
+}
+
+type FuelPricesState=
+ |{status:"loading"}
+ |{status:"ready";prices:AresepFuelPrices}
+ |{status:"error"};
+
+function readFuelPrice(value:unknown){
+ if(!value||typeof value!=="object")return null;
+ const precio=(value as {precio?:unknown}).precio;
+ const publicado=String((value as {publicado?:unknown}).publicado??"");
+ const rige=String((value as {rige?:unknown}).rige??"");
+ const resolucion=String((value as {resolucion?:unknown}).resolucion??"");
+ if(typeof precio!=="number"||!publicado||!rige||!resolucion)return null;
+ return {precio,publicado,rige,resolucion};
+}
+
+function useFuelPrices(){
+ const [state,setState]=useState<FuelPricesState>({status:"loading"});
+ useEffect(()=>{
+  let cancelled=false;
+  fetch("/api/combustibles/precios")
+   .then(r=>r.ok?r.json():Promise.reject())
+   .then(data=>{
+    if(cancelled)return;
+    const superPrice=readFuelPrice(data?.super);
+    const regular=readFuelPrice(data?.regular);
+    const diesel=readFuelPrice(data?.diesel);
+    const gasLP=readFuelPrice(data?.gasLP);
+    if(!data?.ok||!superPrice||!regular||!diesel||!gasLP){
+     setState({status:"error"});
+     return;
+    }
+    setState({status:"ready",prices:{super:superPrice,regular,diesel,gasLP}});
+   })
+   .catch(()=>{if(!cancelled)setState({status:"error"});});
+  return ()=>{cancelled=true;};
+ },[]);
+ return state;
+}
+
+function FuelPriceWidget({state}:{state:FuelPricesState}){
+ const items=state.status==="ready"
+  ?[
+    {key:"super",label:"Súper",value:formatColonPrice(state.prices.super.precio)},
+    {key:"regular",label:"Regular",value:formatColonPrice(state.prices.regular.precio)},
+    {key:"diesel",label:"Diésel",value:formatColonPrice(state.prices.diesel.precio)},
+    {key:"gasLP",label:"Gas LP",value:formatColonPrice(state.prices.gasLP.precio)},
+   ]
+  :[
+    {key:"super",label:"Súper",value:"—"},
+    {key:"regular",label:"Regular",value:"—"},
+    {key:"diesel",label:"Diésel",value:"—"},
+    {key:"gasLP",label:"Gas LP",value:"—"},
+   ];
+ const caption=state.status==="ready"
+  ?"ARESEP"
+  :state.status==="error"
+   ?"ARESEP no disponible"
+   :"Consultando ARESEP";
+ const title=state.status==="ready"
+  ?`Rige desde ${formatRecopeDate(state.prices.super.rige)}. ${state.prices.super.resolucion}. Precio por litro.`
+  :caption;
+
+ return (
+  <section className="admin-login-fuel" aria-label={`Precios de combustible ARESEP. ${caption}`} aria-live="polite" title={title}>
+   <ul className="admin-login-fuel-list">
+    {items.map(item=>(
+     <li key={item.key} className={`admin-login-fuel-item admin-login-fuel-${item.key}`}>
+      <span>{item.label}</span>
+      <strong>{item.value}</strong>
+     </li>
+    ))}
+   </ul>
+  </section>
+ );
 }
 
 function WeatherGlyph({code,isDay,size,className}:{code:number;isDay:boolean;size:number;className?:string}){
@@ -174,6 +252,7 @@ export function AdminLoginShell({
 }){
  const {time,date,night}=useCostaRicaClock();
  const weather=useNicoyaWeather();
+ const fuel=useFuelPrices();
  const isDay=weather.isDay??!night;
  const label=weatherLabel(weather.code,isDay);
 
@@ -252,10 +331,7 @@ export function AdminLoginShell({
        <span className="admin-login-place">Nicoya · Guanacaste</span>
        <h2>Su estación,<br/>en un solo lugar.</h2>
        <p>Asistencia, operaciones y planilla al alcance de la administración.</p>
-       <div className="admin-login-place-pill">
-        <WeatherGlyph code={weather.code} isDay={isDay} size={14}/>
-        Nicoya, Guanacaste · {weather.temp}°C
-       </div>
+       <FuelPriceWidget state={fuel}/>
       </div>
      </aside>
     </div>

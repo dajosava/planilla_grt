@@ -1,4 +1,6 @@
 import {requireAdminApi} from "@/lib/auth";
+import {prepareAutomationDocument} from "@/lib/complaints-report";
+import {todayCR} from "@/lib/format";
 import {z} from "zod";
 
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){
@@ -16,12 +18,26 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   return new Response("No encontrado",{status:404});
  }
 
- const bytes=new Uint8Array(Buffer.from(data.content.slice(2),"hex"));
- const safeName=String(data.file_name||"documento").replace(/[^\w.\- ()áéíóúÁÉÍÓÚñÑ]+/g,"_");
+ const stored=Buffer.from(data.content.slice(2),"hex");
+ const storedName=String(data.file_name||"documento");
+ const mime=String(data.mime_type||"application/octet-stream");
+ const generate=new URL(request.url).searchParams.get("generar")==="1";
+ let bytes:Buffer=stored;
+ let fileName=storedName;
+ if(generate){
+  try{
+   const prepared=await prepareAutomationDocument(stored,storedName,mime,todayCR());
+   bytes=prepared.bytes;
+   fileName=prepared.fileName;
+  }catch{
+   return new Response("No se pudo generar el PDF con la fecha de hoy",{status:500});
+  }
+ }
+ const safeName=fileName.replace(/[^\w.\- ()áéíóúÁÉÍÓÚñÑ]+/g,"_");
  const inline=new URL(request.url).searchParams.get("vista")==="1";
- return new Response(bytes,{
+ return new Response(new Uint8Array(bytes),{
   headers:{
-   "Content-Type":data.mime_type||"application/octet-stream",
+   "Content-Type":mime,
    "Content-Disposition":`${inline?"inline":"attachment"}; filename="${safeName}"`,
    "Cache-Control":"private, no-store",
    "X-Content-Type-Options":"nosniff",

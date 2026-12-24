@@ -1,30 +1,7 @@
 "use client";
 
 import {useEffect,useId,useState} from "react";
-import {usePathname} from "next/navigation";
 import {BridgeMark} from "@/components/brand-mark";
-
-type LoadModule={
- label:string;
- subtitle:string;
-};
-
-const MODULES:{test:(path:string)=>boolean;mod:LoadModule}[]=[
- {test:(path)=>path.startsWith("/admin/operaciones"),mod:{label:"Operaciones",subtitle:"Control de pista, bitácoras y turnos"}},
- {test:(path)=>path.startsWith("/admin/incidentes"),mod:{label:"Incidentes",subtitle:"Reportes y seguimiento de incidencias"}},
- {test:(path)=>path==="/admin"||path==="/admin/",mod:{label:"Resumen",subtitle:"Resumen de personal y planilla"}},
- {test:(path)=>path.startsWith("/admin/empleados"),mod:{label:"Empleados",subtitle:"Directorio de colaboradores y salarios"}},
- {test:(path)=>path.startsWith("/admin/asistencia"),mod:{label:"Asistencia",subtitle:"Jornadas, marcas y horas del periodo"}},
- {test:(path)=>path.startsWith("/admin/ausencias"),mod:{label:"Vacaciones",subtitle:"Saldos, permisos y ausencias"}},
- {test:(path)=>path.startsWith("/admin/planilla"),mod:{label:"Planilla",subtitle:"Cierres, pagos y reportes quincenales"}},
- {test:(path)=>path.startsWith("/admin/recordatorios"),mod:{label:"Recordatorios",subtitle:"Avisos y vencimientos del personal"}},
- {test:(path)=>path.startsWith("/admin/documentacion"),mod:{label:"Documentación",subtitle:"Certificaciones, patentes y permisos"}},
- {test:(path)=>path.startsWith("/admin/auditoria"),mod:{label:"Auditoría",subtitle:"Historial de cambios del sistema"}},
-];
-
-function moduleFor(path:string):LoadModule{
- return MODULES.find((item)=>item.test(path))?.mod??{label:"Administración",subtitle:"Panel de operaciones y personal"};
-}
 
 function Tanker({uid}:{uid:string}){
  const g=(name:string)=>`${name}-${uid}`;
@@ -179,8 +156,6 @@ function Tanker({uid}:{uid:string}){
 }
 
 export function PageLoading({label="Cargando contenido…"}:{label?:string}){
- const pathname=usePathname()||"/admin";
- const mod=moduleFor(pathname);
  const uid=useId().replace(/[^a-zA-Z0-9]/g,"");
  const [progress,setProgress]=useState(8);
 
@@ -199,61 +174,41 @@ export function PageLoading({label="Cargando contenido…"}:{label?:string}){
 
  return (
   <div className="page-loading" role="status" aria-live="polite" aria-busy="true">
-   <div className="tl-card">
-    <div className="tl-head">
-     <div className="tl-brand">
-      <BridgeMark className="tl-mark"/>
-      <div className="tl-brand-copy">
-       <span className="tl-kicker">Gasolinera</span>
-       <p className="tl-name"><span>Río</span> <span>Tempisque</span></p>
-       <p className="tl-context">{label} · <strong>{mod.label}</strong></p>
-      </div>
-     </div>
-     <span className="tl-online"><i/>En línea</span>
+   <div className="tl-stack">
+    <div className="tl-brand">
+     <BridgeMark className="tl-mark"/>
+     <span className="tl-kicker">Gasolinera</span>
+     <p className="tl-name"><span>Río</span> <span>Tempisque</span></p>
     </div>
 
-    <div className="tl-body">
-     <div className="tl-stage">
-      <div className="tl-streaks" aria-hidden="true">
-       <span className="tl-streak" style={{top:18,width:80,animationDelay:"-0.2s"}}/>
-       <span className="tl-streak is-emerald" style={{top:40,width:108,animationDelay:"-0.6s"}}/>
-       <span className="tl-streak is-amber" style={{top:64,width:68,animationDelay:"-0.4s"}}/>
-      </div>
-      <div className="tl-chassis">
-       <Tanker uid={uid}/>
-      </div>
-      <div className="tl-road" aria-hidden="true">
-       <div className="tl-asphalt">
-        {Array.from({length:18}).map((_,idx)=>(
-         <span key={idx} className="tl-dash"><i/></span>
-        ))}
-       </div>
-      </div>
+    <div className="tl-ride">
+     <div className="tl-chassis">
+      <Tanker uid={uid}/>
      </div>
-
-     <div className="tl-meter">
-      <div
-       className="tl-track"
-       role="progressbar"
-       aria-valuemin={0}
-       aria-valuemax={100}
-       aria-valuenow={progress}
-       aria-label={label}
-      >
-       <span className="tl-fill" style={{width:`${progress}%`}}/>
-      </div>
-      <div className="tl-status">
-       <p><i/>{label}</p>
-       <strong>{progress}%</strong>
+     <div className="tl-road" aria-hidden="true">
+      <div className="tl-asphalt">
+       {Array.from({length:18}).map((_,idx)=>(
+        <span key={idx} className="tl-dash"><i/></span>
+       ))}
       </div>
      </div>
     </div>
 
-    <div className="tl-foot">
-     <span>{mod.subtitle}</span>
-     <span className="tl-foot-state"><i/>Conectado</span>
+    <div className="tl-meter">
+     <div
+      className="tl-track"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={progress}
+      aria-label={label}
+     >
+      <span className="tl-fill" style={{width:`${progress}%`}}/>
+     </div>
+     <strong className="tl-percent">{progress}%</strong>
     </div>
    </div>
+   <span className="sr-only">{label}</span>
   </div>
  );
 }

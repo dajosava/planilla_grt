@@ -32,6 +32,11 @@ type ConfirmTarget={type:"folder"|"file";id:string;name:string;fileCount?:number
 
 const ACCEPT=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+function complaintsReport(fileName:string){
+ const name=fileName.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+ return name.endsWith(".pdf")&&name.includes("queja");
+}
+
 function sizeLabel(n:number){
  if(n<1024)return `${n} B`;
  if(n<1024*1024)return `${Math.round(n/1024)} KB`;
@@ -385,6 +390,11 @@ export function DocumentacionBoard({
               <a className="docs-icon-btn" href={`/api/documentacion/${file.id}`} title="Descargar" aria-label={`Descargar ${file.file_name}`}>
                <Download size={15}/>
               </a>
+              {complaintsReport(file.file_name)?(
+               <a className="docs-icon-btn" href={`/api/documentacion/${file.id}?generar=1`} title="Descargar con la fecha de hoy" aria-label={`Descargar ${file.file_name} con la fecha de hoy`}>
+                <FileText size={15}/>
+               </a>
+              ):null}
               <button
                type="button"
                className="docs-icon-btn docs-delete"

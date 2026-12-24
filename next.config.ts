@@ -7,6 +7,11 @@ const nextConfig:NextConfig={
  experimental:{
   serverActions:{bodySizeLimit:"6mb"},
  },
+ outputFileTracingIncludes:{
+  "/admin/automatizacion":["./src/lib/fonts/**/*"],
+  "/api/admin/automatizacion/**":["./src/lib/fonts/**/*"],
+  "/api/documentacion/**":["./src/lib/fonts/**/*"],
+ },
  async headers(){
   return [{
    source:"/:path*",

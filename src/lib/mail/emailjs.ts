@@ -17,11 +17,13 @@ export type EmailJsPayload={
  netPay:string;
  html:string;
  text:string;
+ templateId?:string;
+ attachment?:{name:string;mime:string;base64:string};
 };
 
 export async function sendWithEmailJs(payload:EmailJsPayload){
  const serviceId=process.env.EMAILJS_SERVICE_ID!.trim();
- const templateId=process.env.EMAILJS_TEMPLATE_ID!.trim();
+ const templateId=(payload.templateId||process.env.EMAILJS_TEMPLATE_ID||"").trim();
  const publicKey=process.env.EMAILJS_PUBLIC_KEY!.trim();
  const privateKey=process.env.EMAILJS_PRIVATE_KEY!.trim();
  const fromName=process.env.EMAILJS_FROM_NAME?.trim()||"Gasolinera Río Tempisque";
@@ -43,6 +45,10 @@ export async function sendWithEmailJs(payload:EmailJsPayload){
     net_pay:payload.netPay,
     message_html:payload.html,
     message:payload.text,
+    ...(payload.attachment?{
+     documento:`data:${payload.attachment.mime};base64,${payload.attachment.base64}`,
+     documento_nombre:payload.attachment.name,
+    }:{}),
    },
   }),
  });

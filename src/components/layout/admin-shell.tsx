@@ -4,7 +4,7 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {
  Menu,PanelLeftClose,PanelLeft,Bell,Search,LogOut,
- ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,
+ ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,Zap,
 } from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
 import {AdminBadgesProvider,useAdminBadges,type AdminBadges} from "@/components/admin-badges";
@@ -12,6 +12,7 @@ import {KioskConnectionStatus} from "@/components/kiosk-connection-status";
 import type {KioskPresenceList} from "@/lib/kiosk-presence";
 import {CommandPalette} from "./command-palette";
 import {BridgeMark} from "@/components/brand-mark";
+import {AutomationDueRunner} from "@/components/automation-due-runner";
 
 const collapseListeners=new Set<()=>void>();
 function getCollapsed(){return typeof window!=="undefined"&&localStorage.getItem("grt-sidebar-collapsed")==="1"}
@@ -35,6 +36,7 @@ const groups:{label:string;items:NavItem[]}[]=[
   {href:"/admin/planilla",label:"Planilla",icon:Wallet,badgeKey:"ot"},
   {href:"/admin/recordatorios",label:"Recordatorios",icon:AlarmClock,badgeKey:"reminders"},
   {href:"/admin/documentacion",label:"Documentación",icon:FolderOpen},
+  {href:"/admin/automatizacion",label:"Automatización",icon:Zap},
   {href:"/admin/auditoria",label:"Auditoría",icon:ScrollText},
  ]},
 ];
@@ -44,7 +46,7 @@ const crumbs:Record<string,string>={
  "/admin/operaciones/tareas":"Tareas","/admin/operaciones/bitacoras":"Bitácoras","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
  "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias",
  "/admin/planilla":"Planilla quincenal","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
- "/admin/recordatorios":"Recordatorios y documentación","/admin/documentacion":"Documentación","/admin/auditoria":"Auditoría",
+ "/admin/recordatorios":"Recordatorios y documentación","/admin/documentacion":"Documentación","/admin/automatizacion":"Automatización","/admin/auditoria":"Auditoría",
 };
 
 export function AdminShell({
@@ -174,6 +176,7 @@ function AdminShellFrame({
    })}
   </nav>
   <CommandPalette open={cmdk} onClose={()=>setCmdk(false)}/>
+  <AutomationDueRunner/>
  </div>
  </>;
 }
