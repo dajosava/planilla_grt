@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {BrandLockup} from "@/components/brand-lockup";
 
 export const metadata={
  title:"Sin conexión",
@@ -7,14 +8,7 @@ export const metadata={
 export default function OfflinePage(){
  return (
   <main className="landing">
-   <img
-    src="/logo-grt.png"
-    alt="Gasolinera Río Tempisque"
-    className="landing-logo"
-    width={180}
-    height={101}
-    decoding="async"
-   />
+   <BrandLockup className="landing-brand"/>
    <p className="eyebrow">Sin conexión</p>
    <h1>No hay internet</h1>
    <p className="muted">

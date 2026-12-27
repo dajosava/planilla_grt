@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {Users,Wallet,Shield,Receipt,CheckCircle2,AlarmClock} from "lucide-react";
+import {Users,Wallet,Shield,Receipt,CheckCircle2,AlarmClock,Download,Eye,Gift,History,Printer} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
@@ -75,9 +75,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     </nav>
    }
    actions={<>
-    <Link className="button secondary" href="/admin/planilla/aguinaldo">Aguinaldo</Link>
-    <Link className="button secondary" href="/admin/planilla/historial">Historial de pagos</Link>
-    <Link className="button secondary" href="/admin/empleados">Ver empleados</Link>
+    <Link className="button secondary" href="/admin/planilla/aguinaldo"><Gift size={14} aria-hidden="true"/>Aguinaldo</Link>
+    <Link className="button secondary" href="/admin/planilla/historial"><History size={14} aria-hidden="true"/>Historial de pagos</Link>
+    <Link className="button secondary" href="/admin/empleados"><Users size={14} aria-hidden="true"/>Ver empleados</Link>
    </>}
   />
 
@@ -201,7 +201,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
      <p className="payroll-close-total">Neto a depositar ({company}): <strong className="amount">{money(totalNet)}</strong></p>
      <div className="button-row" style={{marginBottom:14}}>
       <a className="button secondary" href={"/admin/planilla/"+selected.id+"/reporte"}>
-       Vista previa de comprobantes
+       <Eye size={14} aria-hidden="true"/>Vista previa de comprobantes
       </a>
      </div>
      <ActionForm action={closePayroll} submit="Cerrar quincena y habilitar pago">
@@ -233,8 +233,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
      />
      <div className="button-row">
       <a className="button" href={"/admin/planilla/"+selected.id+"/reporte"}>Comprobantes / PDF</a>
-      <a className="button secondary" href={"/admin/planilla/"+selected.id+"/reporte"}>Lista para banco (imprimir)</a>
-      <a className="button secondary" href={"/api/reportes/"+selected.id}>CSV para Excel / banco</a>
+      <a className="button secondary" href={"/admin/planilla/"+selected.id+"/reporte"}><Printer size={14} aria-hidden="true"/>Lista para banco (imprimir)</a>
+      <a className="button secondary" href={"/api/reportes/"+selected.id}><Download size={14} aria-hidden="true"/>CSV para Excel / banco</a>
       <DeletePayroll
        id={selected.id}
        company={company}

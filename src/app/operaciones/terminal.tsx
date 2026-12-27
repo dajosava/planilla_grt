@@ -3,6 +3,7 @@ import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {ActionForm} from "@/components/action-form";
 import {Camera,CameraOff,ClipboardCheck,LogOut,NotebookPen,NotebookTabs,TriangleAlert,X} from "lucide-react";
+import {BrandLockup} from "@/components/brand-lockup";
 import {BitacoraHub} from "@/components/bitacora-capture";
 import {completeTask,endOpsSession,reportIncident,startOpsSession,syncOpsClientToken,toggleChecklist} from "./actions";
 import type {OpsActiveIncident,OpsTask} from "@/lib/ops";
@@ -237,14 +238,7 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
    <main className="kiosk ops-login">
     <div className="kiosk-body ops-login-body">
      <div className="ops-login-brand">
-      <img
-       src="/logo-grt.png"
-       alt="Gasolinera Río Tempisque"
-       className="ops-login-logo"
-       width={200}
-       height={112}
-       decoding="async"
-      />
+      <BrandLockup/>
      </div>
      <p className="ops-login-eyebrow">Panel personal de trabajo</p>
      <h1 className="ops-login-title">Mis tareas del turno</h1>

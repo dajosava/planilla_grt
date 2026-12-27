@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {Filter} from "lucide-react";
 import {todayCR} from "@/lib/format";
 
 function addDays(iso:string,n:number){
@@ -32,7 +33,7 @@ export function OpsDateFilters({basePath,from,to}:{basePath:string;from:string;t
    <form className="filters ops-dash-filters" method="get">
     <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
     <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
-    <button type="submit" className="secondary">Aplicar</button>
+    <button type="submit" className="secondary"><Filter size={14} aria-hidden="true"/>Aplicar</button>
    </form>
    <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
     <Link href={qs(basePath,today,today)} className={`chip${isToday?" active":""}`}>Hoy</Link>

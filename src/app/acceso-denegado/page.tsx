@@ -1,19 +1,13 @@
 import Link from "next/link";
 import {logout} from "../login/actions";
 import {ShieldAlert} from "lucide-react";
+import {BrandLockup} from "@/components/brand-lockup";
 
 export default function Denied(){
  return (
   <main className="auth-center">
    <div className="auth-form-box">
-    <img
-     src="/logo-grt.png"
-     alt="Gasolinera Río Tempisque"
-     className="auth-logo"
-     width={200}
-     height={112}
-     decoding="async"
-    />
+    <BrandLockup className="auth-brand"/>
     <div className="brand-mark" style={{margin:"0 auto 12px"}} aria-hidden="true">
      <ShieldAlert size={20}/>
     </div>

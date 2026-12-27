@@ -56,7 +56,9 @@ export default async function Page(){
 
  return <>
   <Heading title="Plantillas de operaciones"/>
-  <OpsNavBar end={<PlantillaCreateActions employees={staff} allowBitacoras={!bitError}/>}/>
+  <div className="ops-sticky-chrome">
+   <OpsNavBar end={<PlantillaCreateActions employees={staff} allowBitacoras={!bitError}/>}/>
+  </div>
   <Panel title="Plantillas de tareas">
    {!list.length?<Empty/>:(
     <TemplatesDirectory templates={list} employees={staff}/>

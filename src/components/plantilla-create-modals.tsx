@@ -67,7 +67,7 @@ function CreateModal({
      <div className="form-footer">
       {state.error&&<p role="alert" className="alert error">{state.error}</p>}
       {state.success&&<p role="status" className="alert success">{state.success}</p>}
-      <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cancelar</button>
+      <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
       <button disabled={pending}>{pending?"Guardando…":submit}</button>
      </div>
     </form>

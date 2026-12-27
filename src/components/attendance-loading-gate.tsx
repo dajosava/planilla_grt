@@ -80,7 +80,7 @@ export function AttendanceLoadingGate({
       <PageSkeleton label="Cargando jornadas…"/>
      </div>
     ):null}
-    <div className={loading?"attendance-loading-hidden":undefined} aria-hidden={loading||undefined}>
+    <div className={`attendance-loading-body${loading?" attendance-loading-hidden":""}`} aria-hidden={loading||undefined}>
      {children}
     </div>
    </div>

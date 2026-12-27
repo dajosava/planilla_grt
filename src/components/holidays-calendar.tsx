@@ -2,7 +2,7 @@
 
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
-import {ChevronLeft,ChevronRight} from "lucide-react";
+import {ChevronLeft,ChevronRight,X} from "lucide-react";
 import {upsertHoliday,deleteHoliday} from "@/app/admin/actions";
 
 export type HolidayItem={date:string;name:string};
@@ -215,7 +215,7 @@ export function HolidaysCalendar({
          disabled={!!busyDate}
          onClick={()=>void toggleDay(h.date)}
         >
-         Quitar
+         <X size={14} aria-hidden="true"/>Quitar
         </button>
        </li>
       ))}

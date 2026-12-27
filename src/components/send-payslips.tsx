@@ -1,5 +1,6 @@
 "use client";
 import {useActionState} from "react";
+import {Send} from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {sendPayrollPayslips} from "@/app/admin/actions";
 
@@ -52,7 +53,7 @@ export function SendPayslips({
       <input type="hidden" name="id" value={runId}/>
       <input type="hidden" name="mode" value="all"/>
       <button type="submit" className="secondary" disabled={pending||!mailReady}>
-       Reenviar todas
+       <Send size={14} aria-hidden="true"/>Reenviar todas
       </button>
      </form>
     )}

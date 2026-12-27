@@ -1,13 +1,13 @@
 import Link from "next/link";
 import {ClipboardCheck,Clock3} from "lucide-react";
+import {BrandLockup} from "@/components/brand-lockup";
 
 export default function Home(){
  return (
   <main className="landing">
    <div className="landing-inner">
-    <img src="/logo-grt.png" alt="Gasolinera Río Tempisque" className="landing-logo" width={220} height={124} decoding="async"/>
+    <BrandLockup className="landing-brand"/>
     <p className="eyebrow">Pueblo Viejo · Nicoya</p>
-    <h1>Gasolinera Río Tempisque</h1>
     <p className="muted">Marcación de asistencia y tareas del turno.</p>
     <div className="landing-options">
      <Link className="option" href="/acceso-reloj">

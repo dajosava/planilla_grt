@@ -169,7 +169,7 @@ function ConfirmModal({
     </p>
     {error?<p className="alert error" role="alert">{error}</p>:null}
     <div className="modal-actions">
-     <button type="button" className="secondary" onClick={onCancel} disabled={pending}>Cancelar</button>
+     <button type="button" className="secondary" onClick={onCancel} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
      <button type="button" className="danger-solid" onClick={onConfirm} disabled={pending}>
       {pending?"Eliminando…":"Eliminar definitivamente"}
      </button>

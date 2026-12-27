@@ -3,7 +3,7 @@
 import {useActionState,useEffect,useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import {
- CalendarDays,Check,ChevronRight,KeyRound,Moon,Plus,Search,SlidersHorizontal,X,
+ CalendarDays,Check,ChevronRight,KeyRound,Moon,Plus,Search,SlidersHorizontal,UserCheck,UserX,X,
 } from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {DeleteEmployee} from "@/components/delete-employee";
@@ -166,7 +166,7 @@ function CreateEmployeeDrawer({
      </div>
     </form>
     <div className="emp-drawer-foot">
-     <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cancelar</button>
+     <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
      <button type="submit" form="emp-create-form" disabled={pending}>
       <Check size={14} aria-hidden="true"/>{pending?"Registrando…":"Registrar empleado"}
      </button>
@@ -277,6 +277,7 @@ function EditEmployeeDrawer({
        <input type="hidden" name="id" value={employee.id}/>
        <input type="hidden" name="active" value={String(!employee.active)}/>
        <button type="submit" className="secondary">
+        {employee.active?<UserX size={14} aria-hidden="true"/>:<UserCheck size={14} aria-hidden="true"/>}
         {employee.active?"Desactivar":"Reactivar"}
        </button>
       </form>
@@ -288,7 +289,7 @@ function EditEmployeeDrawer({
       />
      </div>
      <div className="emp-drawer-foot-right">
-      <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cancelar</button>
+      <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
       <button type="submit" form={`emp-edit-form-${employee.id}`} disabled={pending}>
        <Check size={14} aria-hidden="true"/>{pending?"Guardando…":"Guardar cambios"}
       </button>

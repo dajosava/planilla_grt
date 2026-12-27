@@ -1,7 +1,7 @@
 "use client";
 import {useActionState,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {AlarmClock} from "lucide-react";
+import {AlarmClock,Check} from "lucide-react";
 import {type ActionState} from "@/components/action-form";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
 import {Table} from "@/components/admin-ui";
@@ -77,7 +77,7 @@ function BulkAckBar({
     <input type="hidden" name="kind" value="ot_day"/>
     <input type="hidden" name="ref_ids" value={selectedRefs.join("\n")}/>
     <button className="primary" disabled={pending||!selectedRefs.length} type="submit">
-     {pending?"Aceptando…":"Aceptar avisos seleccionados"}
+     <Check size={14} aria-hidden="true"/>{pending?"Aceptando…":"Aceptar avisos seleccionados"}
     </button>
    </form>
    {state.error&&<p role="alert" className="alert error">{state.error}</p>}

@@ -1,6 +1,6 @@
 "use client";
 import {useActionState,useEffect,useState} from "react";
-import {Trash2,TriangleAlert} from "lucide-react";
+import {Trash2,TriangleAlert,X} from "lucide-react";
 import type {ActionState} from "./action-form";
 
 type Mode="entry"|"exit";
@@ -81,7 +81,7 @@ export function DeleteAttendance({sessionId,employeeLabel,timeLabel,mode,action}
       </label>
       {state.error&&<p role="alert" className="alert error">{state.error}</p>}
       <div className="modal-actions">
-       <button type="button" className="secondary" onClick={close} disabled={pending}>Cancelar</button>
+       <button type="button" className="secondary" onClick={close} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
        <button className="danger-solid" disabled={pending||reason.trim().length<5}>
         <Trash2 size={15}/>{pending?"Borrando…":meta.confirm}
        </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import {useActionState,useEffect,useState} from "react";
-import {Pencil} from "lucide-react";
+import {Pencil,X} from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {correctSession} from "@/app/admin/actions";
 import {dateTime,toDatetimeLocalCR} from "@/lib/format";
@@ -104,7 +104,7 @@ export function EditSessionModal({
       {state.success&&<p role="status" className="alert success">{state.success}</p>}
       <div className="modal-actions">
        <button type="button" className="secondary" onClick={()=>setOpen(false)} disabled={pending}>
-        Cancelar
+        <X size={14} aria-hidden="true"/>Cancelar
        </button>
        <button className="primary" disabled={pending}>
         {pending?"Guardando…":"Guardar ajuste"}

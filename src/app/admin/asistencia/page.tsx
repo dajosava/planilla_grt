@@ -1,5 +1,6 @@
 import {Suspense} from "react";
 import Link from "next/link";
+import {Clock3,SlidersHorizontal} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,CollapsiblePanel,Panel,Table,Empty} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
@@ -268,15 +269,15 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const sectionTabs=(
   <nav className="attendance-section-tabs" aria-label="Secciones de asistencia">
    <Link href={tabHref("ajustes")} prefetch={false} className={`button${tab==="ajustes"?" active":""}`} aria-current={tab==="ajustes"?"page":undefined}>
-    Ajustes de jornada
+    <SlidersHorizontal size={14} aria-hidden="true"/>Ajustes de jornada
    </Link>
    <Link href={tabHref("jornadas")} prefetch={false} className={`button${tab==="jornadas"?" active":""}`} aria-current={tab==="jornadas"?"page":undefined}>
-    Jornadas
+    <Clock3 size={14} aria-hidden="true"/>Jornadas
    </Link>
   </nav>
  );
 
- return <>
+ return <div className="attendance-board">
   {tab==="jornadas"&&focusSession?<ScrollToSession sessionId={focusSession}/>:null}
   <Heading title="Asistencia"/>
 
@@ -296,6 +297,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     />
     {sectionTabs}
    </div>
+   <div className="attendance-scroll">
    {rangeClamped?(
     <p className="muted small" role="status">
      El rango se limitó a los últimos {MAX_RANGE_DAYS} días ({from} → {to}) para que la página cargue sin errores.
@@ -338,6 +340,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      )}
     </div>
    </Panel>
+   </div>
   </AttendanceLoadingGate>
   ):(
   <AttendanceLoadingGate paramsKey={`${from}|${to}|${employee}|${focusSession}|${tab}`}>
@@ -354,6 +357,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    />
    {sectionTabs}
   </div>
+  <div className="attendance-scroll">
 
   {rangeClamped?(
    <p className="muted small" role="status">
@@ -544,7 +548,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <p className="muted small">Se muestran las primeras {sessionLimit} jornadas. Reduce el rango o filtrá por empleado.</p>
    )}
   </CollapsiblePanel>
+  </div>
   </AttendanceLoadingGate>
   )}
- </>;
+ </div>;
 }

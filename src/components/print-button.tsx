@@ -1,5 +1,7 @@
 "use client";
 
+import {Printer} from "lucide-react";
+
 type PrintMode="slips"|"bank";
 
 /** Imprime comprobantes o solo la lista de pagos para el banco. */
@@ -27,7 +29,7 @@ export function PrintButton({
  const text=label??(mode==="bank"?"Imprimir lista para banco":"Imprimir / guardar PDF");
  return (
   <button type="button" className={`no-print${mode==="bank"?" secondary":""}`} onClick={onPrint}>
-   {text}
+   <Printer size={14} aria-hidden="true"/>{text}
   </button>
  );
 }

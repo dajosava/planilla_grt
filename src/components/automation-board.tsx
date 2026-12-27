@@ -1,6 +1,6 @@
 "use client";
 import {useActionState,useEffect,useState,type ReactNode} from "react";
-import {Pencil,Pause,Play,Send,Trash2} from "lucide-react";
+import {Pencil,Pause,Play,Send,Trash2,X} from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
 import {Empty,Panel,Table} from "@/components/admin-ui";
@@ -105,7 +105,7 @@ function EditModal({
       <p className="eyebrow">Editar automatización</p>
       <h2 id={`auto-edit-${item.id}`}>{item.name}</h2>
      </div>
-     <button type="button" className="secondary btn-sm" onClick={onClose}>Cerrar</button>
+     <button type="button" className="secondary btn-sm" onClick={onClose}><X size={14} aria-hidden="true"/>Cerrar</button>
     </div>
     <AutomationForm documents={documents} today={today} initial={formValue(item)} submit="Guardar cambios"/>
    </div>
@@ -117,7 +117,7 @@ export function AutomationPendingButton(){
  const [state,formAction,pending]=useActionState(runPendingAutomations,{});
  return (
   <form action={formAction} className="actions">
-   <button type="submit" className="secondary" disabled={pending}>{pending?"Revisando…":"Ejecutar pendientes"}</button>
+   <button type="submit" className="secondary" disabled={pending}><Play size={14} aria-hidden="true"/>{pending?"Revisando…":"Ejecutar pendientes"}</button>
    {state.error?<span className="muted small">{state.error}</span>:null}
    {state.success?<span className="muted small">{state.success}</span>:null}
   </form>

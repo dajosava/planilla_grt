@@ -240,7 +240,7 @@ export function AbsenceBoard({
           :`${autoDays} día${autoDays===1?"":"s"} laborable${autoDays===1?"":"s"} en el rango. Esta novedad no descuenta vacaciones.`}
        </p>
        <div className="abs-form-actions">
-        <button type="button" className="secondary" onClick={clearForm}>Cancelar / Limpiar</button>
+        <button type="button" className="secondary" onClick={clearForm}><X size={14} aria-hidden="true"/>Cancelar / Limpiar</button>
         <button type="submit" disabled={pending}>
          <Check size={14} aria-hidden="true"/>{pending?"Registrando…":"Registrar ausencia"}
         </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import {Filter} from "lucide-react";
 import {useAdminBadges} from "@/components/admin-badges";
 import {useAttendanceNavigate} from "@/components/attendance-loading-gate";
 
@@ -107,7 +108,7 @@ export function AttendanceFilters({
       ))}
      </select>
     </label>
-    <button type="submit" className="secondary">Filtrar</button>
+    <button type="submit" className="secondary"><Filter size={14} aria-hidden="true"/>Filtrar</button>
    </form>
   </div>
  );

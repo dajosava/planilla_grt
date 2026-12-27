@@ -64,7 +64,9 @@ export default async function Page(){
  if(error)throw new Error("No se pudieron cargar los incidentes");
  return <>
   <Heading title="Incidentes" description="Reportes operativos desde la tablet. Asigna, resuelve y cierra."/>
-  <OpsNavBar/>
+  <div className="ops-sticky-chrome">
+   <OpsNavBar/>
+  </div>
   <Panel title="Últimos 100">{!data?.length?<Empty text="Sin incidentes."/>:<>
    <div className="table-scroll stack-mobile"><table>
     <thead><tr>{["Fecha","Título","Categoría","Severidad","Estado","Reportó","Foto","Acción"].map(h=><th key={h}>{h}</th>)}</tr></thead>

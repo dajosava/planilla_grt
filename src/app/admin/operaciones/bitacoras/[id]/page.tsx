@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {ArrowLeft} from "lucide-react";
 import {notFound} from "next/navigation";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel} from "@/components/admin-ui";
@@ -29,7 +30,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
    <Heading
     title={meta?`${meta.number}. ${meta.title}`:"Bitácora"}
     description="Consultá los datos guardados, completá el seguimiento de oficina e imprimí la bitácora."
-    actions={<><Link className="button secondary" href="/admin/operaciones/bitacoras">Volver</Link><PrintButton label="Imprimir bitácora"/></>}
+    actions={<><Link className="button secondary" href="/admin/operaciones/bitacoras"><ArrowLeft size={14} aria-hidden="true"/>Volver</Link><PrintButton label="Imprimir bitácora"/></>}
    />
    <Panel title="Seguimiento de oficina">
     <BitacoraOfficeForm

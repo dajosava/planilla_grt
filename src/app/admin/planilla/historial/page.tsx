@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {Download,History,Users,Wallet} from "lucide-react";
+import {ArrowLeft,Download,History,Users,Wallet} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,Table,Empty} from "@/components/admin-ui";
 import {KpiCard} from "@/components/ui/kpi-card";
@@ -46,7 +46,7 @@ export default async function Page({
   <Heading
    title="Historial de pagos"
    description="Consultá pagos de uno o varios empleados en un rango de fechas (por ejemplo, últimos 6 meses)."
-   actions={<Link className="button secondary" href="/admin/planilla">Volver a planilla</Link>}
+   actions={<Link className="button secondary" href="/admin/planilla"><ArrowLeft size={14} aria-hidden="true"/>Volver a planilla</Link>}
   />
 
   <Panel title="Filtros">

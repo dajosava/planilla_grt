@@ -3,7 +3,7 @@
 import {useMemo,useState} from "react";
 import Link from "next/link";
 import {usePathname,useRouter,useSearchParams} from "next/navigation";
-import {ChevronDown,ChevronUp,ClipboardList,FileText,Fuel,Store} from "lucide-react";
+import {ChevronDown,ChevronUp,ClipboardList,FileText,FilterX,Fuel,Store} from "lucide-react";
 import {Empty} from "@/components/admin-ui";
 import {titleCaseName} from "@/lib/format";
 
@@ -154,7 +154,7 @@ export function OpsStatusOverview({
     </div>
     {estado!=="all"?(
      <button type="button" className="secondary" style={{marginTop:12,width:"100%"}} onClick={()=>filterBy("all")}>
-      Limpiar filtro
+      <FilterX size={14} aria-hidden="true"/>Limpiar filtro
      </button>
     ):null}
    </>}

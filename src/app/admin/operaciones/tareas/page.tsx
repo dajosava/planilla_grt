@@ -1,3 +1,4 @@
+import {Check,UserPlus,X} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
@@ -47,7 +48,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
 
  return <>
   <Heading title="Tareas" description="Asigna cada tarea a un empleado. En la tablet solo verá las suyas. Luego aprueba o rechaza las completadas."/>
-  <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/tareas" from={from} to={to}/>}/>
+  <div className="ops-sticky-chrome">
+   <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/tareas" from={from} to={to}/>}/>
+  </div>
   <CollapsiblePanel title="Tarea ocasional">
    <p className="muted small">Para trabajos de una sola vez (no se repiten). Cámara = foto obligatoria. Bitácora = queda para posible impresión.</p>
    <ActionForm action={createAdHocTask} submit="Crear tarea ocasional">
@@ -76,7 +79,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <td>{t.area}</td>
     <td>{dateOnly(t.run_date)}</td>
     <td><span className={`badge${t.status==="rejected"||(t.status==="pending"&&new Date(t.due_at)<new Date())?" danger":""}`}>{statusLabel[t.status]??t.status}</span></td>
-    <td>{canAssign?<ActionForm action={assignTask} submit="Asignar">
+    <td>{canAssign?<ActionForm action={assignTask} submit="Asignar" icon={<UserPlus size={14} aria-hidden="true"/>}>
      <input type="hidden" name="id" value={t.id}/>
      <select name="assignee" defaultValue={assignee?.id??""} required={false}>
       <option value="">Sin asignar</option>
@@ -95,8 +98,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      <div className="row-actions task-row-actions">
       {t.status==="completed"?(
        <>
-        <ActionForm action={reviewTask} submit="Aprobar"><input type="hidden" name="id" value={t.id}/><input type="hidden" name="approve" value="true"/><input type="hidden" name="note" value=""/></ActionForm>
-        <details><summary className="small">Rechazar</summary><ActionForm action={reviewTask} submit="Confirmar rechazo"><input type="hidden" name="id" value={t.id}/><input type="hidden" name="approve" value="false"/><label>Motivo<input name="note" required minLength={3}/></label></ActionForm></details>
+        <ActionForm action={reviewTask} submit="Aprobar" icon={<Check size={14} aria-hidden="true"/>}><input type="hidden" name="id" value={t.id}/><input type="hidden" name="approve" value="true"/><input type="hidden" name="note" value=""/></ActionForm>
+        <details><summary className="small">Rechazar</summary><ActionForm action={reviewTask} submit="Confirmar rechazo" icon={<X size={14} aria-hidden="true"/>}><input type="hidden" name="id" value={t.id}/><input type="hidden" name="approve" value="false"/><label>Motivo<input name="note" required minLength={3}/></label></ActionForm></details>
        </>
       ):t.review_note? <span className="muted small">{t.review_note}</span>:null}
       <DeleteOpsTask

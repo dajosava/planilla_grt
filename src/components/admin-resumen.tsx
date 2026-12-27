@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import {Users,Clock3,FileCheck2,Timer,TriangleAlert,X} from "lucide-react";
+import {Users,Clock3,FileCheck2,Timer,TriangleAlert,X,CalendarClock,RefreshCw} from "lucide-react";
 import {KpiCard} from "@/components/ui/kpi-card";
 import {PageSkeleton} from "@/components/ui/skeleton";
 import {PersonnelDayBoard} from "@/components/personnel-day-board";
@@ -90,7 +90,7 @@ export function AdminResumen(){
      <p className="muted">{error??"Comprobá la conexión e intentá de nuevo."}</p>
     </div>
    </div>
-   <button type="button" onClick={()=>void load()}>Reintentar</button>
+   <button type="button" onClick={()=>void load()}><RefreshCw size={14} aria-hidden="true"/>Reintentar</button>
   </section>;
  }
 
@@ -121,7 +121,7 @@ export function AdminResumen(){
      </p>
      <p className="summary-alert-note">Esta alerta vuelve a aparecer cada vez que entrás al resumen, hasta que esas jornadas queden resueltas.</p>
      <div className="summary-alert-actions">
-      <button type="button" className="secondary" onClick={()=>setAlertOpen(false)}>Cerrar</button>
+      <button type="button" className="secondary" onClick={()=>setAlertOpen(false)}><X size={14} aria-hidden="true"/>Cerrar</button>
       <Link className="button" href="/admin/asistencia?alerta=1">Revisar jornadas</Link>
      </div>
     </div>
@@ -141,7 +141,7 @@ export function AdminResumen(){
     </div>
    </div>
    <div className="summary-hero-actions">
-    <Link className="button secondary" href={`/admin/asistencia?desde=${data.today}&hasta=${data.today}`}>Ver asistencia</Link>
+    <Link className="button secondary" href={`/admin/asistencia?desde=${data.today}&hasta=${data.today}`}><CalendarClock size={14} aria-hidden="true"/>Ver asistencia</Link>
     <Link className="button" href="/admin/operaciones">Ir a operaciones →</Link>
    </div>
   </header>

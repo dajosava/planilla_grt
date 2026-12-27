@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {Eye,Trash2} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
@@ -52,7 +53,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
 
  return <>
   <Heading title="Bitácoras" description="Cada día, semana, quincena, mes o año guarda su propio registro. Filtrá por fechas para recuperarlo e imprimirlo."/>
-  <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/bitacoras" from={from} to={to}/>}/>
+  <div className="ops-sticky-chrome">
+   <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/bitacoras" from={from} to={to}/>}/>
+  </div>
   {error?(
    <Panel title="Migración pendiente">
     <p>Para activar las bitácoras, ejecutá en el SQL Editor de Supabase el archivo <code>supabase/migrations/202612200001_bitacoras_obligatorias.sql</code>.</p>
@@ -113,9 +116,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <td>{row.due_at?dateTime(row.due_at):"—"}</td>
       <td>
        <div className="row-actions">
-        <Link className="button" href={`/admin/operaciones/bitacoras/${row.id}`}>Ver / imprimir</Link>
+        <Link className="button" href={`/admin/operaciones/bitacoras/${row.id}`}><Eye size={14} aria-hidden="true"/>Ver / imprimir</Link>
         {row.status!=="completed"?(
-         <ActionForm action={deleteBitacora} submit="Eliminar"><input type="hidden" name="id" value={row.id}/></ActionForm>
+         <ActionForm action={deleteBitacora} submit="Eliminar" icon={<Trash2 size={14} aria-hidden="true"/>}><input type="hidden" name="id" value={row.id}/></ActionForm>
         ):null}
        </div>
       </td>

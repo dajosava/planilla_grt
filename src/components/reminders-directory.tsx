@@ -162,7 +162,7 @@ function EditReminderModal({
         </ActionForm>
        </div>
        <div className="employee-modal-footer-right">
-        <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cerrar</button>
+        <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cerrar</button>
         <button type="submit" form={`rem-edit-form-${reminder.id}`} disabled={pending}>
          {pending?"Guardando…":"Guardar cambios"}
         </button>
@@ -181,7 +181,7 @@ function EditReminderModal({
       </p>
       <div className="employee-modal-footer">
        <div className="employee-modal-footer-right" style={{marginLeft:"auto"}}>
-        <button type="button" className="secondary" onClick={onClose}>Cerrar</button>
+        <button type="button" className="secondary" onClick={onClose}><X size={14} aria-hidden="true"/>Cerrar</button>
        </div>
       </div>
      </>

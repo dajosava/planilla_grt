@@ -1,6 +1,6 @@
 "use client";
 import {useActionState,useEffect,useMemo,useState} from "react";
-import {Search,X} from "lucide-react";
+import {Search,UserCheck,UserX,X} from "lucide-react";
 import type {ActionState} from "@/components/action-form";
 import {DeleteEmployee} from "@/components/delete-employee";
 import {EmployeePayFields} from "@/components/employee-pay-fields";
@@ -131,6 +131,7 @@ function EditEmployeeModal({
        <input type="hidden" name="id" value={employee.id}/>
        <input type="hidden" name="active" value={String(!employee.active)}/>
        <button type="submit" className="secondary">
+        {employee.active?<UserX size={14} aria-hidden="true"/>:<UserCheck size={14} aria-hidden="true"/>}
         {employee.active?"Desactivar":"Reactivar"}
        </button>
       </form>
@@ -142,7 +143,7 @@ function EditEmployeeModal({
       />
      </div>
      <div className="employee-modal-footer-right">
-      <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cancelar</button>
+      <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
       <button type="submit" form={`emp-edit-form-${employee.id}`} disabled={pending}>
        {pending?"Guardando…":"Guardar cambios"}
       </button>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {Clock3,SlidersHorizontal} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,CollapsiblePanel,Table,Empty} from "@/components/admin-ui";
 import {AckAttendanceAlert} from "@/components/ack-attendance-alert";
@@ -148,7 +149,7 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
   {label:"Este mes",from:today.slice(0,8)+"01",to:today},
  ];
 
- return <>
+ return <div className="attendance-board">
   <Heading title="Asistencia"/>
 
   <AttendanceLoadingGate paramsKey={`alerts|${employee}|${alertWindowFrom}|${otItems.length}`}>
@@ -169,7 +170,7 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
       prefetch={false}
       className="button"
      >
-      Ajustes de jornada
+      <SlidersHorizontal size={14} aria-hidden="true"/>Ajustes de jornada
      </Link>
      <Link
       href={`/admin/asistencia?${new URLSearchParams({desde:alertWindowFrom,hasta:today,alerta:"1",...(employee?{empleado:employee}:{})})}`}
@@ -177,10 +178,11 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
       className="button active"
       aria-current="page"
      >
-      Jornadas
+      <Clock3 size={14} aria-hidden="true"/>Jornadas
      </Link>
     </nav>
    </div>
+   <div className="attendance-scroll">
 
    {loadWarning?(
     <p className="alert error" role="status">{loadWarning}</p>
@@ -256,6 +258,7 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
      <AlertsOtBulkTable rows={editRows}/>
     </CollapsiblePanel>
    ):null}
+   </div>
   </AttendanceLoadingGate>
- </>;
+ </div>;
 }

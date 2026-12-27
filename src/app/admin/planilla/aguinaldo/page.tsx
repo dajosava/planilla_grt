@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {Gift,Users,Wallet,CheckCircle2} from "lucide-react";
+import {ArrowLeft,Gift,History,Users,Wallet,CheckCircle2} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
@@ -81,8 +81,8 @@ export default async function Page({
      company={company}
      mailReady={mailConfigured()}
     />
-    <Link className="button secondary" href="/admin/planilla">Volver a planilla</Link>
-    <Link className="button secondary" href="/admin/planilla/historial">Historial de pagos</Link>
+    <Link className="button secondary" href="/admin/planilla"><ArrowLeft size={14} aria-hidden="true"/>Volver a planilla</Link>
+    <Link className="button secondary" href="/admin/planilla/historial"><History size={14} aria-hidden="true"/>Historial de pagos</Link>
    </>}
   />
 

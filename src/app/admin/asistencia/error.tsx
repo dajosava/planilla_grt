@@ -1,6 +1,6 @@
 "use client";
 
-import {AlertTriangle} from "lucide-react";
+import {AlertTriangle,CalendarDays,RefreshCw} from "lucide-react";
 import Link from "next/link";
 
 export default function AsistenciaError({reset}:{reset:()=>void}){
@@ -17,8 +17,8 @@ export default function AsistenciaError({reset}:{reset:()=>void}){
     <AlertTriangle style={{color:"var(--danger)"}} size={28} aria-hidden="true"/>
    </div>
    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-    <button type="button" onClick={reset}>Reintentar</button>
-    <Link href="/admin/asistencia" className="secondary" prefetch={false}>Ir a Hoy</Link>
+    <button type="button" onClick={reset}><RefreshCw size={14} aria-hidden="true"/>Reintentar</button>
+    <Link href="/admin/asistencia" className="secondary" prefetch={false}><CalendarDays size={14} aria-hidden="true"/>Ir a Hoy</Link>
    </div>
   </section>
  );

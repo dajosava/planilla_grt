@@ -428,7 +428,7 @@ function EditPayrollItemModal({
     <div className="employee-modal-footer">
      <div className="employee-modal-footer-right" style={{marginLeft:"auto"}}>
       <button type="button" className="secondary" onClick={onClose} disabled={pending}>
-       {isDraft?"Cancelar":"Cerrar"}
+       <X size={14} aria-hidden="true"/>{isDraft?"Cancelar":"Cerrar"}
       </button>
       {isDraft&&(
        <button type="submit" form={`pay-edit-form-${item.id}`} disabled={pending}>

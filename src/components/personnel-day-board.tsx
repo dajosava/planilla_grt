@@ -202,7 +202,7 @@ export function PersonnelDayBoard({
         <td><span className="summary-area-chip">{session.department}</span></td>
         <td className="tabular">{timeOnly(session.startedAt)} → {session.endedAt?timeOnly(session.endedAt):"ahora"}</td>
         <td className="tabular">{durationLabel(session,now)}</td>
-        <td>{!session.endedAt?<Badge tone="late">Abierta</Badge>:session.adjusted?<Badge tone="pending">Ajustada</Badge>:<Badge tone="approved">Cerrada</Badge>}</td>
+        <td>{!session.endedAt?<Badge tone="approved">Abierta</Badge>:session.adjusted?<Badge tone="pending">Ajustada</Badge>:<Badge tone="late">Cerrada</Badge>}</td>
         <td><Link className="summary-row-link" href={`/admin/asistencia?desde=${today}&hasta=${today}&sesion=${session.id}`}>{session.endedAt?"Ver detalle":"Resolver"}</Link></td>
        </tr>
       ))}</tbody>

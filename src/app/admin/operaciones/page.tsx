@@ -1,6 +1,6 @@
 import {Suspense} from "react";
 import Link from "next/link";
-import {AlertTriangle} from "lucide-react";
+import {AlertTriangle,Eye,Filter} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel} from "@/components/admin-ui";
 import {GenerateTasksButton} from "@/components/generate-tasks-button";
@@ -117,21 +117,23 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  return <div className="ops-dashboard">
   <Heading title="Operaciones"/>
 
-  <OpsNavBar end={<GenerateTasksButton/>}/>
-  <div className="ops-toolbar-filters ops-dash-filter-row">
-   <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
-    <Link className={`seg${from===today&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
-    <Link className={`seg${from===weekStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>7d</Link>
-    <Link className={`seg${from===monthStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:today})}`}>Mes</Link>
-    <Link className={`seg${from===monthStart&&to===monthEnd?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
+  <div className="ops-sticky-chrome">
+   <OpsNavBar end={<GenerateTasksButton/>}/>
+   <div className="ops-toolbar-filters ops-dash-filter-row">
+    <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
+     <Link className={`seg${from===today&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
+     <Link className={`seg${from===weekStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>7d</Link>
+     <Link className={`seg${from===monthStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:today})}`}>Mes</Link>
+     <Link className={`seg${from===monthStart&&to===monthEnd?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
+    </div>
+    <form className="filters ops-dash-filters" method="get" key={`${from}-${to}`}>
+     <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
+     <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
+     {estado&&<input type="hidden" name="estado" value={estado}/>}
+     {area&&<input type="hidden" name="area" value={area}/>}
+     <button type="submit" className="secondary"><Filter size={14} aria-hidden="true"/>Aplicar</button>
+    </form>
    </div>
-   <form className="filters ops-dash-filters" method="get" key={`${from}-${to}`}>
-    <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
-    <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
-    {estado&&<input type="hidden" name="estado" value={estado}/>}
-    {area&&<input type="hidden" name="area" value={area}/>}
-    <button type="submit" className="secondary">Aplicar</button>
-   </form>
   </div>
 
   {lateCount>0?(
@@ -141,7 +143,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
      {lateCount} {lateCount===1?"ítem atrasado":"ítems atrasados"}
      {lateAreas.length?` en ${lateAreas.join(" y ")}`:""}.
     </p>
-    <Link className="button secondary" href={`/admin/operaciones${qs(base,{estado:"late"})}`}>Ver atrasadas</Link>
+    <Link className="button secondary" href={`/admin/operaciones${qs(base,{estado:"late"})}`}><Eye size={14} aria-hidden="true"/>Ver atrasadas</Link>
    </div>
   ):null}
 

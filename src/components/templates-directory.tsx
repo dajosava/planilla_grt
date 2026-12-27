@@ -99,7 +99,7 @@ function DeleteTemplateButton({
      </label>
      {state.error&&<p role="alert" className="alert error">{state.error}</p>}
      <div className="modal-actions">
-      <button type="button" className="secondary" onClick={close} disabled={pending}>Cancelar</button>
+      <button type="button" className="secondary" onClick={close} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
       <button className="danger-solid" disabled={pending||typed.trim()!==title}>
        <Trash2 size={15}/>{pending?"Eliminando…":"Eliminar plantilla"}
       </button>
@@ -211,7 +211,7 @@ function EditTemplateModal({
         disabled={pending}
         onDeleted={onClose}
        />
-       <button type="button" className="secondary" onClick={onClose} disabled={pending}>Cancelar</button>
+       <button type="button" className="secondary" onClick={onClose} disabled={pending}><X size={14} aria-hidden="true"/>Cancelar</button>
        <button disabled={pending}>{pending?"Guardando…":"Guardar cambios"}</button>
       </div>
      </div>

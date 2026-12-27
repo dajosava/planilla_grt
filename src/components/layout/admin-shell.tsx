@@ -13,6 +13,7 @@ import type {KioskPresenceList} from "@/lib/kiosk-presence";
 import {CommandPalette} from "./command-palette";
 import {BridgeMark} from "@/components/brand-mark";
 import {AutomationDueRunner} from "@/components/automation-due-runner";
+import {SidebarFuelPrices} from "@/components/sidebar-fuel-prices";
 
 const collapseListeners=new Set<()=>void>();
 function getCollapsed(){return typeof window!=="undefined"&&localStorage.getItem("grt-sidebar-collapsed")==="1"}
@@ -114,6 +115,7 @@ function AdminShellFrame({
      <strong className="brand-name"><span>Río</span> <span>Tempisque</span></strong>
     </div>
    </Link>
+   <SidebarFuelPrices/>
    {groups.map(g=><div className="nav-group" key={g.label}>
     <p className="nav-label">{g.label}</p>
     <nav aria-label={g.label}>{g.items.map(item=>{
