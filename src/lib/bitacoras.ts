@@ -444,6 +444,65 @@ export function tankMaintenanceDone(row:TanqueMaintenance|undefined,fecha=""){
 
 export type TankReading={producto:string;inicial:string;final:string};
 
+export const DESCARGA_SAFETY=[
+ {key:"extintores",label:"Extintores posicionados"},
+ {key:"conos",label:"Área acordonada con conos"},
+ {key:"tierra",label:"Conexión a tierra verificada"},
+ {key:"cisternaOk",label:"Marchamos de cisterna OK"},
+] as const;
+/** Diferencia de inventario tolerada en litros. */
+export const DESCARGA_TOLERANCIA=50;
+
+type DescargaSample={sedimentos:TriBool;color:string;agua:TriBool};
+
+/** Las muestras conservan la clave histórica "Plus 91" para el producto Regular. */
+export function descargaSampleKey(producto:string){
+ return producto==="Regular"?"Plus 91":producto;
+}
+
+function descargaDefaults(){
+ return Object.fromEntries(TANQUES_ESTACION.map(tank=>[tank.numero,{producto:tank.producto,inicial:"",final:""} as TankReading]));
+}
+
+function legacyDescargaDefaults(){
+ const rows:Record<string,TankReading>={};
+ for(let n=1;n<=6;n++)rows[String(n)]={producto:n<=2?"Diésel":n<=4?"Regular":"Súper",inicial:"",final:""};
+ return rows;
+}
+
+/** Los registros anteriores guardaban 6 tanques; se conservan si ya tienen lecturas. */
+function mergedDescargaTanks(
+ base:Record<string,TankReading>,
+ saved:Partial<{tanques:Record<string,TankReading>;inventario:Record<string,string>;muestras:Record<string,DescargaSample>}>|undefined,
+){
+ const tanks=saved?.tanques??{};
+ const has=(value:unknown)=>value!=null&&String(value).trim()!=="";
+ const legacy=Object.keys(tanks).some(key=>Number(key)>TANQUES_ESTACION.length);
+ const samples=Object.values(saved?.muestras??{});
+ const used=Object.values(tanks).some(tank=>has(tank?.inicial)||has(tank?.final))
+  ||Object.values(saved?.inventario??{}).some(has)
+  ||samples.some(s=>Boolean(asTri(s?.sedimentos)??asTri(s?.agua)));
+ if(legacy)return used?{...legacyDescargaDefaults(),...tanks}:descargaDefaults();
+ return {...base,...tanks};
+}
+
+export function descargaTankKeys(payload:BitacoraPayload){
+ return Object.keys(payload.descarga.tanques).sort((a,b)=>Number(a)-Number(b));
+}
+
+export function parseLitros(value:string|undefined):number|null{
+ if(value==null||String(value).trim()==="")return null;
+ const n=Number(value);
+ return Number.isFinite(n)?n:null;
+}
+
+export function formatLitros(value:number,signed=false){
+ const [whole,dec]=String(Math.round(Math.abs(value)*100)/100).split(".");
+ const body=whole.replace(/\B(?=(\d{3})+(?!\d))/g,"\u00a0")+(dec?`,${dec}`:"");
+ if(body==="0")return "0";
+ return `${value<0?"-":signed?"+":""}${body}`;
+}
+
 export type BitacoraPayload={
  fecha:string;
  horaInicio:string;
@@ -503,13 +562,9 @@ export function emptyPayload(responsable:string,fecha:string):BitacoraPayload{
  }
  const tanques:Record<string,TankCheck>={};
  const pozos:Record<string,WellCheck>={};
- const descargaTanques:Record<string,TankReading>={};
  for(const fuel of TANK_FUELS){
   tanques[fuel]={agua:null,sedimentos:null,correctiva:"",hora:""};
   pozos[fuel]={presencia:null,correctiva:""};
- }
- for(let n=1;n<=6;n++){
-  descargaTanques[String(n)]={producto:n<=2?"Diésel":n<=4?"Regular":"Súper",inicial:"",final:""};
  }
  return {
   fecha,
@@ -528,7 +583,7 @@ export function emptyPayload(responsable:string,fecha:string):BitacoraPayload{
     Súper:{sedimentos:null,color:"OK",agua:null},
     Diésel:{sedimentos:null,color:"OK",agua:null},
    },
-   tanques:descargaTanques,
+   tanques:descargaDefaults(),
    inventario:{inicial:"",recibido:"",final:"",ventaDuranteDescarga:""},
   },
   queja:{boleta:"",motivo:"",solucion:"",contacto:""},
@@ -558,7 +613,7 @@ export function mergePayload(base:BitacoraPayload,saved:Partial<BitacoraPayload>
   descarga:{
    seguridad:{...base.descarga.seguridad,...(saved.descarga?.seguridad??{})},
    muestras:{...base.descarga.muestras,...(saved.descarga?.muestras??{})},
-   tanques:{...base.descarga.tanques,...(saved.descarga?.tanques??{})},
+   tanques:mergedDescargaTanks(base.descarga.tanques,saved.descarga),
    inventario:{...base.descarga.inventario,...(saved.descarga?.inventario??{})},
   },
   queja:{...base.queja,...(saved.queja??{})},
@@ -752,8 +807,8 @@ export function missingFields(kind:BitacoraKind,payload:BitacoraPayload,hasSigna
   if(!filled(inv.recibido))missing.push("Recibido RECOPE");
   if(!filled(inv.final))missing.push("Lectura final");
   if(!filled(inv.ventaDuranteDescarga))missing.push("Venta en descarga");
-  for(let n=1;n<=6;n++){
-   const tank=payload.descarga.tanques[String(n)];
+  for(const n of descargaTankKeys(payload)){
+   const tank=payload.descarga.tanques[n];
    if(!filled(tank?.inicial)||!filled(tank?.final))missing.push(`Tanque ${n}`);
   }
  }
@@ -929,8 +984,8 @@ function progressUnits(kind:BitacoraKind,payload:BitacoraPayload,hasSignature:bo
   add(filled(inv.recibido));
   add(filled(inv.final));
   add(filled(inv.ventaDuranteDescarga));
-  for(let n=1;n<=6;n++){
-   const tank=payload.descarga.tanques[String(n)];
+  for(const n of descargaTankKeys(payload)){
+   const tank=payload.descarga.tanques[n];
    add(filled(tank?.inicial)&&filled(tank?.final));
   }
  }

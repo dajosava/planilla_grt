@@ -1,5 +1,5 @@
 import {
- DISPENSERS,EXTINTOR_CHECKS,FUELS,HOSES,LAMPARA_CHECKS,STATION_PROFILE,SURTIDOR_CHECKS,SURTIDOR_INTERNAL_CHECKS,TANQUE_CHECKS,TANQUE_INTERNO_CHECKS,TANK_FUELS,catalogOf,emptyPayload,inventoryDiffs,maintenanceTouched,mergePayload,tankMaintenanceTouched,tanqueLabel,triLabel,
+ DISPENSERS,EXTINTOR_CHECKS,FUELS,HOSES,LAMPARA_CHECKS,STATION_PROFILE,SURTIDOR_CHECKS,SURTIDOR_INTERNAL_CHECKS,TANQUE_CHECKS,TANQUE_INTERNO_CHECKS,TANK_FUELS,catalogOf,descargaTankKeys,emptyPayload,inventoryDiffs,maintenanceTouched,mergePayload,tankMaintenanceTouched,tanqueLabel,triLabel,
  type BitacoraCatalogItem,type BitacoraKind,type BitacoraPayload,
 } from "@/lib/bitacoras";
 
@@ -98,8 +98,8 @@ export function BitacoraPrintSheet({
      </table>
      <table>
       <thead><tr><th>Tanque</th><th>Producto</th><th>Inicial</th><th>Final</th></tr></thead>
-      <tbody>{[1,2,3,4,5,6].map(n=>{
-       const row=data.descarga.tanques[String(n)];
+      <tbody>{descargaTankKeys(data).map(n=>{
+       const row=data.descarga.tanques[n];
        return <tr key={n}><td>{n}</td><td>{row.producto}</td><td>{row.inicial}</td><td>{row.final}</td></tr>;
       })}</tbody>
      </table>

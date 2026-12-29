@@ -1,14 +1,13 @@
 import Link from "next/link";
 import {Eye} from "lucide-react";
 import {requireRole} from "@/lib/auth";
-import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
-import {ActionForm} from "@/components/action-form";
+import {Heading,Panel,Empty,Table} from "@/components/admin-ui";
 import {OpsNavBar} from "@/components/ops-nav-bar";
 import {OpsDateFilters} from "@/components/ops-date-filters";
-import {BitacoraCatalogDirectory} from "@/components/bitacora-catalog-directory";
+import {BitacoraAdminBoard,type BitacoraTemplateOption} from "@/components/bitacora-admin-board";
 import {BitacoraDeleteButton} from "@/components/bitacora-delete-button";
-import {assignBitacora,assignBitacoraTemplate} from "../../bitacora-actions";
-import {activeBitacoraCatalog,catalogOf,periodLabel,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
+import {assignBitacora,assignBitacoraTemplate,saveBitacoraCatalog} from "../../bitacora-actions";
+import {catalogOf,periodLabel,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
 import {loadBitacoraCatalog} from "@/lib/bitacora-catalog";
 import {dateOnly,dateTime,todayCR} from "@/lib/format";
 
@@ -18,7 +17,6 @@ type Row={
  assignee:{full_name:string;code:string}|null;
  template:{recurrence:string;title:string}|null;
 };
-type TemplateOption={id:string;title:string;kinds:string[]};
 
 const isDate=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -39,20 +37,20 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    .order("run_date",{ascending:false})
    .limit(400),
   client.from("employees").select("id,full_name,code").eq("active",true).order("full_name"),
-  client.from("bitacora_templates").select("id,title,bitacora_template_items(kind,sort_order)").eq("active",true).order("title"),
+  client.from("bitacora_templates").select("id,title,recurrence,bitacora_template_items(kind,sort_order)").eq("active",true).order("title"),
   client.from("bitacora_catalog").select("kind").limit(1),
   loadBitacoraCatalog(client),
  ]);
- const assignable=activeBitacoraCatalog(catalog);
 
  const staff=(employees??[]) as Emp[];
  const rows=(data??[]) as unknown as Row[];
  type BitItem={kind:string;sort_order:number};
- const templateOptions:TemplateOption[]=(templates??[]).map(t=>{
+ const templateOptions:BitacoraTemplateOption[]=(templates??[]).map(t=>{
   const items=Array.isArray(t.bitacora_template_items)?(t.bitacora_template_items as BitItem[]):[];
   return {
    id:t.id as string,
    title:t.title as string,
+   recurrence:t.recurrence as string|null,
    kinds:items.slice().sort((a,b)=>a.sort_order-b.sort_order).map(item=>item.kind),
   };
  });
@@ -67,48 +65,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <p>Para activar las bitácoras, ejecutá en el SQL Editor de Supabase el archivo <code>supabase/migrations/202612200001_bitacoras_obligatorias.sql</code>.</p>
    </Panel>
   ):<>
-   <Panel title="Bitácoras actuales">
-    <BitacoraCatalogDirectory catalog={catalog} ready={!catalogError}/>
-   </Panel>
-   {templateOptions.length?(
-    <CollapsiblePanel title="Asignar plantilla de bitácoras" open>
-     <p className="muted small">Se asignan todas las bitácoras que pusiste en esa plantilla.</p>
-     <ActionForm action={assignBitacoraTemplate} submit="Asignar plantilla">
-      <label>Plantilla
-       <select name="template" required defaultValue="">
-        <option value="" disabled>Elegí una plantilla</option>
-        {templateOptions.map(item=>(
-         <option key={item.id} value={item.id}>{item.title} · {item.kinds.length} bitácora{item.kinds.length===1?"":"s"}</option>
-        ))}
-       </select>
-      </label>
-      <label>Empleado
-       <select name="employee" required defaultValue="">
-        <option value="" disabled>Elegí un empleado</option>
-        {staff.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
-       </select>
-      </label>
-      <label>Fecha<input name="run_date" type="date" defaultValue={from} required/></label>
-     </ActionForm>
-    </CollapsiblePanel>
-   ):null}
-   <CollapsiblePanel title="Asignar bitácora">
-    <ActionForm action={assignBitacora} submit="Asignar bitácora">
-     <label>Bitácora
-      <select name="kind" required defaultValue={assignable[0]?.kind??""}>
-       {assignable.map(item=><option key={item.kind} value={item.kind}>{item.number}. {item.title} · {item.frequency}</option>)}
-      </select>
-     </label>
-     <label>Empleado
-      <select name="employee" required defaultValue="">
-       <option value="" disabled>Elegí un empleado</option>
-       {staff.map(e=><option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}
-      </select>
-     </label>
-     <label>Fecha<input name="run_date" type="date" defaultValue={from} required/></label>
-     <label>Vence (minutos desde medianoche CR)<input name="due_offset_minutes" type="number" defaultValue={1080} min={5} max={44640} required/></label>
-    </ActionForm>
-   </CollapsiblePanel>
+   <BitacoraAdminBoard
+    catalog={catalog}
+    ready={!catalogError}
+    templates={templateOptions}
+    employees={staff}
+    defaultDate={from}
+    saveCatalog={saveBitacoraCatalog}
+    assignTemplate={assignBitacoraTemplate}
+    assignOne={assignBitacora}
+   />
    <Panel title={`Historial · ${dateOnly(from)}${from===to?"":` → ${dateOnly(to)}`}`}>
     <p className="muted small" style={{marginTop:0}}>Cada período queda como registro independiente. Abrí uno para consultarlo o imprimirlo.</p>
     {!rows.length?<Empty text="No hay bitácoras en este rango. Ampliá las fechas o generá/asigná el período."/>:<Table headers={["Bitácora","Período","Estado","Asignado","Vence","Acción"]}>{rows.map(row=>{

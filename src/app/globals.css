@@ -2088,12 +2088,6 @@ body.kiosk-locked{
 .template-active-check-header:focus-within{outline:none;box-shadow:none}
 .modal-form-grid{margin-top:0;align-items:start}
 .modal-form-grid .form-footer{justify-content:flex-end}
-.bit-catalog-form{grid-template-columns:1fr;margin-top:0}
-.bit-catalog-form > label,
-.bit-catalog-form > .muted,
-.bit-catalog-form > .form-footer{grid-column:1/-1}
-.bit-catalog-scroll{max-height:min(560px,68vh)}
-.bit-catalog-scroll .employee-dir-main small:last-child{opacity:.72}
 .template-edit-footer .danger.small-button{margin-right:auto}
 .template-edit-form.contents{display:contents}
 .template-edit-form > label,

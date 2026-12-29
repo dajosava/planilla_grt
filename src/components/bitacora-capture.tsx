@@ -10,6 +10,7 @@ import {BitacoraDispensers} from "@/components/bitacora-dispensers";
 import {BitacoraInspeccion} from "@/components/bitacora-inspeccion";
 import {BitacoraInspeccionInterna} from "@/components/bitacora-inspeccion-interna";
 import {BitacoraMantenimiento} from "@/components/bitacora-mantenimiento";
+import {BitacoraDescarga} from "@/components/bitacora-descarga";
 import {BitacoraExtintores} from "@/components/bitacora-extintores";
 import {BitacoraLamparas} from "@/components/bitacora-lamparas";
 import {BitacoraTanques} from "@/components/bitacora-tanques";
@@ -19,8 +20,8 @@ import {
  clearBitacoraDraft,readBitacoraDraft,writeBitacoraDraft,
 } from "@/lib/bitacora-offline";
 import {
- BITACORA_FILTERS,DISPENSERS,FUELS,HOSES,TANK_FUELS,
- catalogOf,dueLabel,emptyPayload,inventoryDiffs,isTriYes,mergePayload,missingFields,progressOf,statusLabel,
+ BITACORA_FILTERS,DISPENSERS,HOSES,TANK_FUELS,
+ catalogOf,dueLabel,emptyPayload,isTriYes,mergePayload,missingFields,progressOf,statusLabel,
  type BitacoraCatalogItem,type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,type TriBool,
 } from "@/lib/bitacoras";
 
@@ -162,7 +163,6 @@ function BitacoraForm({
  const [payload,setPayload]=useState<BitacoraPayload>(()=>mergePayload(emptyPayload(employeeName,entry.run_date),entry.payload));
  const [signature,setSignature]=useState<string|null>(null);
  const [photos,setPhotos]=useState<Record<string,string>>({});
- const [step,setStep]=useState(1);
  const [dispenser,setDispenser]=useState(1);
  const [openHose,setOpenHose]=useState<number|null>(1);
  const [busy,setBusy]=useState(false);
@@ -336,7 +336,13 @@ function BitacoraForm({
     <CalibracionForm payload={payload} locked={locked} dispenser={dispenser} setDispenser={setDispenser} openHose={openHose} setOpenHose={setOpenHose} photos={photos} onChange={update} onPhoto={pickPhoto}/>
    ):null}
    {entry.kind==="descarga_combustible"?(
-    <DescargaForm payload={payload} locked={locked} step={step} setStep={setStep} photos={photos} onChange={update} onPhoto={pickPhoto}/>
+    <BitacoraDescarga
+     payload={payload}
+     locked={locked}
+     hasPhoto={Boolean(photos.cisterna||payload.photos.cisterna)}
+     onPhoto={()=>pickPhoto("cisterna")}
+     onChange={descarga=>update({...payload,descarga})}
+    />
    ):null}
    {entry.kind==="quejas_denuncias"?(
     <section className="bit-block">
@@ -611,97 +617,6 @@ function CalibracionForm({
      </section>
     );
    })}
-  </div>
- );
-}
-
-function DescargaForm({
- payload,locked,step,setStep,photos,onChange,onPhoto,
-}:{
- payload:BitacoraPayload;locked:boolean;step:number;setStep:(n:number)=>void;
- photos:Record<string,string>;onChange:(p:BitacoraPayload)=>void;onPhoto:(slot:string)=>void;
-}){
- const diffs=inventoryDiffs(payload);
- const safety=payload.descarga.seguridad;
- return (
-  <div className="bit-stack">
-   <div className="bit-stepper">
-    {[{n:1,label:"Seguridad"},{n:2,label:"Muestras"},{n:3,label:"Inventario"}].map(item=>(
-     <button key={item.n} type="button" className={step===item.n?"selected":""} onClick={()=>setStep(item.n)}>{item.n}. {item.label}</button>
-    ))}
-   </div>
-   {step===1?(
-    <section className="bit-block">
-     <h3>Seguridad y cisterna</h3>
-     {([
-      ["extintores","Extintores posicionados"],
-      ["conos","Área acordonada con conos"],
-      ["tierra","Conexión a tierra verificada"],
-      ["cisternaOk","Marchamos de cisterna OK"],
-     ] as const).map(([key,label])=>(
-      <YesNo
-       key={key}
-       label={label}
-       value={safety[key]}
-       disabled={locked}
-       yesLabel="OK"
-       noLabel="Observación"
-       onChange={v=>onChange({...payload,descarga:{...payload.descarga,seguridad:{...safety,[key]:v}}})}
-      />
-     ))}
-     <button type="button" className={`bit-photo${photos.cisterna?" is-on":""}`} disabled={locked} onClick={()=>onPhoto("cisterna")}>
-      <Camera size={16}/> {photos.cisterna?"Foto de cisterna guardada":"Foto de seguridad / cisterna"}
-     </button>
-    </section>
-   ):null}
-   {step===2?(
-    <div className="bit-stack">
-     {FUELS.map(fuel=>{
-      const row=payload.descarga.muestras[fuel];
-      return (
-       <section key={fuel} className="bit-block">
-        <h3>Muestra {fuel}</h3>
-        <YesNo label="Sedimentos" value={row.sedimentos} disabled={locked} onChange={v=>onChange({...payload,descarga:{...payload.descarga,muestras:{...payload.descarga.muestras,[fuel]:{...row,sedimentos:v}}}})}/>
-        <YesNo label="Agua" value={row.agua} disabled={locked} onChange={v=>onChange({...payload,descarga:{...payload.descarga,muestras:{...payload.descarga.muestras,[fuel]:{...row,agua:v}}}})}/>
-        <label>Color
-         <select value={row.color} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,muestras:{...payload.descarga.muestras,[fuel]:{...row,color:e.target.value}}}})}>
-          <option>OK</option><option>Observación</option>
-         </select>
-        </label>
-       </section>
-      );
-     })}
-    </div>
-   ):null}
-   {step===3?(
-    <section className="bit-block">
-     <h3>Tanques 1–6 e inventario</h3>
-     {[1,2,3,4,5,6].map(n=>{
-      const tank=payload.descarga.tanques[String(n)];
-      return (
-       <div key={n} className="bit-grid-3">
-        <label>Tanque {n}
-         <select value={tank.producto} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,tanques:{...payload.descarga.tanques,[String(n)]:{...tank,producto:e.target.value}}}})}>
-          {TANK_FUELS.map(fuel=><option key={fuel}>{fuel}</option>)}
-         </select>
-        </label>
-        <label>Inicial<input type="number" value={tank.inicial} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,tanques:{...payload.descarga.tanques,[String(n)]:{...tank,inicial:e.target.value}}}})}/></label>
-        <label>Final<input type="number" value={tank.final} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,tanques:{...payload.descarga.tanques,[String(n)]:{...tank,final:e.target.value}}}})}/></label>
-       </div>
-      );
-     })}
-     <div className="bit-grid-2">
-      <label>Lectura inicial<input type="number" value={payload.descarga.inventario.inicial} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,inventario:{...payload.descarga.inventario,inicial:e.target.value}}})}/></label>
-      <label>Recibido RECOPE<input type="number" value={payload.descarga.inventario.recibido} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,inventario:{...payload.descarga.inventario,recibido:e.target.value}}})}/></label>
-      <label>Lectura final<input type="number" value={payload.descarga.inventario.final} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,inventario:{...payload.descarga.inventario,final:e.target.value}}})}/></label>
-      <label>Venta en descarga<input type="number" value={payload.descarga.inventario.ventaDuranteDescarga} disabled={locked} onChange={e=>onChange({...payload,descarga:{...payload.descarga,inventario:{...payload.descarga.inventario,ventaDuranteDescarga:e.target.value}}})}/></label>
-     </div>
-     <div className="bit-grid-2">
-      <div className="bit-metric"><span>Diferencia inicial-final</span><strong>{diffs.inicialFinal.toLocaleString("es-CR")} L</strong></div>
-      <div className="bit-metric"><span>Diferencia inventario</span><strong className={Math.abs(diffs.inventario)>50?"warn":""}>{diffs.inventario>0?"+":""}{diffs.inventario.toLocaleString("es-CR")} L</strong></div>
-     </div>
-    </section>
-   ):null}
   </div>
  );
 }
