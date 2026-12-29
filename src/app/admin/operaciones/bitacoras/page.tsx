@@ -1,12 +1,15 @@
 import Link from "next/link";
-import {Eye,Trash2} from "lucide-react";
+import {Eye} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,Panel,CollapsiblePanel,Empty,Table} from "@/components/admin-ui";
 import {ActionForm} from "@/components/action-form";
 import {OpsNavBar} from "@/components/ops-nav-bar";
 import {OpsDateFilters} from "@/components/ops-date-filters";
-import {assignBitacora,assignBitacoraTemplate,deleteBitacora} from "../../bitacora-actions";
-import {BITACORA_CATALOG,catalogOf,periodLabel,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
+import {BitacoraCatalogDirectory} from "@/components/bitacora-catalog-directory";
+import {BitacoraDeleteButton} from "@/components/bitacora-delete-button";
+import {assignBitacora,assignBitacoraTemplate} from "../../bitacora-actions";
+import {activeBitacoraCatalog,catalogOf,periodLabel,statusLabel,type BitacoraStatus} from "@/lib/bitacoras";
+import {loadBitacoraCatalog} from "@/lib/bitacora-catalog";
 import {dateOnly,dateTime,todayCR} from "@/lib/format";
 
 type Emp={id:string;full_name:string;code:string};
@@ -28,7 +31,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  let to=isDate(params.hasta)?params.hasta:today;
  if(from>to)[from,to]=[to,from];
 
- const [{data,error},{data:employees},{data:templates}]=await Promise.all([
+ const [{data,error},{data:employees},{data:templates},{error:catalogError},catalog]=await Promise.all([
   client.from("bitacora_entries")
    .select("id,kind,run_date,due_at,status,assignee:assigned_employee_id(full_name,code),template:template_id(recurrence,title)")
    .gte("run_date",from)
@@ -37,7 +40,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    .limit(400),
   client.from("employees").select("id,full_name,code").eq("active",true).order("full_name"),
   client.from("bitacora_templates").select("id,title,bitacora_template_items(kind,sort_order)").eq("active",true).order("title"),
+  client.from("bitacora_catalog").select("kind").limit(1),
+  loadBitacoraCatalog(client),
  ]);
+ const assignable=activeBitacoraCatalog(catalog);
 
  const staff=(employees??[]) as Emp[];
  const rows=(data??[]) as unknown as Row[];
@@ -52,7 +58,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  });
 
  return <>
-  <Heading title="Bitácoras" description="Cada día, semana, quincena, mes o año guarda su propio registro. Filtrá por fechas para recuperarlo e imprimirlo."/>
+  <Heading title="Bitácoras"/>
   <div className="ops-sticky-chrome">
    <OpsNavBar end={<OpsDateFilters basePath="/admin/operaciones/bitacoras" from={from} to={to}/>}/>
   </div>
@@ -61,6 +67,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <p>Para activar las bitácoras, ejecutá en el SQL Editor de Supabase el archivo <code>supabase/migrations/202612200001_bitacoras_obligatorias.sql</code>.</p>
    </Panel>
   ):<>
+   <Panel title="Bitácoras actuales">
+    <BitacoraCatalogDirectory catalog={catalog} ready={!catalogError}/>
+   </Panel>
    {templateOptions.length?(
     <CollapsiblePanel title="Asignar plantilla de bitácoras" open>
      <p className="muted small">Se asignan todas las bitácoras que pusiste en esa plantilla.</p>
@@ -86,8 +95,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    <CollapsiblePanel title="Asignar bitácora">
     <ActionForm action={assignBitacora} submit="Asignar bitácora">
      <label>Bitácora
-      <select name="kind" required defaultValue="medicion_dispensadores">
-       {BITACORA_CATALOG.map(item=><option key={item.kind} value={item.kind}>{item.number}. {item.title} · {item.frequency}</option>)}
+      <select name="kind" required defaultValue={assignable[0]?.kind??""}>
+       {assignable.map(item=><option key={item.kind} value={item.kind}>{item.number}. {item.title} · {item.frequency}</option>)}
       </select>
      </label>
      <label>Empleado
@@ -103,7 +112,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    <Panel title={`Historial · ${dateOnly(from)}${from===to?"":` → ${dateOnly(to)}`}`}>
     <p className="muted small" style={{marginTop:0}}>Cada período queda como registro independiente. Abrí uno para consultarlo o imprimirlo.</p>
     {!rows.length?<Empty text="No hay bitácoras en este rango. Ampliá las fechas o generá/asigná el período."/>:<Table headers={["Bitácora","Período","Estado","Asignado","Vence","Acción"]}>{rows.map(row=>{
-     const meta=catalogOf(row.kind);
+     const meta=catalogOf(row.kind,catalog);
      const recurrence=row.template?.recurrence;
      return <tr key={row.id}>
       <td>
@@ -117,9 +126,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <td>
        <div className="row-actions">
         <Link className="button" href={`/admin/operaciones/bitacoras/${row.id}`}><Eye size={14} aria-hidden="true"/>Ver / imprimir</Link>
-        {row.status!=="completed"?(
-         <ActionForm action={deleteBitacora} submit="Eliminar" icon={<Trash2 size={14} aria-hidden="true"/>}><input type="hidden" name="id" value={row.id}/></ActionForm>
-        ):null}
+        <BitacoraDeleteButton id={row.id} title={meta?`${meta.number}. ${meta.title}`:row.kind} completed={row.status==="completed"}/>
        </div>
       </td>
      </tr>;

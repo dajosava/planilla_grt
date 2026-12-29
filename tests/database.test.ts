@@ -163,6 +163,105 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   expect(assigned).toBe(2);
   await rpc('ops_delete_bitacora_template',[templateId,'Cierre de tanques']);
  });
+ it('permite asignar la inspección semanal de surtidores',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_surtidores',employee,'2026-12-21',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Inspección semanal','weekly',1080,true,employee,['inspeccion_surtidores']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-23'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_surtidores'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Inspección semanal']);
+ });
+ it('permite asignar la inspección interna mensual de surtidores',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_interna_surtidores',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Inspección interna','monthly',1080,true,employee,['inspeccion_interna_surtidores']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_interna_surtidores'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Inspección interna']);
+ });
+ it('permite asignar el mantenimiento eventual de dispensadores',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['mantenimiento_dispensadores',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Mantenimiento de dispensadores','once',1080,true,employee,['mantenimiento_dispensadores']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'mantenimiento_dispensadores'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Mantenimiento de dispensadores']);
+ });
+ it('permite asignar la revisión mensual de extintores',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_extintores',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Revisión de extintores','monthly',1080,true,employee,['inspeccion_extintores']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_extintores'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Revisión de extintores']);
+ });
+ it('permite asignar la revisión mensual de lámparas de emergencia',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_lamparas',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Revisión de lámparas','monthly',1080,true,employee,['inspeccion_lamparas']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_lamparas'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Revisión de lámparas']);
+ });
+ it('permite asignar la inspección semanal de tanques',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_tanques',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Inspección de tanques','weekly',1080,true,employee,['inspeccion_tanques']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_tanques'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Inspección de tanques']);
+ });
+ it('permite asignar la inspección mensual de componentes internos de tanques',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['inspeccion_interna_tanques',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Inspección interna de tanques','monthly',1080,true,employee,['inspeccion_interna_tanques']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'inspeccion_interna_tanques'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Inspección interna de tanques']);
+ });
+ it('permite asignar el mantenimiento ocasional de tanques',async()=>{
+  await asUser(admin);
+  const bitId=await rpc<string>('ops_assign_bitacora',['mantenimiento_tanques',employee,'2026-12-28',1080]);
+  expect(bitId).toBeTruthy();
+  await rpc('ops_delete_bitacora',[bitId]);
+  const templateId=await rpc<string>('ops_upsert_bitacora_template',[null,'Mantenimiento de tanques','once',1080,true,employee,['mantenimiento_tanques']]);
+  expect(await rpc<number>('ops_assign_bitacora_template',[templateId,employee,'2026-12-28'])).toBe(1);
+  const rows=(await db.query<{kind:string}>('select kind from public.bitacora_entries where template_id=$1',[templateId])).rows;
+  expect(rows).toEqual([{kind:'mantenimiento_tanques'}]);
+  await rpc('ops_delete_bitacora_template',[templateId,'Mantenimiento de tanques']);
+ });
+ it('permite editar y quitar de uso una bitácora del catálogo',async()=>{
+  await asUser(admin);
+  await rpc('ops_save_bitacora_catalog',['limpieza_trampas','Trampas de la estación','Eventos','Cuando se limpia','Control de empresa gestora y certificado.',false]);
+  const row=(await db.query<{title:string;active:boolean}>("select title,active from public.bitacora_catalog where kind='limpieza_trampas'")).rows[0];
+  expect(row).toEqual({title:'Trampas de la estación',active:false});
+  await expect(rpc('ops_assign_bitacora',['limpieza_trampas',employee,'2026-12-28',1080])).rejects.toThrow(/fuera de uso/);
+  await rpc('ops_save_bitacora_catalog',['limpieza_trampas','Limpieza de Trampas','Eventos','Evento','Control de empresa gestora, reciclaje y certificación.',true]);
+  const restored=await rpc<string>('ops_assign_bitacora',['limpieza_trampas',employee,'2026-12-28',1080]);
+  expect(restored).toBeTruthy();
+  await rpc('ops_delete_bitacora',[restored]);
+ });
  it('anónimo y kiosk no leen PII, fotos ni planilla',async()=>{
   await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub','',false);`);
   await expect(db.query('select * from public.employees')).rejects.toThrow();

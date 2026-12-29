@@ -6,8 +6,8 @@ import type {ActionState} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
 import {deleteBitacoraTemplate,saveBitacoraTemplate} from "@/app/admin/bitacora-actions";
 import {
- BITACORA_CATALOG,BITACORA_RECURRENCE_LABEL,BITACORA_RECURRENCES,catalogOf,
- type BitacoraRecurrence,
+ BITACORA_CATALOG,BITACORA_RECURRENCE_LABEL,BITACORA_RECURRENCES,activeBitacoraCatalog,catalogOf,
+ type BitacoraCatalogItem,type BitacoraRecurrence,
 } from "@/lib/bitacoras";
 
 export type BitacoraTemplateItem={
@@ -22,20 +22,22 @@ export type BitacoraTemplateItem={
 
 type Emp={id:string;full_name:string;code:string};
 
-function kindLabels(kinds:string[]){
+function kindLabels(kinds:string[],catalog:BitacoraCatalogItem[]){
  return kinds.map(kind=>{
-  const meta=catalogOf(kind);
+  const meta=catalogOf(kind,catalog);
   return meta?`${meta.number}. ${meta.title}`:kind;
  }).join(" · ");
 }
 
 function Fields({
- employees,template,
+ employees,template,catalog,
 }:{
  employees:Emp[];
  template?:BitacoraTemplateItem;
+ catalog:BitacoraCatalogItem[];
 }){
  const selected=new Set(template?.kinds??[]);
+ const options=catalog.filter(item=>item.active!==false||selected.has(item.kind));
  return (
   <>
    {template?<input type="hidden" name="id" value={template.id}/>:null}
@@ -45,12 +47,12 @@ function Fields({
    <fieldset className="bitacora-kind-picker">
     <legend>Bitácoras de esta plantilla</legend>
     <div className="bitacora-kind-grid">
-     {BITACORA_CATALOG.map(item=>(
+     {options.map(item=>(
       <label key={item.kind} className="bitacora-kind-option">
        <input type="checkbox" name="kinds" value={item.kind} defaultChecked={selected.has(item.kind)}/>
        <span>
         <strong>{item.number}. {item.title}</strong>
-        <small>{item.frequency}</small>
+        <small>{item.active===false?"Fuera de uso":item.frequency}</small>
        </span>
       </label>
      ))}
@@ -81,8 +83,8 @@ function Fields({
  );
 }
 
-export function BitacoraTemplateCreateFields({employees}:{employees:Emp[]}){
- return <Fields employees={employees}/>;
+export function BitacoraTemplateCreateFields({employees,catalog=BITACORA_CATALOG}:{employees:Emp[];catalog?:BitacoraCatalogItem[]}){
+ return <Fields employees={employees} catalog={activeBitacoraCatalog(catalog)}/>;
 }
 
 function DeleteTemplateButton({
@@ -166,10 +168,11 @@ function DeleteTemplateButton({
 }
 
 function EditModal({
- template,employees,onClose,
+ template,employees,catalog,onClose,
 }:{
  template:BitacoraTemplateItem;
  employees:Emp[];
+ catalog:BitacoraCatalogItem[];
  onClose:()=>void;
 }){
  const [state,formAction,pending]=useActionState(saveBitacoraTemplate,{} as ActionState);
@@ -189,7 +192,7 @@ function EditModal({
      <button type="button" className="btn-icon secondary" onClick={onClose} aria-label="Cerrar"><X size={18}/></button>
     </div>
     <form action={formAction} className="form-grid">
-     <Fields employees={employees} template={template}/>
+     <Fields employees={employees} template={template} catalog={catalog}/>
      <div className="form-footer">
       {state.error&&<p role="alert" className="alert error">{state.error}</p>}
       {state.success&&<p role="status" className="alert success">{state.success}</p>}
@@ -204,10 +207,11 @@ function EditModal({
 }
 
 export function BitacoraTemplatesDirectory({
- templates,employees,
+ templates,employees,catalog=BITACORA_CATALOG,
 }:{
  templates:BitacoraTemplateItem[];
  employees:Emp[];
+ catalog?:BitacoraCatalogItem[];
 }){
  const [openId,setOpenId]=useState<string|null>(null);
  const selected=templates.find(item=>item.id===openId)??null;
@@ -222,7 +226,7 @@ export function BitacoraTemplatesDirectory({
       <button key={item.id} type="button" className="employee-dir-row template-dir-row" onClick={()=>setOpenId(item.id)}>
        <span className="employee-dir-main">
         <strong>{item.title}</strong>
-        <small>{item.kinds.length} bitácora{item.kinds.length===1?"":"s"} · {kindLabels(item.kinds)}</small>
+        <small>{item.kinds.length} bitácora{item.kinds.length===1?"":"s"} · {kindLabels(item.kinds,catalog)}</small>
         <small>{recurrence} · vence a los {item.due_offset_minutes} min</small>
        </span>
        <span className="employee-dir-meta muted small">
@@ -234,7 +238,7 @@ export function BitacoraTemplatesDirectory({
     })}
    </div>
    {selected?(
-    <EditModal key={selected.id} template={selected} employees={employees} onClose={()=>setOpenId(null)}/>
+    <EditModal key={selected.id} template={selected} employees={employees} catalog={catalog} onClose={()=>setOpenId(null)}/>
    ):null}
   </>
  );

@@ -7,6 +7,7 @@ import {PrintButton} from "@/components/print-button";
 import {BitacoraPrintSheet} from "@/components/bitacora-print-sheet";
 import {BitacoraOfficeForm} from "@/components/bitacora-office-form";
 import {catalogOf,type BitacoraKind,type BitacoraPayload} from "@/lib/bitacoras";
+import {loadBitacoraCatalog} from "@/lib/bitacora-catalog";
 
 export default async function Page({params}:{params:Promise<{id:string}>}){
  const {client}=await requireRole("admin");
@@ -21,8 +22,11 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
   signature_supervisor:string|null;
   assigned_employee_id:string;
  };
- const {data:employee}=await client.from("employees").select("full_name,code").eq("id",entry.assigned_employee_id).maybeSingle();
- const meta=catalogOf(entry.kind);
+ const [{data:employee},catalog]=await Promise.all([
+  client.from("employees").select("full_name,code").eq("id",entry.assigned_employee_id).maybeSingle(),
+  loadBitacoraCatalog(client),
+ ]);
+ const meta=catalogOf(entry.kind,catalog);
  const photos=(data.photos??{}) as Record<string,string>;
 
  return <>
@@ -51,6 +55,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
    signatureEmployee={entry.signature_employee}
    signatureSupervisor={entry.signature_supervisor}
    photos={photos}
+   catalog={catalog}
   />
  </>;
 }

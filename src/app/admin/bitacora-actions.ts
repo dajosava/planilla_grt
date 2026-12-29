@@ -2,7 +2,7 @@
 import {revalidatePath} from "next/cache";
 import {z} from "zod";
 import {requireRole} from "@/lib/auth";
-import {BITACORA_KINDS,BITACORA_RECURRENCES} from "@/lib/bitacoras";
+import {BITACORA_FILTERS,BITACORA_KINDS,BITACORA_RECURRENCES} from "@/lib/bitacoras";
 import type {ActionState} from "@/components/action-form";
 
 function failure(error:unknown):ActionState{
@@ -12,7 +12,7 @@ function failure(error:unknown):ActionState{
 
 function dbError(error:{message:string;code?:string}|null){
  if(!error)return;
- if(error.code==="P0001"||/Bitácora|No autorizado|Empleado|estación|Vencimiento|Seguimiento|Firma|Plantilla|Recurrencia|confirmación|nombre|Agregá/i.test(error.message)){
+ if(error.code==="P0001"||/Bitácora|No autorizado|Empleado|estación|Vencimiento|Seguimiento|Firma|Plantilla|Recurrencia|confirmación|nombre|Agregá|Categoría|frecuencia|descripción|fuera de uso/i.test(error.message)){
   throw new Error(error.message);
  }
  throw new Error("No se pudo guardar. Revisa los datos o aplicá la migración de bitácoras.");
@@ -47,6 +47,29 @@ export async function deleteBitacora(_:ActionState,form:FormData):Promise<Action
   revalidatePath("/admin/operaciones/bitacoras");
   revalidatePath("/operaciones");
   return {success:"Bitácora eliminada."};
+ }catch(e){return failure(e)}
+}
+
+export async function saveBitacoraCatalog(_:ActionState,form:FormData):Promise<ActionState>{
+ const {client}=await requireRole("admin");
+ try{
+  const kind=z.enum(BITACORA_KINDS).parse(form.get("kind"));
+  const title=z.string().trim().min(3).max(120).parse(form.get("title"));
+  const category=z.enum(BITACORA_FILTERS.filter(item=>item!=="Todas") as [string,...string[]]).parse(form.get("category"));
+  const frequency=z.string().trim().min(2).max(40).parse(form.get("frequency"));
+  const description=z.string().trim().min(3).max(280).parse(form.get("description"));
+  const active=form.get("active")==="on"||form.get("active")==="true";
+  const {error}=await client.rpc("ops_save_bitacora_catalog",{
+   p_kind:kind,
+   p_title:title,
+   p_category:category,
+   p_frequency:frequency,
+   p_description:description,
+   p_active:active,
+  });
+  dbError(error);
+  revalidateBitacoras();
+  return {success:active?"Bitácora actualizada.":"Bitácora quitada de uso. El historial se conserva."};
  }catch(e){return failure(e)}
 }
 

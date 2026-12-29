@@ -11,6 +11,7 @@ import {KpiCard} from "@/components/ui/kpi-card";
 import {Badge} from "@/components/ui/badge";
 import type {OpsDashboard} from "@/lib/ops";
 import {catalogOf} from "@/lib/bitacoras";
+import {loadBitacoraCatalog} from "@/lib/bitacora-catalog";
 import {todayCR,titleCaseName} from "@/lib/format";
 
 function addDays(iso:string,n:number){
@@ -43,13 +44,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  if(error)throw new Error(error.message.includes("rango")||error.message.includes("fecha")?error.message:"No se pudo cargar el dashboard de operaciones");
  const dash=data as OpsDashboard;
 
- const [{data:tasksRaw},{data:bitRaw}]=await Promise.all([
+ const [{data:tasksRaw},{data:bitRaw},catalog]=await Promise.all([
   client.from("tasks")
    .select("id,title,area,status,due_at,run_date,assignee:assigned_employee_id(full_name,code)")
    .gte("run_date",from).lte("run_date",to).order("due_at",{ascending:true}).limit(100),
   client.from("bitacora_entries")
    .select("id,kind,status,due_at,run_date,assignee:assigned_employee_id(full_name,code)")
    .gte("run_date",from).lte("run_date",to).order("due_at",{ascending:true}).limit(100),
+  loadBitacoraCatalog(client),
  ]);
 
  const taskItems:BoardTask[]=(tasksRaw??[]).map(t=>{
@@ -67,7 +69,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  });
 
  const bitItems:BoardTask[]=(bitRaw??[]).map(b=>{
-  const meta=catalogOf(String(b.kind??""));
+  const meta=catalogOf(String(b.kind??""),catalog);
   const raw=b.assignee as BoardTask["assignee"]|BoardTask["assignee"][]|null;
   const assignee=Array.isArray(raw)?raw[0]??null:raw;
   return {

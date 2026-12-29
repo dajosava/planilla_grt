@@ -923,6 +923,7 @@ textarea{min-height:95px;resize:vertical}
   max-height:min(420px,55vh);overflow:auto;border:1px solid var(--border);border-radius:12px;
   background:var(--bg-app);min-width:0;scrollbar-width:thin;padding:8px;display:flex;flex-direction:column;gap:8px;
 }
+.directory-scroll > *{flex:0 0 auto}
 .directory-box{
   border:1px solid var(--border);border-radius:12px;background:var(--bg-app);
   min-width:0;overflow:hidden;display:flex;flex-direction:column;
@@ -2087,6 +2088,12 @@ body.kiosk-locked{
 .template-active-check-header:focus-within{outline:none;box-shadow:none}
 .modal-form-grid{margin-top:0;align-items:start}
 .modal-form-grid .form-footer{justify-content:flex-end}
+.bit-catalog-form{grid-template-columns:1fr;margin-top:0}
+.bit-catalog-form > label,
+.bit-catalog-form > .muted,
+.bit-catalog-form > .form-footer{grid-column:1/-1}
+.bit-catalog-scroll{max-height:min(560px,68vh)}
+.bit-catalog-scroll .employee-dir-main small:last-child{opacity:.72}
 .template-edit-footer .danger.small-button{margin-right:auto}
 .template-edit-form.contents{display:contents}
 .template-edit-form > label,
@@ -2870,7 +2877,9 @@ button.photo-thumb{
 .bit-card,.bit-head-card,.bit-block,.bit-hose{
   width:100%;max-width:100%;box-sizing:border-box;text-align:left;background:#1c1f24;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;color:#fff;
 }
-.bit-head-card{display:flex;flex-direction:column;gap:12px}
+.bit-head-card,.bit-block{display:flex;flex-direction:column;gap:14px}
+.bit-block>button:not(.wide):not(.bit-photo){align-self:flex-start}
+.bit-block>p,.bit-head-card>p,.bit-stack>p{margin:0}
 .bit-card{
   cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
   overflow:hidden;min-width:0;
@@ -2900,12 +2909,22 @@ button.photo-thumb{
   background:transparent;color:#e4e4e7;border:0;padding:10px 2px;min-height:44px;
 }
 .bit-accordion span{min-width:0;overflow-wrap:anywhere;text-align:left}
-.bit-times,.bit-grid-2,.bit-grid-3,.bit-hose-body{display:grid;gap:8px}
+.bit-times,.bit-grid-2,.bit-grid-3,.bit-hose-body{display:grid;gap:12px}
 .bit-times,.bit-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bit-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bit-form label,.bit-block label,.bit-head-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#a1a1aa}
 .bit-form input,.bit-form textarea,.bit-form select,.bit-block input,.bit-block textarea,.bit-block select,.bit-head-card input{
   width:100%;background:#121417;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;padding:10px;
+}
+.bit-form input:focus,.bit-form select:focus,.bit-form textarea:focus,
+.bit-block input:focus,.bit-block select:focus,.bit-block textarea:focus,
+.bit-head-card input:focus,.dsp-drawer input:focus,.dsp-drawer textarea:focus{
+  border-color:var(--brand-bright);box-shadow:none;
+}
+.bit-form input:focus-visible,.bit-form select:focus-visible,.bit-form textarea:focus-visible,
+.bit-block input:focus-visible,.bit-block select:focus-visible,.bit-block textarea:focus-visible,
+.bit-head-card input:focus-visible,.dsp-drawer input:focus-visible,.dsp-drawer textarea:focus-visible{
+  outline:2px solid var(--green-400);outline-offset:2px;
 }
 .bit-toggle{border-radius:999px;padding:6px 10px;background:rgba(30,201,126,.15);color:#1ec97e;border:1px solid rgba(30,201,126,.4);font-weight:700}
 .bit-toggle.is-yes{background:rgba(245,158,11,.18);color:#f59e0b;border-color:#f59e0b}
@@ -2949,6 +2968,10 @@ button.photo-thumb{
 .bit-sign-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#71717a;font-size:12px}
 .bit-hose{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;overflow:visible}
 .bit-hose-body{display:flex;flex-direction:column;gap:10px;padding:0 0 4px;min-width:0}
+.bit-print table.bit-print-inspect{font-size:9px}
+.bit-print table.bit-print-inspect th{font-size:8.5px;padding:4px}
+.bit-print table.bit-print-inspect td,.bit-print table.bit-print-inspect tbody tr:last-child td{padding:4px;overflow-wrap:anywhere;border-bottom:1px solid #333}
+.bit-print table.bit-print-inspect td:first-child{white-space:nowrap}
 .bit-stepper{background:#1c1f24;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px}
 .bit-print{background:#fff;color:#111;padding:16px;border:1px solid #ddd}
 .bit-print h1,.bit-print p,.bit-print dd,.bit-print dt,.bit-print td,.bit-print th{color:#111}

@@ -1,6 +1,6 @@
 import {
- DISPENSERS,FUELS,HOSES,STATION_PROFILE,TANK_FUELS,catalogOf,emptyPayload,inventoryDiffs,mergePayload,triLabel,
- type BitacoraKind,type BitacoraPayload,
+ DISPENSERS,EXTINTOR_CHECKS,FUELS,HOSES,LAMPARA_CHECKS,STATION_PROFILE,SURTIDOR_CHECKS,SURTIDOR_INTERNAL_CHECKS,TANQUE_CHECKS,TANQUE_INTERNO_CHECKS,TANK_FUELS,catalogOf,emptyPayload,inventoryDiffs,maintenanceTouched,mergePayload,tankMaintenanceTouched,tanqueLabel,triLabel,
+ type BitacoraCatalogItem,type BitacoraKind,type BitacoraPayload,
 } from "@/lib/bitacoras";
 
 type Office={acciones?:string;estado?:string;resultado?:string};
@@ -15,6 +15,7 @@ export function BitacoraPrintSheet({
  signatureEmployee,
  signatureSupervisor,
  photos,
+ catalog,
 }:{
  kind:BitacoraKind;
  runDate:string;
@@ -25,8 +26,9 @@ export function BitacoraPrintSheet({
  signatureEmployee:string|null;
  signatureSupervisor:string|null;
  photos:Record<string,string>;
+ catalog?:BitacoraCatalogItem[];
 }){
- const meta=catalogOf(kind);
+ const meta=catalogOf(kind,catalog);
  const data=mergePayload(emptyPayload(employeeName,runDate),payload);
  const diffs=inventoryDiffs(data);
  return (
@@ -138,6 +140,222 @@ export function BitacoraPrintSheet({
       return <tr key={fuel}><td>{fuel}</td><td>{triLabel(row.presencia)}</td><td>{row.correctiva||"—"}</td></tr>;
      })}</tbody>
     </table>
+   ):null}
+
+   {kind==="inspeccion_surtidores"?(
+    <>
+     <p><strong>Inspección visual externa de surtidores</strong></p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>N.º surtidor / isla</th>
+       {SURTIDOR_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Responsable / firma</th>
+      </tr></thead>
+      <tbody>{DISPENSERS.map(d=>{
+       const row=data.inspeccionSurtidores[String(d)];
+       return <tr key={d}>
+        <td>{data.fecha||runDate}</td>
+        <td>{d}{row.isla?` / ${row.isla}`:""}</td>
+        {SURTIDOR_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{data.responsable||employeeName}</td>
+       </tr>;
+      })}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="inspeccion_interna_surtidores"?(
+    <>
+     <p><strong>Inspección interna del surtidor — Mensual</strong></p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>N.º surtidor / isla</th><th>Componente revisado</th>
+       {SURTIDOR_INTERNAL_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Técnico / empresa</th><th>Firma / referencia de orden</th>
+      </tr></thead>
+      <tbody>{DISPENSERS.map(d=>{
+       const row=data.inspeccionInternaSurtidores[String(d)];
+       return <tr key={d}>
+        <td>{data.fecha||runDate}</td>
+        <td>{d}{row.isla?` / ${row.isla}`:""}</td>
+        <td>{row.componente||"—"}</td>
+        {SURTIDOR_INTERNAL_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{row.tecnico||"—"}</td>
+        <td>{row.referencia||"—"}</td>
+       </tr>;
+      })}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="mantenimiento_dispensadores"?(
+    <>
+     <p><strong>Mantenimiento de dispensadores</strong></p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>N.º surtidor / isla</th><th>Tipo de mantenimiento</th><th>Trabajo / componente atendido</th>
+       <th>Condición detectada</th><th>Repuesto / material</th><th>Técnico / empresa</th>
+       <th>Hora inicio</th><th>Hora final</th><th>Costo (₡)</th><th>Orden / comprobante</th><th>Responsable / firma</th>
+      </tr></thead>
+      <tbody>{DISPENSERS.filter(d=>maintenanceTouched(data.mantenimientoDispensadores[String(d)])).map(d=>{
+       const row=data.mantenimientoDispensadores[String(d)];
+       return <tr key={d}>
+        <td>{data.fecha||runDate}</td>
+        <td>{d}{row.isla?` / ${row.isla}`:""}</td>
+        <td>{row.tipo||"—"}</td>
+        <td>{row.trabajo||"—"}</td>
+        <td>{row.condicion||"—"}</td>
+        <td>{row.repuesto||"—"}</td>
+        <td>{row.tecnico||"—"}</td>
+        <td>{row.horaInicio||"—"}</td>
+        <td>{row.horaFin||"—"}</td>
+        <td>{row.costo||"—"}</td>
+        <td>{row.orden||"—"}</td>
+        <td>{data.responsable||employeeName}</td>
+       </tr>;
+      })}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="inspeccion_extintores"?(
+    <>
+     <p><strong>Bitácora de revisión mensual de extintores</strong></p>
+     <p>Frecuencia mensual. Registrar cada extintor individualmente; usar una fila por equipo. Marcar el estado observado y documentar de inmediato cualquier desviación.</p>
+     <p>Estación de servicio: {STATION_PROFILE.nombre} · Cédula jurídica: {STATION_PROFILE.cedulaJuridica} · Responsable: {data.responsable||employeeName}</p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>Código / N.º de extintor</th><th>Ubicación</th><th>Tipo y capacidad</th>
+       {EXTINTOR_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Responsable / firma</th>
+      </tr></thead>
+      <tbody>{data.inspeccionExtintores.map((row,index)=>(
+       <tr key={`${row.codigo}-${index}`}>
+        <td>{data.fecha||runDate}</td>
+        <td>{row.codigo||"—"}</td>
+        <td>{row.ubicacion||"—"}</td>
+        <td>{row.tipoCapacidad||"—"}</td>
+        {EXTINTOR_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{data.responsable||employeeName}</td>
+       </tr>
+      ))}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="inspeccion_lamparas"?(
+    <>
+     <p><strong>Bitácora de revisión de lámparas de emergencia</strong></p>
+     <p>Frecuencia mensual. Registrar cada lámpara individualmente. Realizar la prueba funcional conforme a las instrucciones del fabricante y sin comprometer la seguridad de las personas.</p>
+     <p>Estación de servicio: {STATION_PROFILE.nombre} · Cédula jurídica: {STATION_PROFILE.cedulaJuridica} · Responsable: {data.responsable||employeeName}</p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>Código / N.º de lámpara</th><th>Ubicación</th>
+       {LAMPARA_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Responsable / firma</th>
+      </tr></thead>
+      <tbody>{data.inspeccionLamparas.map((row,index)=>(
+       <tr key={`${row.codigo}-${index}`}>
+        <td>{row.fecha||data.fecha||runDate}</td>
+        <td>{row.codigo||"—"}</td>
+        <td>{row.ubicacion||"—"}</td>
+        {LAMPARA_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{row.responsable||data.responsable||employeeName}</td>
+       </tr>
+      ))}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="inspeccion_tanques"?(
+    <>
+     <p><strong>Inspección visual exterior del sistema de tanques</strong></p>
+     <p>Frecuencia semanal. Registrar la inspección visual exterior de cada tanque. No realizar ingreso al tanque como parte de estas inspecciones rutinarias.</p>
+     <p>Estación de servicio: {STATION_PROFILE.nombre} · Cédula jurídica: {STATION_PROFILE.cedulaJuridica} · Responsable: {data.responsable||employeeName}</p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>Tanque / producto</th>
+       {TANQUE_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Responsable / firma</th><th>Observaciones</th>
+      </tr></thead>
+      <tbody>{data.inspeccionTanques.map((row,index)=>(
+       <tr key={`${row.numero}-${index}`}>
+        <td>{row.fecha||data.fecha||runDate}</td>
+        <td>{tanqueLabel(row,index)}</td>
+        {TANQUE_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{row.responsable||data.responsable||employeeName}</td>
+        <td>{row.observaciones||"—"}</td>
+       </tr>
+      ))}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="inspeccion_interna_tanques"?(
+    <>
+     <p><strong>Inspección mensual de componentes internos y sistemas accesibles</strong></p>
+     <p>Frecuencia mensual. Registrar la inspección de componentes internos y sistemas accesibles de cada tanque.</p>
+     <p>Estación de servicio: {STATION_PROFILE.nombre} · Cédula jurídica: {STATION_PROFILE.cedulaJuridica} · Responsable: {data.responsable||employeeName}</p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>Tanque / producto</th>
+       {TANQUE_INTERNO_CHECKS.map(c=><th key={c.key}>{c.label}</th>)}
+       <th>Resultado</th><th>Hallazgo / acción correctiva</th><th>Técnico / empresa</th><th>Firma / informe</th>
+      </tr></thead>
+      <tbody>{data.inspeccionInternaTanques.map((row,index)=>(
+       <tr key={`${row.numero}-${index}`}>
+        <td>{row.fecha||data.fecha||runDate}</td>
+        <td>{tanqueLabel(row,index)}</td>
+        {TANQUE_INTERNO_CHECKS.map(c=><td key={c.key}>{triLabel(row[c.key],"OK","Falla")}</td>)}
+        <td>{triLabel(row.resultado,"Conforme","No conforme")}</td>
+        <td>{row.hallazgo||"—"}</td>
+        <td>{row.tecnico||"—"}</td>
+        <td>{row.firmaInforme||data.responsable||employeeName}</td>
+       </tr>
+      ))}</tbody>
+     </table>
+    </>
+   ):null}
+
+   {kind==="mantenimiento_tanques"?(
+    <>
+     <p><strong>Mantenimiento de tanques y componentes asociados</strong></p>
+     <p>Registro ocasional. Completar una fila por cada tanque o componente intervenido.</p>
+     <p>Estación de servicio: {STATION_PROFILE.nombre} · Cédula jurídica: {STATION_PROFILE.cedulaJuridica} · Responsable: {data.responsable||employeeName}</p>
+     <table className="bit-print-inspect">
+      <thead><tr>
+       <th>Fecha</th><th>Tanque / producto</th><th>Tipo de mantenimiento</th><th>Componente intervenido</th>
+       <th>Trabajo realizado</th><th>Condición detectada</th><th>Repuesto / material</th><th>Técnico / empresa</th>
+       <th>Hora inicio / final</th><th>Costo (₡)</th><th>Orden / informe</th><th>Responsable / firma</th>
+      </tr></thead>
+      <tbody>{data.mantenimientoTanques.flatMap((row,index)=>tankMaintenanceTouched(row)?[(
+       <tr key={`${row.numero}-${index}`}>
+        <td>{row.fecha||data.fecha||runDate}</td>
+        <td>{tanqueLabel(row,index)}</td>
+        <td>{row.tipo||"—"}</td>
+        <td>{row.componente||"—"}</td>
+        <td>{row.trabajo||"—"}</td>
+        <td>{row.condicion||"—"}</td>
+        <td>{row.repuesto||"—"}</td>
+        <td>{row.tecnico||"—"}</td>
+        <td>{row.horaInicio||"—"} / {row.horaFin||"—"}</td>
+        <td>{row.costo||"—"}</td>
+        <td>{row.orden||"—"}</td>
+        <td>{row.responsable||data.responsable||employeeName}</td>
+       </tr>
+      )]:[])}</tbody>
+     </table>
+    </>
    ):null}
 
    {Object.keys(photos).length?(

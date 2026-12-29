@@ -1,6 +1,7 @@
 import {redirect} from "next/navigation";
 import {opsToken,type OpsActiveIncident,type OpsTask} from "@/lib/ops";
 import {BITACORA_KINDS,type BitacoraEntry,type BitacoraKind,type BitacoraStatus} from "@/lib/bitacoras";
+import {loadBitacoraCatalog} from "@/lib/bitacora-catalog";
 import {supabaseAnon} from "@/lib/supabase/anon";
 import {configured} from "@/lib/supabase/server";
 import {OpsTerminal} from "./terminal";
@@ -32,10 +33,11 @@ export default async function Page(){
  const token=await opsToken();
  if(!token)redirect("/acceso-tareas");
 
- const [{data},{data:incData},{data:bitData,error:bitError}]=await Promise.all([
+ const [{data},{data:incData},{data:bitData,error:bitError},catalog]=await Promise.all([
   client.rpc("ops_list_my_tasks",{p_token:token}),
   client.rpc("ops_list_active_incidents",{p_token:token}),
   client.rpc("ops_list_my_bitacoras",{p_token:token}),
+  loadBitacoraCatalog(client),
  ]);
  if(!data||data.error)redirect("/acceso-tareas");
 
@@ -54,6 +56,7 @@ export default async function Page(){
    activeIncidents={activeIncidents}
    bitacoras={bitacoras}
    bitacorasReady={bitacorasReady}
+   bitacoraCatalog={catalog}
   />
  );
 }

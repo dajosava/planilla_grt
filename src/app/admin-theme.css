@@ -701,10 +701,19 @@ body:has(.shell) button.abs-panel-toggle,
 body:has(.shell) button.docs-icon-btn,
 body:has(.shell) a.docs-icon-btn,
 body:has(.shell) button.docs-new,
-body:has(.shell) button.cmdk-item,
+body:has(.shell) button.cmdk-item{
+  background:transparent;
+}
 body:has(.shell) button.employee-dir-row,
 body:has(.shell) button.template-dir-row{
-  background:transparent;
+  background:#0F1217;
+  min-height:52px;
+  height:auto;
+  padding:14px 16px;
+  border-radius:12px;
+  align-items:center;
+  font-size:inherit;
+  font-weight:600;
 }
 body:has(.shell) button.emp-sec-btn,
 body:has(.shell) button.emp-sec-btn:hover:not(:disabled){

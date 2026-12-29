@@ -7,7 +7,7 @@ import {BrandLockup} from "@/components/brand-lockup";
 import {BitacoraHub} from "@/components/bitacora-capture";
 import {completeTask,endOpsSession,reportIncident,startOpsSession,syncOpsClientToken,toggleChecklist} from "./actions";
 import type {OpsActiveIncident,OpsTask} from "@/lib/ops";
-import type {BitacoraEntry} from "@/lib/bitacoras";
+import type {BitacoraCatalogItem,BitacoraEntry} from "@/lib/bitacoras";
 
 const PHOTO_W=640,PHOTO_H=480;
 const INCIDENT_POPUP_KEY="grt_ops_incident_popup";
@@ -44,6 +44,7 @@ type Props={
  activeIncidents?:OpsActiveIncident[];
  bitacoras?:BitacoraEntry[];
  bitacorasReady?:boolean;
+ bitacoraCatalog?:BitacoraCatalogItem[];
 };
 
 async function fileToJpegBase64(file:File){
@@ -192,7 +193,7 @@ const EvidenceCapture=forwardRef<EvidenceCaptureHandle,{
  );
 });
 
-export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[],bitacoras=[],bitacorasReady=false}:Props){
+export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIncidents=[],bitacoras=[],bitacorasReady=false,bitacoraCatalog}:Props){
  const router=useRouter();
  const [tab,setTab]=useState<"tasks"|"bitacoras"|"incident">("tasks");
  const [busy,setBusy]=useState(false);
@@ -339,6 +340,7 @@ export function OpsTerminal({needsLogin,tasks,employeeName,employeeCode,activeIn
        entries={bitacoras}
        employeeName={employeeName??"Empleado"}
        ready={bitacorasReady}
+       catalog={bitacoraCatalog}
        onSync={setSyncState}
       />
      ):null}

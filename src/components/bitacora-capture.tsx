@@ -1,18 +1,27 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {
- Camera,ChevronDown,ChevronLeft,ChevronUp,Clock,Droplets,FileCheck2,
- Gauge,Layers,MessageSquareWarning,ShieldCheck,Trash2,Truck,Wrench,
+ Camera,ChevronDown,ChevronLeft,ChevronUp,Clock,Database,Droplets,FileCheck2,
+ Fuel,Gauge,Layers,Lightbulb,MessageSquareWarning,ShieldCheck,Trash2,Truck,Wrench,
 } from "lucide-react";
 import {loadBitacora,saveBitacora,saveBitacoraPhoto} from "@/app/operaciones/actions";
 import {BitacoraSignature} from "@/components/bitacora-signature";
+import {BitacoraDispensers} from "@/components/bitacora-dispensers";
+import {BitacoraInspeccion} from "@/components/bitacora-inspeccion";
+import {BitacoraInspeccionInterna} from "@/components/bitacora-inspeccion-interna";
+import {BitacoraMantenimiento} from "@/components/bitacora-mantenimiento";
+import {BitacoraExtintores} from "@/components/bitacora-extintores";
+import {BitacoraLamparas} from "@/components/bitacora-lamparas";
+import {BitacoraTanques} from "@/components/bitacora-tanques";
+import {BitacoraTanquesMensual} from "@/components/bitacora-tanques-mensual";
+import {BitacoraTanquesMantenimiento} from "@/components/bitacora-tanques-mantenimiento";
 import {
  clearBitacoraDraft,readBitacoraDraft,writeBitacoraDraft,
 } from "@/lib/bitacora-offline";
 import {
  BITACORA_FILTERS,DISPENSERS,FUELS,HOSES,TANK_FUELS,
  catalogOf,dueLabel,emptyPayload,inventoryDiffs,isTriYes,mergePayload,missingFields,progressOf,statusLabel,
- type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,type TriBool,
+ type BitacoraCatalogItem,type BitacoraEntry,type BitacoraFilter,type BitacoraPayload,type BitacoraStatus,type TriBool,
 } from "@/lib/bitacoras";
 
 const PHOTO_W=640,PHOTO_H=480;
@@ -45,6 +54,9 @@ function LogIcon({name}:{name:string}){
  if(name==="Layers")return <Layers {...props}/>;
  if(name==="Trash2")return <Trash2 {...props}/>;
  if(name==="ShieldCheck")return <ShieldCheck {...props}/>;
+ if(name==="Fuel")return <Fuel {...props}/>;
+ if(name==="Lightbulb")return <Lightbulb {...props}/>;
+ if(name==="Database")return <Database {...props}/>;
  return <Gauge {...props}/>;
 }
 
@@ -58,11 +70,13 @@ export function BitacoraHub({
  employeeName,
  ready,
  onSync,
+ catalog,
 }:{
  entries:BitacoraEntry[];
  employeeName:string;
  ready:boolean;
  onSync:(state:"idle"|"local"|"syncing"|"error")=>void;
+ catalog?:BitacoraCatalogItem[];
 }){
  const [filter,setFilter]=useState<BitacoraFilter>("Todas");
  const [openId,setOpenId]=useState<string|null>(null);
@@ -77,6 +91,7 @@ export function BitacoraHub({
    <BitacoraForm
     entry={selected}
     employeeName={employeeName}
+    catalog={catalog}
     onBack={()=>setOpenId(null)}
     onSync={onSync}
    />
@@ -85,7 +100,7 @@ export function BitacoraHub({
 
  const filtered=entries.filter(item=>{
   if(filter==="Todas")return true;
-  return catalogOf(item.kind)?.category===filter;
+  return catalogOf(item.kind,catalog)?.category===filter;
  });
 
  return (
@@ -105,7 +120,7 @@ export function BitacoraHub({
    {!filtered.length?(
     <p className="empty">No tenés bitácoras asignadas en este filtro. Pedile a administración que te asigne la que corresponde.</p>
    ):filtered.map(entry=>{
-    const meta=catalogOf(entry.kind);
+    const meta=catalogOf(entry.kind,catalog);
     if(!meta)return null;
     const payload=mergePayload(emptyPayload(employeeName,entry.run_date),entry.payload);
     const pct=progressOf(entry.kind,payload,entry.has_signature,entry.status);
@@ -134,14 +149,15 @@ export function BitacoraHub({
 }
 
 function BitacoraForm({
- entry,employeeName,onBack,onSync,
+ entry,employeeName,catalog,onBack,onSync,
 }:{
  entry:BitacoraEntry;
  employeeName:string;
+ catalog?:BitacoraCatalogItem[];
  onBack:()=>void;
  onSync:(state:"idle"|"local"|"syncing"|"error")=>void;
 }){
- const meta=catalogOf(entry.kind)!;
+ const meta=catalogOf(entry.kind,catalog)!;
  const locked=entry.status==="completed";
  const [payload,setPayload]=useState<BitacoraPayload>(()=>mergePayload(emptyPayload(employeeName,entry.run_date),entry.payload));
  const [signature,setSignature]=useState<string|null>(null);
@@ -303,7 +319,7 @@ function BitacoraForm({
    </section>
 
    {entry.kind==="medicion_dispensadores"?(
-    <MedicionForm payload={payload} locked={locked} dispenser={dispenser} setDispenser={setDispenser} openHose={openHose} setOpenHose={setOpenHose} photos={photos} onChange={update} onPhoto={pickPhoto}/>
+    <MedicionForm payload={payload} locked={locked} dispenser={dispenser} setDispenser={setDispenser} photos={photos} onChange={update} onPhoto={pickPhoto}/>
    ):null}
    {entry.kind==="reporte_operacional"?(
     <section className="bit-block">
@@ -387,6 +403,84 @@ function BitacoraForm({
     </div>
    ):null}
 
+   {entry.kind==="inspeccion_surtidores"?(
+    <BitacoraInspeccion
+     inspecciones={payload.inspeccionSurtidores}
+     locked={locked}
+     dispenser={dispenser}
+     setDispenser={setDispenser}
+     responsable={payload.responsable}
+     onChange={(d,row)=>update({...payload,inspeccionSurtidores:{...payload.inspeccionSurtidores,[String(d)]:row}})}
+    />
+   ):null}
+
+   {entry.kind==="inspeccion_interna_surtidores"?(
+    <BitacoraInspeccionInterna
+     inspecciones={payload.inspeccionInternaSurtidores}
+     locked={locked}
+     dispenser={dispenser}
+     setDispenser={setDispenser}
+     fecha={payload.fecha}
+     onChange={(d,row)=>update({...payload,inspeccionInternaSurtidores:{...payload.inspeccionInternaSurtidores,[String(d)]:row}})}
+    />
+   ):null}
+
+   {entry.kind==="mantenimiento_dispensadores"?(
+    <BitacoraMantenimiento
+     mantenimientos={payload.mantenimientoDispensadores}
+     locked={locked}
+     dispenser={dispenser}
+     setDispenser={setDispenser}
+     fecha={payload.fecha}
+     responsable={payload.responsable}
+     onChange={(d,row)=>update({...payload,mantenimientoDispensadores:{...payload.mantenimientoDispensadores,[String(d)]:row}})}
+    />
+   ):null}
+
+   {entry.kind==="inspeccion_extintores"?(
+    <BitacoraExtintores
+     extintores={payload.inspeccionExtintores}
+     locked={locked}
+     onChange={rows=>update({...payload,inspeccionExtintores:rows})}
+    />
+   ):null}
+
+   {entry.kind==="inspeccion_lamparas"?(
+    <BitacoraLamparas
+     lamparas={payload.inspeccionLamparas}
+     locked={locked}
+     fecha={payload.fecha}
+     onChange={rows=>update({...payload,inspeccionLamparas:rows})}
+    />
+   ):null}
+
+   {entry.kind==="inspeccion_tanques"?(
+    <BitacoraTanques
+     tanques={payload.inspeccionTanques}
+     locked={locked}
+     fecha={payload.fecha}
+     onChange={rows=>update({...payload,inspeccionTanques:rows})}
+    />
+   ):null}
+
+   {entry.kind==="inspeccion_interna_tanques"?(
+    <BitacoraTanquesMensual
+     tanques={payload.inspeccionInternaTanques}
+     locked={locked}
+     fecha={payload.fecha}
+     onChange={rows=>update({...payload,inspeccionInternaTanques:rows})}
+    />
+   ):null}
+
+   {entry.kind==="mantenimiento_tanques"?(
+    <BitacoraTanquesMantenimiento
+     tanques={payload.mantenimientoTanques}
+     locked={locked}
+     fecha={payload.fecha}
+     onChange={rows=>update({...payload,mantenimientoTanques:rows})}
+    />
+   ):null}
+
    {!locked?(
     <>
      <BitacoraSignature value={signature} onChange={value=>{setSignature(value);persistLocal(payload,value,photos,true);onSync("local");}}/>
@@ -457,10 +551,10 @@ function YesNo({
 }
 
 function MedicionForm({
- payload,locked,dispenser,setDispenser,openHose,setOpenHose,photos,onChange,onPhoto,
+ payload,locked,dispenser,setDispenser,photos,onChange,onPhoto,
 }:{
  payload:BitacoraPayload;locked:boolean;dispenser:number;setDispenser:(n:number)=>void;
- openHose:number|null;setOpenHose:(n:number|null)=>void;photos:Record<string,string>;
+ photos:Record<string,string>;
  onChange:(p:BitacoraPayload)=>void;onPhoto:(slot:string)=>void;
 }){
  return (
@@ -469,34 +563,16 @@ function MedicionForm({
     <label>Aforador<input value={payload.aforador} disabled={locked} onChange={e=>onChange({...payload,aforador:e.target.value})}/></label>
     <label>Vigencia<input type="date" value={payload.vigenciaAforador} disabled={locked} onChange={e=>onChange({...payload,vigenciaAforador:e.target.value})}/></label>
    </div>
-   <div className="bit-tabs">{DISPENSERS.map(d=><button key={d} type="button" className={dispenser===d?"selected":""} onClick={()=>setDispenser(d)}>Disp. {d}</button>)}</div>
-   {HOSES.map(h=>{
-    const key=`${dispenser}-${h}`;
-    const row=payload.mediciones[key];
-    const open=openHose===h;
-    return (
-     <section key={h} className="bit-hose">
-      <button type="button" className="bit-accordion" onClick={()=>setOpenHose(open?null:h)}>
-       <span>Manguera {h} · {row.fuel}</span>
-       {open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
-      </button>
-      {open?(
-       <div className="bit-hose-body">
-        <div className="bit-tabs">{FUELS.map(fuel=><button key={fuel} type="button" className={row.fuel===fuel?"selected":""} disabled={locked} onClick={()=>onChange({...payload,mediciones:{...payload.mediciones,[key]:{...row,fuel}}})}>{fuel}</button>)}</div>
-        <div className="bit-grid-3">
-         {(["m1","m2","m3"] as const).map((field,idx)=>(
-          <label key={field}>Medida {idx+1}<input type="number" step="0.01" value={row[field]} disabled={locked} onChange={e=>onChange({...payload,mediciones:{...payload.mediciones,[key]:{...row,[field]:e.target.value}}})}/></label>
-         ))}
-        </div>
-        <YesNo label="Agua o sedimento" value={row.agua} disabled={locked} onChange={v=>onChange({...payload,mediciones:{...payload.mediciones,[key]:{...row,agua:v}}})}/>
-        <button type="button" className={`bit-photo${photos[`med-${key}`]?" is-on":""}`} disabled={locked} onClick={()=>onPhoto(`med-${key}`)}>
-         <Camera size={16}/> {photos[`med-${key}`]?"Foto adjuntada":"Tomar foto de lectura"}
-        </button>
-       </div>
-      ):null}
-     </section>
-    );
-   })}
+   <BitacoraDispensers
+    mediciones={payload.mediciones}
+    locked={locked}
+    dispenser={dispenser}
+    setDispenser={setDispenser}
+    photos={photos}
+    onPhoto={onPhoto}
+    onUpdate={(key,row)=>onChange({...payload,mediciones:{...payload.mediciones,[key]:row}})}
+    renderAgua={(row,update)=><YesNo label="Agua o sedimento" value={row.agua} disabled={locked} onChange={v=>update({...row,agua:v})}/>}
+   />
   </div>
  );
 }

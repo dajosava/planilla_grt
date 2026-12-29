@@ -7,15 +7,17 @@ import {TemplateCreateFields} from "@/components/templates-directory";
 import {BitacoraTemplateCreateFields} from "@/components/bitacora-templates-directory";
 import {saveTemplate} from "@/app/admin/ops-actions";
 import {saveBitacoraTemplate} from "@/app/admin/bitacora-actions";
+import type {BitacoraCatalogItem} from "@/lib/bitacoras";
 
 type Emp={id:string;full_name:string;code:string};
 type ModalKind="task"|"bitacora"|null;
 
 function CreateModal({
- kind,employees,onClose,
+ kind,employees,catalog,onClose,
 }:{
  kind:Exclude<ModalKind,null>;
  employees:Emp[];
+ catalog?:BitacoraCatalogItem[];
  onClose:()=>void;
 }){
  const action=kind==="task"?saveTemplate:saveBitacoraTemplate;
@@ -62,7 +64,7 @@ function CreateModal({
      {kind==="task"?(
       <TemplateCreateFields employees={employees}/>
      ):(
-      <BitacoraTemplateCreateFields employees={employees}/>
+      <BitacoraTemplateCreateFields employees={employees} catalog={catalog}/>
      )}
      <div className="form-footer">
       {state.error&&<p role="alert" className="alert error">{state.error}</p>}
@@ -80,9 +82,11 @@ function CreateModal({
 export function PlantillaCreateActions({
  employees,
  allowBitacoras=true,
+ catalog,
 }:{
  employees:Emp[];
  allowBitacoras?:boolean;
+ catalog?:BitacoraCatalogItem[];
 }){
  const [open,setOpen]=useState<ModalKind>(null);
 
@@ -103,6 +107,7 @@ export function PlantillaCreateActions({
      key={open}
      kind={open}
      employees={employees}
+     catalog={catalog}
      onClose={()=>setOpen(null)}
     />
    ):null}
