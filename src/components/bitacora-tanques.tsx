@@ -71,7 +71,7 @@ function TankVisual({uid,row,fecha}:{uid:string;row:TanqueInspection;fecha:strin
    <line x1="48" y1="45" x2="48" y2="81" stroke="#FFFFFF" strokeOpacity="0.06" strokeWidth="1"/>
    <line x1="96" y1="45" x2="96" y2="81" stroke="#FFFFFF" strokeOpacity="0.06" strokeWidth="1"/>
    <line x1="34" y1="49" x2="110" y2="49" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="1.6" strokeLinecap="round"/>
-   <text x="72" y="61" textAnchor="middle" fill={prod.color} fontSize="8.5" fontWeight="700" fontFamily="monospace" letterSpacing="0.08em">{prod.short}</text>
+   <text x="72" y="61" textAnchor="middle" fill={prod.color} fontSize="8.5" fontWeight="700" letterSpacing="0.08em">{prod.short}</text>
   </svg>
  );
 }

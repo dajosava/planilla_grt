@@ -97,6 +97,10 @@ export function AdminResumen(){
  const longOpenLabel=data.longOpen===1
   ?"jornada abierta supera"
   :"jornadas abiertas superan";
+ const finishedLabel=data.finishedToday===1?"finalizó":"finalizaron";
+ const companyTone=(company:string)=>company==="Supermercado"?"super":company==="Transporte"?"transporte":"gasolinera";
+ const companyLabel=(company:string)=>company==="Supermercado"?"Super":company;
+ const presentByCompany=data.presentByCompany??[];
 
  return <>
   {alertOpen&&data.longOpen>0?(
@@ -134,15 +138,44 @@ export function AdminResumen(){
      <span>{data.shiftLabel}</span>
     </p>
     <div className="summary-hero-message">
-     <div className="summary-insight">
-      <span>Actividad de hoy</span>
-      <p>{data.insight}</p>
+     <div className="summary-pulse" role="status" aria-label={data.insight}>
+      {data.presentToday?(
+       <>
+        <div className="summary-pulse-marked">
+         <strong>{data.presentToday}</strong>
+         <span>
+          <b>Marcaron hoy</b>
+          <small>De {data.activeCount} activos</small>
+         </span>
+        </div>
+        {presentByCompany.length?(
+         <div className="summary-pulse-mix">
+          <div className="summary-pulse-legend">
+           {presentByCompany.map(item=>(
+            <span key={item.company} className={`is-${companyTone(item.company)}`}>
+             <i aria-hidden="true"/>{companyLabel(item.company)} <b>{item.count}</b>
+            </span>
+           ))}
+          </div>
+          <div className="summary-pulse-bar" aria-hidden="true">
+           {presentByCompany.map(item=>(
+            <i key={item.company} className={`is-${companyTone(item.company)}`} style={{flexGrow:item.count}}/>
+           ))}
+          </div>
+         </div>
+        ):null}
+        <span className="summary-pulse-chip is-working"><i aria-hidden="true"/>{data.currentlyWorking} trabajando</span>
+        <span className="summary-pulse-chip is-done"><i aria-hidden="true"/>{data.finishedToday} {finishedLabel}</span>
+       </>
+      ):(
+       <p className="summary-pulse-empty">Todavía no hay marcaciones registradas hoy.</p>
+      )}
      </div>
     </div>
-   </div>
-   <div className="summary-hero-actions">
-    <Link className="button secondary" href={`/admin/asistencia?desde=${data.today}&hasta=${data.today}`}><CalendarClock size={14} aria-hidden="true"/>Ver asistencia</Link>
-    <Link className="button" href="/admin/operaciones">Ir a operaciones →</Link>
+    <div className="summary-hero-actions">
+     <Link className="button secondary" href={`/admin/asistencia?desde=${data.today}&hasta=${data.today}`}><CalendarClock size={14} aria-hidden="true"/>Ver asistencia</Link>
+     <Link className="button" href="/admin/operaciones">Ir a operaciones →</Link>
+    </div>
    </div>
   </header>
 

@@ -6,6 +6,10 @@ export type AdminResumenPayload={
  dateLabel:string;
  shiftLabel:string;
  insight:string;
+ presentToday:number;
+ presentByCompany:Array<{company:string;count:number}>;
+ currentlyWorking:number;
+ finishedToday:number;
  longOpen:number;
  activeCount:number;
  companySub:string;

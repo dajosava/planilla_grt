@@ -4,7 +4,6 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {Check,ChevronRight,CircleAlert} from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
-import {Badge} from "@/components/ui/badge";
 import {timeOnly,titleCaseName} from "@/lib/format";
 
 export type DashboardSession={
@@ -202,7 +201,7 @@ export function PersonnelDayBoard({
         <td><span className="summary-area-chip">{session.department}</span></td>
         <td className="tabular">{timeOnly(session.startedAt)} → {session.endedAt?timeOnly(session.endedAt):"ahora"}</td>
         <td className="tabular">{durationLabel(session,now)}</td>
-        <td>{!session.endedAt?<Badge tone="approved">Abierta</Badge>:session.adjusted?<Badge tone="pending">Ajustada</Badge>:<Badge tone="late">Cerrada</Badge>}</td>
+        <td><span className={`summary-session-status ${!session.endedAt?"is-open":session.adjusted?"is-adjusted":"is-closed"}`}>{!session.endedAt?"Abierta":session.adjusted?"Ajustada":"Cerrada"}</span></td>
         <td><Link className="summary-row-link" href={`/admin/asistencia?desde=${today}&hasta=${today}&sesion=${session.id}`}>{session.endedAt?"Ver detalle":"Resolver"}</Link></td>
        </tr>
       ))}</tbody>

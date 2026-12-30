@@ -120,8 +120,8 @@ function Cistern({groups,onSelect}:{groups:Group[];onSelect:(i:number)=>void}){
    </g>
    {cols.map(({g,i,x})=>(
     <g key={g.numero}>
-     <text x={i===0?x+3:i===2?x-3:x} y="36" textAnchor="middle" fill={g.color} fontSize="9.5" fontWeight="700" fontFamily="monospace" letterSpacing="0.06em">{g.short}</text>
-     <text x={i===0?x+3:i===2?x-3:x} y="48" textAnchor="middle" fill="#E4E4E7" fontSize="9" fontFamily="monospace" opacity="0.85">{g.delta!=null?`${formatLitros(g.delta)} L`:"— L"}</text>
+     <text x={i===0?x+3:i===2?x-3:x} y="36" textAnchor="middle" fill={g.color} fontSize="9.5" fontWeight="700" letterSpacing="0.06em">{g.short}</text>
+     <text x={i===0?x+3:i===2?x-3:x} y="48" textAnchor="middle" fill="#E4E4E7" fontSize="9" opacity="0.85">{g.delta!=null?`${formatLitros(g.delta)} L`:"— L"}</text>
     </g>
    ))}
    <rect x="26" y="16" width="268" height="4" rx="2" fill="#FFFFFF" fillOpacity="0.18"/>

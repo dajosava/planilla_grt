@@ -85,7 +85,7 @@ function LampVisual({uid,row,fecha}:{uid:string;row:LamparaInspection;fecha:stri
     <line x1="25" y1="66" x2="43" y2="66"/>
    </g>
    <rect x="52" y="55" width="18" height="11" rx="3" fill="#090B0E" stroke="rgba(255,255,255,0.15)" strokeWidth="0.9"/>
-   <text x="61" y="62.5" textAnchor="middle" fill="#A1A1AA" fontSize="5.2" fontWeight="700" fontFamily="monospace">TEST</text>
+   <text x="61" y="62.5" textAnchor="middle" fill="#A1A1AA" fontSize="5.2" fontWeight="700">TEST</text>
    <circle cx="80" cy="60.5" r="3.2" fill={led}/>
    <circle cx="80" cy="60.5" r="5.2" fill={led} fillOpacity="0.22"/>
    <ellipse cx="56" cy="80" rx="34" ry="2.8" fill="#000000" fillOpacity="0.45"/>

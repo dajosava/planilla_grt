@@ -1,9 +1,9 @@
 .lam{display:flex;flex-direction:column;gap:12px;min-width:0}
 .lam-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-.lam-toolbar p{margin:0;font-size:12px;color:#A1A1AA}
+.lam-toolbar p{margin:0;font-size:var(--fs-xs);color:#A1A1AA}
 .lam-toolbar-end{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto}
-.lam-toolbar strong{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:#E4E4E7}
-.lam-fail{display:inline-flex;align-items:center;gap:4px;color:#FB7185;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.lam-toolbar strong{font-size:var(--fs-xs);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:#E4E4E7}
+.lam-fail{display:inline-flex;align-items:center;gap:4px;color:#FB7185;font-size:var(--fs-xs);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .lam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lam-card,.lam-card:hover{
   display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;min-height:0;
@@ -14,18 +14,18 @@
 .lam-card.is-ok,.lam-card.is-ok:hover{background:rgba(16,185,129,.05);border-color:rgba(16,185,129,.32)}
 .lam-card.is-fail,.lam-card.is-fail:hover{background:rgba(244,63,94,.06);border-color:rgba(244,63,94,.38)}
 .lam-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin-bottom:6px}
-.lam-card-top code{font:650 10px var(--font-mono);color:#A1A1AA;letter-spacing:.02em}
+.lam-card-top code{font-family:var(--font);font-weight:var(--fw-semibold);font-size:var(--fs-2xs);line-height:var(--lh-tight);color:#A1A1AA;letter-spacing:var(--ls-normal)}
 .lam-badge{
   display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;
-  font-size:10px;font-weight:650;line-height:1.2;white-space:nowrap;
+  font-size:var(--fs-2xs);font-weight:var(--fw-semibold);line-height:var(--lh-tight);white-space:nowrap;
 }
 .lam-badge.is-pending{background:rgba(255,255,255,.04);color:#71717A;border:1px solid rgba(255,255,255,.07)}
 .lam-badge.is-ok{background:rgba(16,185,129,.15);color:#34D399;border:1px solid rgba(16,185,129,.28)}
 .lam-badge.is-fail{background:rgba(244,63,94,.15);color:#FB7185;border:1px solid rgba(244,63,94,.28)}
 .lam-art{display:block;width:96px;height:74px;margin:2px auto 0;overflow:visible}
 .lam-card:hover .lam-art{transform:scale(1.04)}
-.lam-card strong{display:block;width:100%;margin-top:8px;font-size:13px;font-weight:650;color:#F4F4F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lam-card small{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:3px;font-size:11px;color:#71717A}
+.lam-card strong{display:block;width:100%;margin-top:8px;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:#F4F4F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lam-card small{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:3px;font-size:var(--type-caption);color:#71717A}
 .lam-card small span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lam-add,.lam-add:hover{
   width:100%;min-height:46px;border-radius:12px;background:#1c1f24;border:1px solid rgba(255,255,255,.1);color:#fff;
@@ -46,11 +46,11 @@
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
   padding:16px 18px 14px;border-bottom:1px solid rgba(255,255,255,.07);
 }
-.lam-panel header h3{margin:0;font-size:17px;font-weight:650;color:#F4F4F5}
-.lam-panel header p{margin:3px 0 0;font-size:12px;color:#71717A}
+.lam-panel header h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:#F4F4F5}
+.lam-panel header p{margin:3px 0 0;font-size:var(--fs-xs);color:#71717A}
 .lam-panel-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .lam-all-ok,.lam-all-ok:hover{
-  min-height:34px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
+  min-height:34px;padding:6px 10px;border-radius:8px;font-size:var(--type-control-sm);font-weight:var(--fw-semibold);
   background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#6EE7B7;
 }
 .lam-all-ok:hover{background:rgba(16,185,129,.2);color:#A7F3D0}
@@ -59,7 +59,7 @@
 }
 .lam-close:hover{background:rgba(255,255,255,.06);color:#F4F4F5}
 .lam-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px}
-.lam-body label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#A1A1AA}
+.lam-body label{display:flex;flex-direction:column;gap:6px;font-size:var(--type-label);font-weight:var(--fw-medium);color:#A1A1AA}
 .lam-body input,.lam-body textarea{
   width:100%;min-height:42px;padding:10px 12px;border-radius:10px;
   background:#090B0E;border:1px solid rgba(255,255,255,.08);color:#F4F4F5;
@@ -71,18 +71,18 @@
 .lam-checks{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(9,11,14,.6);padding:0 12px}
 .lam-check{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.05)}
 .lam-check:first-child{border-top:0}
-.lam-check>span{min-width:0;font-size:13px;font-weight:550;color:#E4E4E7}
+.lam-check>span{min-width:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:#E4E4E7}
 .lam-yesno{display:inline-flex;align-items:center;flex:0 0 auto;padding:2px;border-radius:999px;background:#14181F;border:1px solid rgba(255,255,255,.08)}
 .lam-yesno button,.lam-yesno button:hover{
   min-height:30px;min-width:0;margin:0;padding:5px 10px;border:0;border-radius:999px;
-  background:transparent;color:#A1A1AA;font-size:12px;font-weight:650;
+  background:transparent;color:#A1A1AA;font-size:var(--type-control-sm);font-weight:var(--fw-semibold);
 }
 .lam-yesno button:hover{background:rgba(255,255,255,.05);color:#F4F4F5}
 .lam-yesno button.is-ok,.lam-yesno button.is-ok:hover{background:#10B981;color:#09090B}
 .lam-yesno button.is-fail,.lam-yesno button.is-fail:hover{background:#F43F5E;color:#fff}
 .lam-yesno button:disabled{opacity:.55;cursor:not-allowed}
 .lam-result{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.lam-result>span{font-size:13px;font-weight:650;color:#F4F4F5}
+.lam-result>span{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:#F4F4F5}
 .lam-warn{color:#FBBF24}
 .lam-panel footer{
   display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;
@@ -91,11 +91,11 @@
 }
 .lam-cancel,.lam-cancel:hover{
   min-height:40px;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.03);
-  border:1px solid rgba(255,255,255,.08);color:#D4D4D8;font-weight:600;
+  border:1px solid rgba(255,255,255,.08);color:#D4D4D8;font-weight:var(--fw-semibold);
 }
 .lam-cancel:hover{background:rgba(255,255,255,.07);color:#fff}
 .lam-save,.lam-save:hover{
-  min-height:40px;padding:8px 14px;border-radius:10px;background:#34D399;border-color:#34D399;color:#09090B;font-weight:700;
+  min-height:40px;padding:8px 14px;border-radius:10px;background:#34D399;border-color:#34D399;color:#09090B;font-weight:var(--fw-semibold);
 }
 .lam-save:hover{background:#6EE7B7;color:#09090B}
 .lam-remove,.lam-remove:hover{
