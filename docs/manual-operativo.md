@@ -48,6 +48,7 @@ La home pública (`/`) solo ofrece acceso a **Marcación y tareas**. El login ad
 | Empleados | `/admin/empleados` | Alta, edición, PIN, vacaciones, feriados, sociedades |
 | Asistencia | `/admin/asistencia` | Jornadas, alertas, ajustes, horas extra |
 | Vacaciones y ausencias | `/admin/ausencias` | Solicitudes y saldos |
+| Incapacidades | `/admin/incapacidades` | Boletas CCSS e INS, subsidios y reporte mensual |
 | Planilla | `/admin/planilla` | Quincenas, extras, cierre, comprobantes |
 | Historial de pagos | `/admin/planilla/historial` | Consulta histórica |
 | Aguinaldo | `/admin/planilla/aguinaldo` | Corrida de aguinaldo |
@@ -55,6 +56,7 @@ La home pública (`/`) solo ofrece acceso a **Marcación y tareas**. El login ad
 | Incidentes | `/admin/incidentes` | Seguimiento de reportes |
 | Recordatorios | `/admin/recordatorios` | Vencimientos y alarmas |
 | Auditoría | `/admin/auditoria` | Historial de cambios sensibles |
+| Manuales | `/admin/manuales` | Manuales de uso en PDF (catálogo en `src/lib/manuals.ts`) |
 
 Las tres **sociedades / planillas** son: **Gasolinera**, **Supermercado** y **Transporte**. Cada empleado pertenece a una; las quincenas se crean por sociedad.
 
@@ -225,12 +227,39 @@ Se pueden **borrar** entrada o salida con motivo (bloqueado si la planilla del p
 
 **Ruta:** `/admin/ausencias`
 
-- Se registran vacaciones, incapacidades o permisos con fechas.
+- Se registran vacaciones, permisos o ausencias injustificadas con fechas. Las incapacidades tienen su propio módulo.
 - En vacaciones se indican los **días laborables** a descontar del saldo.
 - Quedan **pendientes** hasta que administración aprueba o rechaza.
 - El saldo de vacaciones también se puede ajustar desde Empleados (movimientos con motivo).
 
-No se puede cerrar una planilla si hay ausencias pendientes que bloqueen el cierre (regla de servidor).
+### Ausencias injustificadas
+
+- Al aprobarlas se rebajan los días indicados del adelanto de esa quincena. Cada día vale el salario mensual ÷ 30.42.
+- El sistema propone todos los días del rango, fines de semana incluidos. Podés ajustarlos (por ejemplo 0.5) sin superar el rango.
+- Cada registro debe quedar dentro de una sola quincena.
+- El rebajo tiene como tope el adelanto. La CCSS y el aguinaldo se calculan sobre lo que queda.
+- La colilla muestra el adelanto completo y una línea negativa «Rebajo por ausencia injustificada (N días)».
+- A los empleados pagados por horas no se les aplica rebajo adicional.
+- Una ausencia aprobada se puede anular desde el historial mientras la quincena no esté cerrada.
+
+No se puede cerrar una quincena si tiene ausencias injustificadas pendientes.
+
+### Incapacidades CCSS e INS
+
+**Ruta:** `/admin/incapacidades`
+
+Guía paso a paso con capturas: [Manual del módulo de Incapacidades](manual-incapacidades/manual-incapacidades.pdf).
+
+- Se registra tipo, número de boleta, fechas y, opcionalmente, el comprobante (PDF o imagen de hasta 4 MB, visible solo para administración).
+- Cada día vale el salario mensual ÷ 30. Cuentan todos los días de la boleta y se reparten entre quincenas.
+- **CCSS:** días 1 a 3, subsidio patronal del 50%. Desde el día 4, estimado externo del 60%.
+- **INS:** sin subsidio patronal. Estimado externo del 60% hasta el día 45; después, 100% del salario mínimo diario indicado más 67% del excedente.
+- Si hubo otra boleta del mismo tipo en los 30 días previos, hay que indicar si es un caso nuevo o una prórroga. La prórroga continúa el conteo.
+- Al aprobar se rebaja el salario y se suma el subsidio patronal al neto. El subsidio no paga CCSS ni cuenta para aguinaldo.
+- Las marcas durante una incapacidad generan una alerta y no producen pago automático.
+- Las deducciones manuales no pueden superar el salario de la quincena.
+- Una incapacidad pendiente impide cerrar la quincena. Se puede anular mientras ninguna quincena afectada se haya cerrado después de aprobarla.
+- No aplica a licencias de maternidad. Las incapacidades registradas antes de este módulo quedan como «sin clasificar» y no afectan la planilla.
 
 ---
 

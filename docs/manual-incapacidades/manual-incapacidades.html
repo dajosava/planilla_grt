@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual del módulo de Incapacidades · Gasolinera Río Tempisque</title>
+<style>
+@page{size:A4;margin:14mm 15mm 16mm}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:10.5pt/1.5 "Segoe UI",Arial,sans-serif;color:#2b2b2e}
+@media screen{body{background:#e9e9ea}.page{background:#fff;width:210mm;margin:8mm auto;padding:14mm 15mm;box-shadow:0 2px 10px #0002}}
+.page{break-after:page}
+.page:last-child{break-after:auto}
+h1{font-size:30pt;line-height:1.1;margin:0 0 4mm;color:#2f2b2e}
+h2{font-size:17pt;line-height:1.2;margin:0 0 3mm;color:#2f2b2e;padding-bottom:2mm;border-bottom:2.5px solid #f5a01a}
+h2 span{color:#1f9a3a;margin-right:2mm}
+h2.later{margin-top:7mm}
+h3{font-size:12pt;margin:5mm 0 1.5mm;color:#1b7f33;break-after:avoid}
+p{margin:0 0 2.5mm}
+ul,ol{margin:0 0 3mm;padding-left:6mm}
+li{margin-bottom:1mm}
+figure{margin:3mm auto 4mm;break-inside:avoid}
+figure img{display:block;width:100%;border-radius:6px;border:1px solid #cfcfd2}
+figcaption{font-size:8.8pt;color:#666;margin-top:1.2mm;text-align:center}
+table{width:100%;border-collapse:collapse;margin:2mm 0 3.5mm;font-size:9.8pt;line-height:1.38;break-inside:avoid}
+th{background:#3a3538;color:#fff;text-align:left;padding:1.6mm 2.4mm;font-weight:600}
+td{padding:1.4mm 2.4mm;border-bottom:1px solid #e0e0e2;vertical-align:top}
+tr:nth-child(even) td{background:#f7f6f5}
+td:first-child{font-weight:600}
+.n{text-align:right;white-space:nowrap}
+.note,.warn{border-left:4px solid #1f9a3a;background:#eef7f0;padding:2.2mm 3.5mm;margin:3mm 0;border-radius:0 5px 5px 0;break-inside:avoid}
+.warn{border-color:#f5a01a;background:#fff5e5}
+.note p:last-child,.warn p:last-child,.note ul:last-child,.warn ul:last-child{margin-bottom:0}
+.k{display:inline-block;width:5.4mm;height:5.4mm;border-radius:50%;background:#ffb020;color:#1a1200;font:800 9pt/5.4mm Arial;text-align:center}
+.steps td:first-child{width:9mm;text-align:center}
+.steps td:nth-child(2){font-weight:600;width:38mm}
+.flow{display:flex;gap:2mm;margin:4mm 0}
+.flow div{flex:1;background:#3a3538;color:#fff;border-radius:6px;padding:3mm;font-size:9.5pt;line-height:1.35}
+.flow b{display:block;color:#ffb020;font-size:11pt;margin-bottom:1mm}
+.cover{text-align:left}
+.cover .logo{width:75mm;display:block;margin:10mm 0 12mm}.cover .toc li{margin-bottom:2.5mm}
+.kicker{color:#1f9a3a;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10pt;margin-bottom:2mm}
+.lead{font-size:12.5pt;color:#555}
+.toc{columns:2;column-gap:10mm;margin-top:3mm}
+.toc a{color:inherit;text-decoration:none}
+.small{font-size:9pt;color:#666}
+.w80{width:80%}.w75{width:75%}.w70{width:70%}.w88{width:88%}
+</style>
+</head>
+<body>
+
+<section class="page cover">
+ <img class="logo" src="img/logo.png" alt="Gasolinera Río Tempisque">
+ <p class="kicker">Manual de usuario · Administración</p>
+ <h1>Módulo de Incapacidades</h1>
+ <p class="lead">Cómo registrar, aprobar y revisar las incapacidades de la CCSS y del INS, y cómo se reflejan en la planilla quincenal.</p>
+
+ <div class="flow">
+  <div><b>1. Registrar</b>Copiá los datos de la boleta en Incapacidades.</div>
+  <div><b>2. Aprobar</b>Revisá el cálculo y pulsá «Aprobar y aplicar».</div>
+  <div><b>3. Revisar planilla</b>Confirmá el rebajo y el subsidio antes de cerrar.</div>
+  <div><b>4. Reportar</b>Descargá el reporte mensual para contabilidad.</div>
+ </div>
+
+ <h3>Contenido</h3>
+ <ol class="toc">
+  <li><a href="#s1">Para qué sirve y cómo calcula</a></li>
+  <li><a href="#s2">Entrar al módulo</a></li>
+  <li><a href="#s3">Registrar una incapacidad</a></li>
+  <li><a href="#s4">Entender el cálculo</a></li>
+  <li><a href="#s5">Aprobar una incapacidad</a></li>
+  <li><a href="#s6">Anular o corregir</a></li>
+  <li><a href="#s7">Prórrogas</a></li>
+  <li><a href="#s8">Casos especiales</a></li>
+  <li><a href="#s9">Asistencia y marcas</a></li>
+  <li><a href="#s10">Revisar la planilla</a></li>
+  <li><a href="#s11">Comprobante de pago</a></li>
+  <li><a href="#s12">Reporte mensual y calculadora</a></li>
+  <li><a href="#s13">Mensajes frecuentes</a></li>
+ </ol>
+
+ <div class="note"><p><b>Lo más importante:</b> registrar una boleta todavía no cambia el pago. El rebajo y el subsidio entran a la planilla cuando la aprobás.</p></div>
+ <p class="small">Diciembre de 2026. Los nombres, números de boleta y montos que aparecen en las capturas son ejemplos ficticios. El formato de las fechas y el texto del botón para elegir archivos pueden variar según el idioma del navegador.</p>
+</section>
+
+<section class="page" id="s1">
+ <h2><span>1</span>Para qué sirve y cómo calcula</h2>
+ <p>En este módulo se guardan las boletas de incapacidad del personal. El sistema calcula cuánto salario se rebaja en cada quincena, cuánto subsidio le corresponde pagar a la empresa y una estimación de lo que pagará la CCSS o el INS.</p>
+
+ <table>
+  <tr><th></th><th>Incapacidad CCSS</th><th>Incapacidad INS</th></tr>
+  <tr><td>Cuándo se usa</td><td>Enfermedad o accidente no laboral.</td><td>Accidente laboral o enfermedad profesional.</td></tr>
+  <tr><td>Lo que paga la empresa</td><td>50% del salario diario en los días 1, 2 y 3.</td><td>Nada. No hay subsidio patronal.</td></tr>
+  <tr><td>Lo que paga la institución (estimado)</td><td>60% del salario diario desde el día 4.</td><td>60% del día 1 al 45. Desde el día 46, el 100% del salario mínimo diario más el 67% de lo que exceda ese mínimo.</td></tr>
+ </table>
+
+ <h3>Reglas generales</h3>
+ <ul>
+  <li><b>Valor del día:</b> salario mensual dividido entre 30.</li>
+  <li><b>Días que cuentan:</b> todos los días de la boleta, de la fecha inicial a la final, incluidos descansos y feriados.</li>
+  <li><b>Rebajo:</b> el salario de esos días se resta del adelanto de la quincena.</li>
+  <li><b>Subsidio patronal:</b> se suma al neto que recibe el empleado. No paga cargas de la CCSS ni cuenta para el aguinaldo.</li>
+  <li><b>Subsidio externo:</b> es solo informativo. Lo paga directamente la CCSS o el INS y no se incluye en el pago de la empresa.</li>
+  <li><b>Horas:</b> los días de incapacidad no generan automáticamente horas extra ni pago de feriado.</li>
+ </ul>
+
+ <h3>Ejemplo con un salario mensual de ₡450 000 y 5 días</h3>
+ <p>El salario diario es ₡15 000 y el salario de los 5 días es ₡75 000.</p>
+ <table>
+  <tr><th>Concepto</th><th class="n">CCSS</th><th class="n">INS</th></tr>
+  <tr><td>Rebajo de salario</td><td class="n">₡75 000</td><td class="n">₡75 000</td></tr>
+  <tr><td>Subsidio patronal</td><td class="n">₡22 500 (3 × ₡7 500)</td><td class="n">₡0</td></tr>
+  <tr><td>Subsidio externo estimado</td><td class="n">₡18 000 (2 × ₡9 000)</td><td class="n">₡45 000 (5 × ₡9 000)</td></tr>
+  <tr><td>Monto no cubierto</td><td class="n">₡34 500</td><td class="n">₡30 000</td></tr>
+ </table>
+
+ <div class="warn"><p><b>Licencias de maternidad:</b> tienen un régimen distinto. No las registrés en este módulo.</p><p>El monto real que paga la CCSS o el INS depende de los salarios reportados y de los requisitos de cada institución. Ante dudas sobre un caso, consultá con el contador.</p></div>
+</section>
+
+<section class="page" id="s2">
+ <h2><span>2</span>Entrar al módulo</h2>
+ <p>Iniciá sesión como administrador y elegí <b>Incapacidades</b> en el menú lateral, dentro de la sección Administración. También podés buscarla con <b>Ctrl + K</b>.</p>
+ <figure><img src="img/01-inicio.jpg" alt="Pantalla principal de Incapacidades"><figcaption>Pantalla principal del módulo.</figcaption></figure>
+ <table class="steps">
+  <tr><td><span class="k">1</span></td><td>Menú</td><td>Abre el módulo.</td></tr>
+  <tr><td><span class="k">2</span></td><td>Resumen</td><td>Total de registros, cuántos están pendientes y cuántas incapacidades aprobadas cubren el día de hoy.</td></tr>
+  <tr><td><span class="k">3</span></td><td>Filtros</td><td>Muestran en el historial todas, solo las pendientes, solo CCSS o solo INS.</td></tr>
+  <tr><td><span class="k">4</span></td><td>Formulario</td><td>Aquí se registra la boleta. Pulsá el encabezado para plegarlo o desplegarlo.</td></tr>
+ </table>
+ <p>Más abajo están el <b>Historial de incapacidades</b>, el <b>Reporte mensual</b> y la <b>Calculadora de incapacidades</b>.</p>
+</section>
+
+<section class="page">
+ <h3 style="margin-top:0">Si empezaste en Vacaciones y ausencias</h3>
+ <p>Al elegir «Incapacidad CCSS» o «Incapacidad INS» en ese módulo aparece el botón <b>Continuar en Incapacidades</b>. Te lleva al formulario correcto con el empleado, el tipo y las fechas ya completados. La boleta se guarda una sola vez, en Incapacidades.</p>
+ <figure><img src="img/02-desde-ausencias.jpg" alt="Acceso desde Vacaciones y ausencias"><figcaption>Acceso alterno desde Vacaciones y ausencias.</figcaption></figure>
+ <div class="note"><p><b>Registros anteriores:</b> las incapacidades anotadas antes de existir este módulo aparecen en Vacaciones y ausencias como «Incapacidad (sin clasificar)» y no afectan la planilla. Si alguna debe aplicarse, registrala de nuevo aquí.</p></div>
+
+ <h2 class="later" id="s3"><span>3</span>Registrar una incapacidad</h2>
+ <p>Tené a mano la boleta y completá el formulario <b>Registrar incapacidad</b>.</p>
+ <figure class="w80"><img src="img/03-formulario.jpg" alt="Formulario de registro"><figcaption>Formulario completo para una incapacidad CCSS de 5 días.</figcaption></figure>
+</section>
+
+<section class="page">
+ <table class="steps">
+  <tr><th></th><th>Campo</th><th>Qué hacer</th></tr>
+  <tr><td><span class="k">1</span></td><td>Empleado</td><td>Elegí a la persona. Solo aparecen empleados activos. El sistema toma el salario de su ficha.</td></tr>
+  <tr><td><span class="k">2</span></td><td>Tipo de incapacidad</td><td>Elegí CCSS o INS según la institución que emitió la boleta. Debajo se resume la regla que se aplicará.</td></tr>
+  <tr><td><span class="k">3</span></td><td>Fecha inicial</td><td>Primer día que indica la boleta.</td></tr>
+  <tr><td><span class="k">4</span></td><td>Fecha final</td><td>Último día incluido. Arriba a la derecha aparece el total de días. Comprobá que coincida con la boleta.</td></tr>
+  <tr><td><span class="k">5</span></td><td>Número de boleta</td><td>Obligatorio. No se puede repetir para el mismo empleado y tipo.</td></tr>
+  <tr><td><span class="k">6</span></td><td>Continuidad</td><td>Dejá «Incapacidad nueva» si es un caso nuevo. Si prolonga uno anterior, mirá la sección 7.</td></tr>
+  <tr><td><span class="k">7</span></td><td>Comprobante</td><td>Opcional. Foto o escaneo de la boleta en PDF, JPG, PNG o WEBP, de hasta 4 MB. Solo administración puede descargarlo.</td></tr>
+  <tr><td><span class="k">8</span></td><td>Observaciones</td><td>Opcional. Anotá datos administrativos y evitá escribir diagnósticos.</td></tr>
+  <tr><td><span class="k">9</span></td><td>Registrar</td><td>Guarda la boleta como <b>Pendiente</b>. <b>Limpiar</b> borra lo que escribiste.</td></tr>
+ </table>
+ <p>Al guardar verás el mensaje «Incapacidad registrada. Aprobala en el historial para aplicarla a la planilla.»</p>
+
+ <h2 class="later" id="s4"><span>4</span>Entender el cálculo</h2>
+ <p>Apenas elegís empleado y fechas, el formulario muestra una vista previa.</p>
+ <figure><img src="img/04-calculo.jpg" alt="Vista previa del cálculo"><figcaption>Cálculo de 5 días CCSS con salario mensual de ₡450 000.</figcaption></figure>
+ <ul>
+  <li><b>Salario diario (÷ 30):</b> valor de un día.</li>
+  <li><b>Salario de N días:</b> salario que corresponde a todo el período.</li>
+  <li><b>Subsidio patronal:</b> lo que pagará la empresa en la planilla.</li>
+  <li><b>Subsidio CCSS o INS estimado:</b> referencia de lo que pagará la institución.</li>
+  <li><b>Monto no cubierto:</b> parte del salario que no cubre ninguno de los dos subsidios.</li>
+ </ul>
+</section>
+
+<section class="page">
+ <h3 style="margin-top:0">Cuando la boleta cruza dos quincenas</h3>
+ <p>Registrá la boleta completa una sola vez. El sistema reparte los días y mantiene el orden del conteo. En este ejemplo, del 13 al 17 de diciembre, los días 1 y 2 caen en la primera quincena y el día 3 en la segunda.</p>
+ <figure><img src="img/05-dos-quincenas.jpg" alt="Reparto entre dos quincenas"><figcaption>El subsidio patronal se reparte: ₡15 000 en una quincena y ₡7 500 en la siguiente.</figcaption></figure>
+ <p>Las quincenas del sistema van del último día del mes anterior al 14, y del 15 al penúltimo día del mes.</p>
+
+ <h2 class="later" id="s5"><span>5</span>Aprobar una incapacidad</h2>
+ <p>Buscá la boleta en el <b>Historial de incapacidades</b> y pulsá <b>Revisar</b>. El filtro <b>Pendientes</b> ayuda a encontrarla.</p>
+ <figure><img src="img/06-historial.jpg" alt="Historial de incapacidades"><figcaption>Historial con los tres estados posibles.</figcaption></figure>
+ <table>
+  <tr><th>Estado</th><th>Significado</th></tr>
+  <tr><td>Pendiente</td><td>Guardada, sin efecto en el pago. Impide cerrar la quincena hasta que se apruebe o se anule.</td></tr>
+  <tr><td>Aprobada</td><td>Aplicada a la planilla e incluida en el reporte mensual.</td></tr>
+  <tr><td>Anulada</td><td>Sin efecto. Queda en el historial como constancia.</td></tr>
+ </table>
+</section>
+
+<section class="page">
+ <p>En la ventana de detalle compará los datos con la boleta y pulsá <b>Aprobar y aplicar</b>.</p>
+ <figure><img src="img/07-aprobar.jpg" alt="Detalle de una incapacidad pendiente"><figcaption>Detalle de una boleta pendiente.</figcaption></figure>
+ <ul>
+  <li>Si la quincena ya está creada y sigue en borrador, se actualiza en ese momento y el empleado vuelve a quedar pendiente de revisión.</li>
+  <li>Si la quincena todavía no existe, los montos se aplican solos cuando la creés.</li>
+  <li>Al aprobar se usa el salario que el empleado tiene en su ficha en ese momento.</li>
+ </ul>
+ <h3>Agregar o cambiar el comprobante</h3>
+ <p>Desde esta misma ventana podés <b>Descargar comprobante</b>, o elegir un archivo y pulsar <b>Adjuntar</b> o <b>Reemplazar</b>. Cada boleta guarda un solo archivo.</p>
+</section>
+
+<section class="page">
+ <h2 id="s6"><span>6</span>Anular o corregir</h2>
+ <p>Los datos de una boleta guardada no se editan. Para corregir una fecha, el tipo o el número, anulala y registrala de nuevo.</p>
+ <ol>
+  <li>Abrí la boleta desde el historial con <b>Revisar</b> o <b>Ver</b>.</li>
+  <li>Pulsá <b>Anular</b>.</li>
+  <li>Confirmá con <b>Sí, anular</b>. <b>Conservar</b> cancela la acción.</li>
+ </ol>
+ <figure class="w80"><img src="img/08-anular.jpg" alt="Confirmación para anular"><figcaption>Confirmación al anular una incapacidad aprobada.</figcaption></figure>
+ <ul>
+  <li>Al anular una incapacidad aprobada se revierten el rebajo y el subsidio en las quincenas en borrador.</li>
+  <li>No se puede anular si alguna de las quincenas afectadas se cerró después de aprobarla.</li>
+  <li>Si tiene una prórroga, primero hay que anular la prórroga.</li>
+  <li>Una boleta anulada no se puede reactivar. Después de anularla podés volver a usar el mismo número y las mismas fechas.</li>
+ </ul>
+
+ <h2 class="later" id="s7"><span>7</span>Prórrogas</h2>
+ <p>Una prórroga prolonga un caso anterior. El conteo de días sigue donde terminó, así que la empresa no vuelve a pagar los primeros tres días si ya se cubrieron.</p>
+ <p>Si el empleado tuvo otra boleta del mismo tipo que terminó en los 30 días anteriores, el sistema te pide decidir:</p>
+ <figure><img src="img/09-continuidad.jpg" alt="Aviso de continuidad"><figcaption>Aviso cuando existe una boleta reciente.</figcaption></figure>
+ <ul>
+  <li><b>Incapacidad nueva (otro caso):</b> el conteo empieza en el día 1.</li>
+  <li><b>Prórroga de una incapacidad anterior:</b> el conteo continúa.</li>
+ </ul>
+</section>
+
+<section class="page">
+ <p>Al elegir prórroga, seleccioná la <b>Boleta anterior</b>. El sistema indica desde qué día continúa el conteo.</p>
+ <figure class="w80"><img src="img/10-prorroga.jpg" alt="Registro de una prórroga"><figcaption>Prórroga que empieza en el día 6. El subsidio patronal es ₡0 porque los tres primeros días ya pasaron.</figcaption></figure>
+ <ul>
+  <li>La boleta anterior debe ser del mismo empleado y del mismo tipo, y terminar antes de que empiece la prórroga.</li>
+  <li>Cada boleta admite una sola prórroga directa. Si hay varias seguidas, elegí siempre la más reciente.</li>
+  <li>Aprobá primero la boleta anterior y después la prórroga.</li>
+  <li>Si la boleta anterior no está en el sistema, elegí <b>No está registrada en el sistema</b> y escribí en <b>Días previos del mismo caso</b> cuántos días lleva acumulados.</li>
+  <li>También podés marcar una prórroga aunque hayan pasado más de 30 días.</li>
+ </ul>
+ <div class="warn"><p>El plazo de 30 días solo sirve para mostrar el aviso. La decisión de tratar una boleta como prórroga la toma administración. Si tenés dudas, consultá con el contador.</p></div>
+ <h2 class="later" id="s8"><span>8</span>Casos especiales</h2>
+ <h3>Incapacidad del INS de más de 45 días</h3>
+ <p>Aparece el campo opcional <b>Salario mínimo diario (₡)</b>. Pedile al contador el monto vigente. Solo afecta el estimado del INS. Si lo dejás vacío, los días desde el 46 quedan sin estimar y el rebajo de salario se aplica igual.</p>
+ <figure class="w80"><img src="img/11-ins.jpg" alt="Campo de salario mínimo diario"><figcaption>Ejemplo de 50 días del INS. Los ₡12 500 son un valor ilustrativo.</figcaption></figure>
+
+</section>
+
+<section class="page">
+ <h3 style="margin-top:0">Empleados pagados por horas</h3>
+ <p>A ellos no se les hace un rebajo adicional, porque solo cobran las horas trabajadas. Para calcular subsidios, escribí un monto en <b>Salario diario de referencia (₡)</b>. Si lo dejás vacío, la incapacidad queda registrada sin montos.</p>
+ <figure><img src="img/12-por-horas.jpg" alt="Salario diario de referencia"><figcaption>Empleado por horas con una referencia de ₡14 000 diarios.</figcaption></figure>
+ <h3>Boleta con días en una quincena cerrada</h3>
+ <p>Para guardarla tenés que marcar la casilla de confirmación. Los días de la quincena cerrada no se modifican, aunque sí cuentan para el orden de los días. Los días que caen en quincenas abiertas se aplican normalmente. Si hace falta un ajuste por los días cerrados, coordinalo con el contador.</p>
+ <figure><img src="img/13-cerrada.jpg" alt="Confirmación por quincena cerrada"><figcaption>Confirmación obligatoria cuando parte de las fechas ya está cerrada.</figcaption></figure>
+
+ <h3>Fechas que se cruzan</h3>
+ <p>Un empleado no puede tener dos incapacidades vigentes en las mismas fechas. Mientras exista el cruce, el botón <b>Registrar</b> queda deshabilitado. Tampoco se aceptan fechas que coincidan con vacaciones, permisos o ausencias injustificadas aprobadas.</p>
+ <figure><img src="img/14-superpuesta.jpg" alt="Aviso de fechas superpuestas"><figcaption>Aviso de fechas superpuestas.</figcaption></figure>
+
+ <h3>Incapacidad durante toda la quincena</h3>
+ <p>Se rebaja el adelanto completo, aunque la quincena tenga menos de 15 días. El rebajo nunca supera el adelanto. Además, se quitan las horas por no descanso del turno de noche que tuviera cargadas esa quincena.</p>
+
+</section>
+
+<section class="page" id="s9">
+ <h2><span>9</span>Asistencia y marcas</h2>
+ <p>En <b>Asistencia</b> se listan las incapacidades del período consultado como ausencias justificadas. Si alguien marcó durante una incapacidad, aparece una alerta roja.</p>
+ <figure><img src="img/15-asistencia.jpg" alt="Alertas en Asistencia"><figcaption>Alertas que se muestran en Asistencia.</figcaption></figure>
+ <p>La alerta roja también aparece en <b>Incapacidades</b> (últimos 60 días) y en la quincena en borrador de <b>Planilla</b>. Pulsá el nombre del empleado para abrir esa jornada y actuá según el caso:</p>
+ <table>
+  <tr><th>Situación</th><th>Qué hacer</th></tr>
+  <tr><td>La marca fue un error</td><td>Corregila en Asistencia.</td></tr>
+  <tr><td>Las fechas de la boleta están mal</td><td>Anulá la incapacidad y registrala con las fechas correctas.</td></tr>
+  <tr><td>Corresponde pagar esas horas</td><td>Agregalas a mano en el detalle del empleado en Planilla.</td></tr>
+ </table>
+ <p class="small">Con la incapacidad aprobada, esas horas no se pagan automáticamente. La jornada se asigna al día en que empezó.</p>
+
+</section>
+
+<section class="page" id="s10">
+ <h2><span>10</span>Revisar la planilla</h2>
+ <figure><img src="img/16-planilla.jpg" alt="Planilla con incapacidades"><figcaption>Quincena en borrador con incapacidades.</figcaption></figure>
+ <ul>
+  <li>El aviso rojo indica que hay incapacidades pendientes. Aprobalas o anulalas antes de cerrar.</li>
+  <li>En <b>Neto a pagar</b>, «Adelantos» ya viene rebajado y «subsidios» muestra el total patronal.</li>
+  <li>La etiqueta <b>Incapacidad N días</b> identifica a cada empleado con una incapacidad aprobada.</li>
+ </ul>
+ <p>Pulsá sobre el empleado para ver el detalle.</p>
+ <figure class="w80"><img src="img/17-planilla-detalle.jpg" alt="Detalle del empleado en planilla"><figcaption>Resumen de la incapacidad dentro del detalle de planilla.</figcaption></figure>
+</section>
+
+<section class="page">
+ <p>Antes de marcar al empleado como revisado, comprobá:</p>
+ <ul>
+  <li>Que los días y montos coincidan con la boleta.</li>
+  <li>Que las horas extra ya aprobadas no incluyan días de incapacidad. El sistema conserva las que se aprobaron antes.</li>
+  <li>Si corresponden las horas por no descanso del turno de noche cuando la incapacidad cubre solo parte de la quincena.</li>
+  <li>Que las deducciones (CCSS, faltantes, facturas y otras) no superen el salario que queda. El subsidio patronal no amplía ese límite.</li>
+ </ul>
+ <div class="warn"><p>No agregués el subsidio patronal en <b>Otros pagos</b>. El sistema ya lo suma solo, y lo que se anota en ese campo paga CCSS.</p></div>
+
+ <h2 class="later" id="s11"><span>11</span>Comprobante de pago</h2>
+ <p>Abrí <b>Vista previa de comprobantes</b> en un borrador o <b>Comprobantes / PDF</b> en una quincena cerrada. Cuando hay subsidio patronal aparece la columna <b>Subsidio</b>, también en la lista para el banco.</p>
+ <figure><img src="img/18-reporte-pagos.jpg" alt="Reporte de pagos con columna Subsidio"><figcaption>Reporte de pagos. La columna Adelanto ya tiene restado el rebajo.</figcaption></figure>
+</section>
+
+<section class="page">
+ <p>Pulsá sobre un empleado para abrir su comprobante.</p>
+ <figure><img src="img/19-colilla.jpg" alt="Comprobante de pago con incapacidad"><figcaption>Comprobante de pago con 5 días de incapacidad CCSS.</figcaption></figure>
+ <table>
+  <tr><th>Línea</th><th class="n">Monto</th><th>Explicación</th></tr>
+  <tr><td>Adelanto quincenal</td><td class="n">₡225 000</td><td>La mitad del salario mensual.</td></tr>
+  <tr><td>Rebajo por incapacidad CCSS</td><td class="n">−₡75 000</td><td>5 días × ₡15 000.</td></tr>
+  <tr><td>Salario sujeto a cargas sociales</td><td class="n">₡150 000</td><td>Base para calcular la CCSS.</td></tr>
+  <tr><td>Subsidio patronal 50%</td><td class="n">₡22 500</td><td>3 días × ₡7 500.</td></tr>
+  <tr><td>Total Ingresos</td><td class="n">₡172 500</td><td>Salario más subsidio patronal.</td></tr>
+  <tr><td>CCSS (10.83%)</td><td class="n">₡16 245</td><td>Calculada sobre ₡150 000.</td></tr>
+  <tr><td>Neto a Pagar</td><td class="n">₡156 255</td><td>Lo que deposita la empresa.</td></tr>
+ </table>
+ <ul>
+  <li>La nota al pie informa el subsidio externo estimado, que no forma parte del pago.</li>
+  <li>La línea «Salario sujeto a cargas sociales» aparece solo cuando hay subsidio patronal. En una incapacidad del INS se ve únicamente el rebajo y la nota.</li>
+  <li>El archivo <b>CSV para Excel / banco</b> de la quincena cerrada incluye columnas con los días de incapacidad, el rebajo, el salario sujeto a cargas y cada subsidio.</li>
+  <li>En <b>Historial de pagos</b>, el neto indica cuánto subsidio incluye.</li>
+ </ul>
+</section>
+
+<section class="page" id="s12">
+ <h2><span>12</span>Reporte mensual y calculadora</h2>
+ <h3>Reporte mensual</h3>
+ <p>Sirve de apoyo para preparar el reporte a la CCSS. Reúne las incapacidades <b>aprobadas</b> por mes calendario, del día 1 al último del mes.</p>
+ <figure><img src="img/20-reporte-mensual.jpg" alt="Reporte mensual"><figcaption>De una boleta del 29/11 al 03/12, diciembre muestra solo sus 3 días.</figcaption></figure>
+ <ol>
+  <li>Elegí el mes.</li>
+  <li>Elegí una sociedad o dejá <b>Todas las sociedades</b>.</li>
+  <li>Pulsá <b>CSV</b> para descargar el archivo y abrirlo en Excel. Incluye la cédula, la boleta, los días y los montos.</li>
+ </ol>
+ <p class="small">El reporte usa el salario guardado al aprobar la boleta. Si el salario cambió después, los montos pueden diferir de los de la planilla. También incluye los días de quincenas cerradas que no se ajustaron, señalados en la columna Observación del CSV.</p>
+
+ <h3>Calculadora de incapacidades</h3>
+ <p>Está al final de la página. Pulsá su encabezado, elegí el régimen y escribí el salario mensual y los días. Simula una incapacidad nueva y no guarda nada. Es útil para responder consultas del personal.</p>
+ <figure><img src="img/21-calculadora.jpg" alt="Calculadora de incapacidades"><figcaption>Calculadora con el ejemplo de 5 días CCSS.</figcaption></figure>
+</section>
+
+<section class="page" id="s13">
+ <h2><span>13</span>Mensajes frecuentes</h2>
+ <table>
+  <tr><th style="width:46%">Mensaje</th><th>Qué hacer</th></tr>
+  <tr><td>La boleta … ya está registrada para este empleado</td><td>Buscala en el historial. Si hay que rehacerla, anulá primero la existente.</td></tr>
+  <tr><td>Se superpone con la boleta …</td><td>Revisá las fechas o anulá la boleta equivocada.</td></tr>
+  <tr><td>Hay una ausencia o vacaciones aprobadas que se superponen con estas fechas</td><td>Revisá el registro en Vacaciones y ausencias y resolvé el cruce antes de continuar.</td></tr>
+  <tr><td>Hay una incapacidad aprobada que se superpone</td><td>Aparece al aprobar vacaciones u otra ausencia en fechas de incapacidad. Corregí las fechas de uno de los dos registros.</td></tr>
+  <tr><td>Hay una incapacidad reciente. Indicá si esta boleta es nueva o una prórroga</td><td>Elegí una opción en Continuidad.</td></tr>
+  <tr><td>Aprobá primero la incapacidad anterior</td><td>Aprobá la boleta original y luego la prórroga.</td></tr>
+  <tr><td>Anulá primero la prórroga de esta incapacidad</td><td>Anulá desde la prórroga más reciente hacia atrás.</td></tr>
+  <tr><td>Esa incapacidad ya tiene una prórroga</td><td>Elegí como boleta anterior la más reciente del caso.</td></tr>
+  <tr><td>La quincena del … al … ya está cerrada para este empleado</td><td>Si ibas a aprobar, anulá la boleta y registrala marcando la casilla de quincena cerrada. Si ibas a anular una aprobada, consultá el ajuste con el contador.</td></tr>
+  <tr><td>Las deducciones superan el salario bruto total</td><td>Reducí en Planilla los faltantes, facturas u otras deducciones del empleado y volvé a intentar.</td></tr>
+  <tr><td>Hay incapacidades pendientes en esta quincena</td><td>Aprobalas o anulalas y después cerrá la quincena.</td></tr>
+  <tr><td>El comprobante supera 4 MB</td><td>Reducí el tamaño de la foto o del PDF.</td></tr>
+  <tr><td>Una boleta no puede superar 730 días</td><td>Revisá el año de las fechas.</td></tr>
+  <tr><td>El empleado no aparece en la lista</td><td>Verificá en Empleados que esté activo.</td></tr>
+ </table>
+ <div class="note"><p><b>Antes de cada cierre:</b> filtrá por <b>Pendientes</b>, resolvé las alertas de marcas y revisá en Planilla a cada empleado con la etiqueta de incapacidad.</p></div>
+</section>
+</body></html>

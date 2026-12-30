@@ -18,7 +18,7 @@ export type ComprobantePreviewItem={
  employee_email:string;
  email_status:string|null;
  base_cents:number;
- extras_cents:number;
+ extras_cents:number;subsidy_cents?:number;
  ccss_cents:number;
  other_ded_cents:number;
  net_cents:number;
@@ -115,7 +115,7 @@ export function ComprobantesPreview({
   return()=>window.removeEventListener("keydown",onKey);
  },[openId]);
 
- const bankHeaders=["Código","Empleado","Adelanto","Extras","CCSS","Otras ded.","Neto"];
+ const hasSubsidy=items.some(i=>(i.subsidy_cents??0)>0);const bankHeaders=["Código","Empleado","Adelanto","Extras",...(hasSubsidy?["Subsidio"]:[]),"CCSS","Otras ded.","Neto"];
 
  return (
   <>
@@ -136,7 +136,7 @@ export function ComprobantesPreview({
        <td>{i.employee_code}</td>
        <td><strong>{i.employee_name}</strong></td>
        <td>{money(i.base_cents)}</td>
-       <td>{money(i.extras_cents)}</td>
+       <td>{money(i.extras_cents)}</td>{hasSubsidy?<td>{money(i.subsidy_cents??0)}</td>:null}
        <td>{money(i.ccss_cents)}</td>
        <td>{money(i.other_ded_cents)}</td>
        <td>{money(i.net_cents)}</td>
@@ -171,7 +171,7 @@ export function ComprobantesPreview({
         <td>{i.employee_code}</td>
         <td>{i.employee_name}</td>
         <td className="num">{money(i.base_cents)}</td>
-        <td className="num">{money(i.extras_cents)}</td>
+        <td className="num">{money(i.extras_cents)}</td>{hasSubsidy?<td className="num">{money(i.subsidy_cents??0)}</td>:null}
         <td className="num">{money(i.ccss_cents)}</td>
         <td className="num">{money(i.other_ded_cents)}</td>
         <td className="num"><strong>{money(i.net_cents)}</strong></td>
@@ -180,7 +180,7 @@ export function ComprobantesPreview({
      </tbody>
      <tfoot>
       <tr>
-       <td colSpan={6}><strong>Total neto a depositar</strong></td>
+       <td colSpan={bankHeaders.length-1}><strong>Total neto a depositar</strong></td>
        <td className="num"><strong>{money(totalNet)}</strong></td>
       </tr>
      </tfoot>

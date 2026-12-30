@@ -1,5 +1,5 @@
-﻿"use server";
-import {revalidatePath} from "next/cache";import {z} from "zod";import {requireRole} from "@/lib/auth";import {employeeSchema,dateSchema,cedulaSchema,emailSchema,companySchema} from "@/lib/schemas";import {crcToCents,crcToCentsSigned} from "@/lib/payroll";import type {ActionState} from "@/components/action-form";
+"use server";
+import {revalidatePath} from "next/cache";import {z} from "zod";import {requireRole} from "@/lib/auth";import {employeeSchema,dateSchema,cedulaSchema,emailSchema,companySchema} from "@/lib/schemas";import {crcToCents,crcToCentsSigned,fortnightEndOf} from "@/lib/payroll";import type {ActionState} from "@/components/action-form";
 function fields(form:FormData){return Object.fromEntries(form.entries())}
 function failure(error:unknown):ActionState{if(error instanceof z.ZodError)return {error:"Revisa los campos del formulario."};return {error:error instanceof Error?error.message:"No se pudo guardar el registro."};}
 function dbError(error:{message:string;code?:string;details?:string}|null){
@@ -115,8 +115,19 @@ export async function deleteHoliday(_:ActionState,form:FormData):Promise<ActionS
   return {success:`Feriado eliminado: ${date}`};
  }catch(e){return failure(e)}
 }
-export async function createAbsence(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const v=z.object({employee_id:z.uuid(),kind:z.enum(["vacation","sick","permission"]),starts_on:dateSchema,ends_on:dateSchema,vacation_days:z.coerce.number().min(0).max(365),note:z.string().max(1000)}).parse(fields(form));if(v.ends_on<v.starts_on)throw new Error("Revisa las fechas.");if(v.kind==="vacation"&&v.vacation_days<=0)throw new Error("Indica los días laborables de vacaciones que corresponden.");const {error}=await client.from("absences").insert({...v,vacation_days:v.kind==="vacation"?v.vacation_days:0});dbError(error);revalidatePath("/admin/ausencias");return {success:"Ausencia registrada, pendiente de revisión."}}catch(e){return failure(e)}}
-export async function reviewAbsence(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const id=z.uuid().parse(form.get("id"));const status=z.enum(["approved","rejected"]).parse(form.get("status"));const {error}=await client.rpc("review_absence",{p_id:id,p_status:status});dbError(error);revalidatePath("/admin/ausencias");revalidatePath("/admin/empleados");return {success:"Revisión guardada."}}catch(e){return failure(e)}}
+export async function createAbsence(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const {unpaid_days,...v}=z.object({employee_id:z.uuid(),kind:z.enum(["vacation","permission","unjustified"]),starts_on:dateSchema,ends_on:dateSchema,vacation_days:z.coerce.number().min(0).max(365),unpaid_days:z.coerce.number().min(0).max(31).default(0),note:z.string().max(1000)}).parse(fields(form));if(v.ends_on<v.starts_on)throw new Error("Revisa las fechas.");if(v.kind==="vacation"&&v.vacation_days<=0)throw new Error("Indica los días laborables de vacaciones que corresponden.");
+ const unjustified=v.kind==="unjustified";
+ if(unjustified){
+  const span=Math.round((Date.parse(v.ends_on)-Date.parse(v.starts_on))/86400000)+1;
+  if(v.ends_on>fortnightEndOf(v.starts_on))throw new Error("La ausencia cruza dos quincenas. Registrá una ausencia por quincena.");
+  if(unpaid_days<=0||unpaid_days>span)throw new Error(`Indicá entre 0.01 y ${span} días a rebajar.`);
+ }
+ // Solo se envía unpaid_days en este tipo para no depender de la migración en los demás.
+ const {error}=await client.from("absences").insert({...v,vacation_days:v.kind==="vacation"?v.vacation_days:0,...(unjustified?{unpaid_days}:{})});
+ if(unjustified&&error&&(error.code==="PGRST204"||error.code==="42703"||/absences_kind_check/.test(error.message)))throw new Error("Falta aplicar en Supabase la migración 202612290001_unjustified_absences.sql.");
+ dbError(error);revalidatePath("/admin/ausencias");return {success:unjustified?"Ausencia registrada. El rebajo se aplica al aprobarla.":"Ausencia registrada, pendiente de revisión."}}catch(e){return failure(e)}}
+export async function reviewAbsence(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const id=z.uuid().parse(form.get("id"));const status=z.enum(["approved","rejected"]).parse(form.get("status"));const {error}=await client.rpc("review_absence",{p_id:id,p_status:status});dbError(error);revalidatePath("/admin/ausencias");revalidatePath("/admin/empleados");revalidatePath("/admin/planilla");return {success:"Revisión guardada."}}catch(e){return failure(e)}}
+export async function cancelUnjustifiedAbsence(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const id=z.uuid().parse(form.get("id"));const {error}=await client.rpc("cancel_unjustified_absence",{p_id:id});dbError(error);revalidatePath("/admin/ausencias");revalidatePath("/admin/planilla");return {success:"Ausencia anulada."}}catch(e){return failure(e)}}
 export async function correctSession(_:ActionState,form:FormData):Promise<ActionState>{const {client}=await requireRole("admin");try{const v=z.object({session_id:z.uuid(),started_at:z.string().min(16),ended_at:z.string().min(16),break_minutes:z.coerce.number().int().min(0).max(1440),reason:z.string().trim().min(5).max(500)}).parse(fields(form));const start=new Date(v.started_at+":00-06:00");const end=new Date(v.ended_at+":00-06:00");if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||end.getTime()-start.getTime()<v.break_minutes*60000)throw new Error("Revisa las fechas y el descanso.");const {error}=await client.rpc("correct_session",{p_session:v.session_id,p_start:start.toISOString(),p_end:end.toISOString(),p_break:v.break_minutes,p_reason:v.reason});dbError(error);revalidatePath("/admin/asistencia");return {success:"Ajuste guardado. Podés corregir de nuevo si hace falta; las marcaciones originales se conservan."}}catch(e){return failure(e)}}
 export async function createManualSession(_:ActionState,form:FormData):Promise<ActionState>{
  const {client}=await requireRole("admin");
@@ -282,7 +293,7 @@ export async function sendPayrollPayslips(_:ActionState,form:FormData):Promise<A
 
    const position=String((emp as {position?:string}|null)?.position??"");
    const department=String((emp as {department?:string}|null)?.department??company);
-   const {income,deductions}=linesFromPayrollItem(item);
+   const {income,deductions,info}=linesFromPayrollItem(item);
    const mail=buildPayslipEmailHtml({
     companyName:companyTitle,
     employeeName:item.employee_name,
@@ -292,7 +303,7 @@ export async function sendPayrollPayslips(_:ActionState,form:FormData):Promise<A
     section:company,
     periodLabel:periodo,
     income,
-    deductions,
+    deductions,info,
     note:item.note,
    });
 
@@ -376,7 +387,7 @@ export async function sendOnePayslip(_:ActionState,form:FormData):Promise<Action
   const periodo=formatSlipPeriod(run.period_start,run.period_end);
   const position=String((emp as {position?:string}|null)?.position??"");
   const department=String((emp as {department?:string}|null)?.department??company);
-  const {income,deductions}=linesFromPayrollItem(item);
+  const {income,deductions,info}=linesFromPayrollItem(item);
   const mail=buildPayslipEmailHtml({
    companyName:companyTitle,
    employeeName:item.employee_name,
@@ -386,7 +397,7 @@ export async function sendOnePayslip(_:ActionState,form:FormData):Promise<Action
    section:company,
    periodLabel:periodo,
    income,
-   deductions,
+   deductions,info,
    note:item.note,
   });
 

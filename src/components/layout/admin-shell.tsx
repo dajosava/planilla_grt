@@ -4,7 +4,7 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {
  Menu,PanelLeftClose,PanelLeft,Bell,Search,LogOut,
- ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,Zap,
+ ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Stethoscope,Wallet,ScrollText,AlarmClock,FolderOpen,Zap,BookOpen,
 } from "lucide-react";
 import {Avatar} from "@/components/ui/avatar";
 import {AdminBadgesProvider,useAdminBadges,type AdminBadges} from "@/components/admin-badges";
@@ -34,20 +34,24 @@ const groups:{label:string;items:NavItem[]}[]=[
   {href:"/admin/empleados",label:"Empleados",icon:Users},
   {href:"/admin/asistencia",label:"Asistencia",icon:Clock3,badgeKey:"attendance"},
   {href:"/admin/ausencias",label:"Vacaciones y ausencias",icon:ClipboardList},
+  {href:"/admin/incapacidades",label:"Incapacidades",icon:Stethoscope},
   {href:"/admin/planilla",label:"Planilla",icon:Wallet,badgeKey:"ot"},
   {href:"/admin/recordatorios",label:"Recordatorios",icon:AlarmClock,badgeKey:"reminders"},
   {href:"/admin/documentacion",label:"Documentación",icon:FolderOpen},
   {href:"/admin/automatizacion",label:"Automatización",icon:Zap},
   {href:"/admin/auditoria",label:"Auditoría",icon:ScrollText},
  ]},
+ {label:"Ayuda",items:[
+  {href:"/admin/manuales",label:"Manuales",icon:BookOpen},
+ ]},
 ];
 
 const crumbs:Record<string,string>={
  "/admin":"Resumen de personal","/admin/operaciones":"Operaciones","/admin/operaciones/plantillas":"Plantillas de operaciones",
  "/admin/operaciones/tareas":"Tareas","/admin/operaciones/bitacoras":"Bitácoras","/admin/incidentes":"Incidentes","/admin/empleados":"Empleados",
- "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias",
+ "/admin/asistencia":"Asistencia","/admin/ausencias":"Vacaciones y ausencias","/admin/incapacidades":"Incapacidades",
  "/admin/planilla":"Planilla quincenal","/admin/planilla/historial":"Historial de pagos","/admin/planilla/aguinaldo":"Aguinaldo",
- "/admin/recordatorios":"Recordatorios y documentación","/admin/documentacion":"Documentación","/admin/automatizacion":"Automatización","/admin/auditoria":"Auditoría",
+ "/admin/recordatorios":"Recordatorios y documentación","/admin/documentacion":"Documentación","/admin/automatizacion":"Automatización","/admin/auditoria":"Auditoría","/admin/manuales":"Manuales",
 };
 
 export function AdminShell({
@@ -102,7 +106,7 @@ function AdminShellFrame({
   :(trail.at(-1)?.label??"Administración");
  const pageSection=path.startsWith("/admin/operaciones")||path.startsWith("/admin/incidentes")
   ?"Operaciones"
-  :path.startsWith("/admin/planilla/")?"Planilla":"Administración";
+  :path.startsWith("/admin/planilla/")?"Planilla":path==="/admin/manuales"?"Ayuda":"Administración";
 
  return <>
  <div className={`shell${collapsed?" sidebar-collapsed":""}`}>
@@ -156,6 +160,9 @@ function AdminShellFrame({
      <button type="button" className="search-trigger" onClick={()=>setCmdk(true)} aria-label="Buscar (Ctrl K)">
       <Search size={15} aria-hidden="true"/> Buscar… <kbd>Ctrl K</kbd>
      </button>
+     <Link href="/admin/manuales" className="notif-btn" aria-label="Manuales de uso" title="Manuales de uso">
+      <BookOpen size={17} aria-hidden="true"/>
+     </Link>
      <button type="button" className="notif-btn" aria-label={`Notificaciones${notif?`, ${notif}`:""}`} title={notif?`${badges.late} ops · ${badges.incidents} incidentes · ${badges.attendance} asistencia · ${badges.ot} extras planilla · ${badges.reminders} recordatorios`:"Sin alertas"}>
       <Bell size={17}/>{notif>0&&<span className="dot">{notif>9?"9+":notif}</span>}
      </button>

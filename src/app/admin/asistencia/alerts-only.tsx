@@ -1,4 +1,6 @@
+import {Suspense} from "react";
 import Link from "next/link";
+import {IncapacitySection} from "./incapacity-section";
 import {Clock3,SlidersHorizontal} from "lucide-react";
 import {requireRole} from "@/lib/auth";
 import {Heading,CollapsiblePanel,Table,Empty} from "@/components/admin-ui";
@@ -194,6 +196,10 @@ export async function AsistenciaAlertsOnly({employee}:{employee:string}){
     {" "}
     <Link href={clearHref} prefetch={false} className="text-link">Ver todas · Hoy</Link>
    </p>
+
+   <Suspense fallback={null}>
+    <IncapacitySection from={alertWindowFrom} to={today} employee={employee}/>
+   </Suspense>
 
    {alerts.length>0&&(
     <section className="panel attendance-alerts" role="alert">

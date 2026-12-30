@@ -317,6 +317,52 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
 
   await rpc('delete_employee',[hourlyId,'LIM1']);
  });
+ it('rebaja ausencias injustificadas aprobadas de la quincena',async()=>{
+  await asUser(admin);
+  const emp=await rpc<string>('create_employee',['AUS1','Empleado ausente','Transporte','Chofer',60840000,'1234',0,'2026-01-15','501234567','aus1@grt.com']);
+  const hourly=await rpc<string>('create_employee',['AUS2','Empleado horas','Transporte','Chofer',0,'1234',0,'2026-01-15','501234568','aus2@grt.com',243.36,true,true,150000]);
+  const add=async(who:string,from:string,to:string,days:number)=>(await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,unpaid_days) values($1,'unjustified',$2,$3,$4) returning id`,[who,from,to,days])).rows[0].id;
+  const item=async(run:string,who=emp)=>{
+   const r=(await db.query<Record<string,string|boolean>>('select id,base_cents,absence_days,absence_deduction_cents,ccss_cents,net_cents,reviewed from public.payroll_items where run_id=$1 and employee_id=$2',[run,who])).rows[0];
+   return {id:String(r.id),base:Number(r.base_cents),days:Number(r.absence_days),cut:Number(r.absence_deduction_cents),ccss:Number(r.ccss_cents),net:Number(r.net_cents),reviewed:r.reviewed};
+  };
+  await expect(add(emp,'2026-06-14','2026-06-15',2)).rejects.toThrow(/dos quincenas/);
+  await expect(add(emp,'2026-06-29','2026-06-30',2)).rejects.toThrow(/dos quincenas/);
+  await expect(add(emp,'2026-06-10','2026-06-10',2)).rejects.toThrow();
+  // Aprobada antes de crear la quincena (incluye el último día del mes anterior).
+  const first=await add(emp,'2026-05-31','2026-06-01',2);
+  await rpc('review_absence',[first,'approved']);
+  await rpc('review_absence',[await add(hourly,'2026-06-02','2026-06-02',1),'approved']);
+  const run=await rpc<string>('create_payroll_fortnight',['2026-06-01',1,'Transporte']);
+  const full=30420000,day=2000000;
+  const ccss=(b:number)=>Math.round(b*0.1083);
+  expect(await item(run)).toMatchObject({base:full-2*day,days:2,cut:2*day,ccss:ccss(full-2*day),net:full-2*day-ccss(full-2*day)});
+  expect(await item(run,hourly)).toMatchObject({base:0,cut:0});
+  const {id}=await item(run);
+  await rpc('update_payroll_item',[id,0,0,0,0,0,0,'Revisado',true]);
+  await rpc('update_payroll_item',[(await item(run,hourly)).id,0,0,0,0,0,0,'Revisado',true]);
+  await rpc('sync_payroll_ot_from_attendance',[run]);
+  expect((await item(run)).base).toBe(full-2*day);
+  const second=await add(emp,'2026-06-05','2026-06-05',0.5);
+  await expect(rpc('close_payroll',[run])).rejects.toThrow(/injustificadas pendientes/);
+  await rpc('review_absence',[second,'approved']);
+  expect(await item(run)).toMatchObject({base:full-2.5*day,days:2.5,reviewed:false});
+  await asUser(outsider);
+  await expect(rpc('cancel_unjustified_absence',[second])).rejects.toThrow();
+  await asUser(admin);
+  await rpc('cancel_unjustified_absence',[second]);
+  expect(await item(run)).toMatchObject({base:full-2*day,days:2,cut:2*day});
+  await rpc('update_payroll_item',[id,0,0,0,0,0,0,'Revisado',true]);
+  await rpc('close_payroll',[run]);
+  await expect(add(emp,'2026-06-08','2026-06-08',1)).rejects.toThrow(/cerrada/);
+  await expect(rpc('cancel_unjustified_absence',[first])).rejects.toThrow(/cerrada/);
+  // El rebajo nunca supera el adelanto.
+  await rpc('review_absence',[await add(emp,'2026-07-15','2026-07-30',16),'approved']);
+  const run2=await rpc<string>('create_payroll_fortnight',['2026-07-01',2,'Transporte']);
+  expect(await item(run2)).toMatchObject({base:0,cut:full,ccss:0,net:0});
+  await rpc('delete_employee',[emp,'AUS1']);
+  await rpc('delete_employee',[hourly,'AUS2']);
+ });
  it('kiosk reporta presencia del reloj y solo el admin la consulta',async()=>{
   await asUser(kiosk);
   expect(await rpc<{ok:boolean}>('report_kiosk_presence',['tablet-test-01',2,'Reloj marcación','UA-test'])).toMatchObject({ok:true});

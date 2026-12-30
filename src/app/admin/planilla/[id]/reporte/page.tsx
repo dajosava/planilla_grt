@@ -40,7 +40,7 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    String(i.employee_email||"").trim()
    ||String((emp as {email?:string}|null)?.email||"").trim()
   ).toLowerCase();
-  const {income,deductions}=linesFromPayrollItem(i);
+  const {income,deductions,info}=linesFromPayrollItem(i);
   const extras=Number(i.ot_amount_cents??0)
    +Number(i.ot_double_amount_cents??0)
    +Number(i.ot_triple_amount_cents??0)
@@ -56,7 +56,7 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
    employee_email:employeeEmail,
    email_status:i.email_status==null?null:String(i.email_status),
    base_cents:Number(i.base_cents),
-   extras_cents:extras,
+   extras_cents:extras,subsidy_cents:Number(i.employer_subsidy_cents??0),
    ccss_cents:Number(i.ccss_cents??0),
    other_ded_cents:otherDed,
    net_cents:Number(i.net_cents),
@@ -69,7 +69,7 @@ export default async function Report({params}:{params:Promise<{id:string}>}){
     section:company,
     periodLabel:periodo,
     income,
-    deductions,
+    deductions,info,
     note:i.note,
    },
   };

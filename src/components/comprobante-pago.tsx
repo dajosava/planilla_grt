@@ -1,7 +1,11 @@
 import {money} from "@/lib/format";
+import {absenceDaysLabel} from "@/lib/payroll";
+import {externalSubsidyNote,incapacitySummary,type PayrollIncapacity} from "@/lib/incapacities";
 
 export type ComprobanteLine={
  label:string;
+ /** Subsidio patronal: suma al pago pero no es salario sujeto a cargas. */
+ subsidy?:boolean;
  hours?:string|null;
  amountCents:number;
  balanceCents?:number|null;
@@ -17,6 +21,7 @@ export type ComprobantePagoProps={
  periodLabel:string;
  income:ComprobanteLine[];
  deductions:ComprobanteLine[];
+ info?:string;
  note?:string|null;
 };
 
@@ -38,9 +43,10 @@ function padRows(rows:ComprobanteLine[],min=3):ComprobanteLine[]{
 }
 
 export function ComprobantePago({
- companyName,employeeName,employeeCode,department,position,section,periodLabel,income,deductions,note,
+ companyName,employeeName,employeeCode,department,position,section,periodLabel,income,deductions,info,note,
 }:ComprobantePagoProps){
- const incomeRows=padRows(income.filter(r=>r.amountCents>0||r.label));
+ const subsidies=income.filter(r=>r.subsidy);
+ const incomeRows=padRows(income.filter(r=>!r.subsidy&&(r.amountCents>0||r.label)),subsidies.length?0:3);
  const dedRows=padRows(deductions.filter(r=>r.amountCents>0||r.label));
  const totalIncome=income.reduce((s,r)=>s+r.amountCents,0);
  const totalDed=deductions.reduce((s,r)=>s+r.amountCents,0);
@@ -83,6 +89,17 @@ export function ComprobantePago({
         <td className="num">{amount(r.amountCents)}</td>
        </tr>
       ))}
+      {subsidies.length>0&&(
+       <>
+        <tr className="comprobante-subtotal">
+         <td colSpan={2}>Salario sujeto a cargas sociales</td>
+         <td className="num">{money(totalIncome-subsidies.reduce((s,r)=>s+r.amountCents,0))}</td>
+        </tr>
+        {subsidies.map(r=>(
+         <tr key={r.label}><td>{r.label}</td><td className="num"/><td className="num">{amount(r.amountCents)}</td></tr>
+        ))}
+       </>
+      )}
       <tr className="comprobante-total">
        <td colSpan={2}>Total Ingresos</td>
        <td className="num">{money(totalIncome)}</td>
@@ -118,14 +135,17 @@ export function ComprobantePago({
     </table>
    </div>
 
+   {info?<p className="comprobante-note">{info}</p>:null}
    {note?<p className="comprobante-note pre-wrap">{note}</p>:null}
   </section>
  );
 }
 
 /** Arma líneas de ingresos/deducciones desde un ítem de planilla. */
-export function linesFromPayrollItem(i:{
+export function linesFromPayrollItem(i:PayrollIncapacity&{
  base_cents:number;
+ absence_days?:number|null;
+ absence_deduction_cents?:number|null;
  ot_hours?:number|null;
  ot_amount_cents?:number|null;
  ot_double_hours?:number|null;
@@ -144,10 +164,24 @@ export function linesFromPayrollItem(i:{
  shortage_cents?:number|null;
  receipt_cents?:number|null;
  other_deduction_cents?:number|null;
-}):{income:ComprobanteLine[];deductions:ComprobanteLine[]}{
+}):{income:ComprobanteLine[];deductions:ComprobanteLine[];info:string}{
+ // base_cents ya viene rebajado; se muestra el adelanto completo y cada rebajo aparte.
+ const absenceCut=Number(i.absence_deduction_cents||0);
+ const inc=incapacitySummary(i);
  const income:ComprobanteLine[]=[
-  {label:"Adelanto quincenal",hours:"",amountCents:Number(i.base_cents||0)},
+  {label:"Adelanto quincenal",hours:"",amountCents:Number(i.base_cents||0)+absenceCut+inc.cut},
  ];
+ if(absenceCut>0)income.push({
+  label:`Rebajo por ausencia injustificada (${absenceDaysLabel(Number(i.absence_days||0))})`,
+  hours:"",
+  amountCents:-absenceCut,
+ });
+ for(const [type,days,cut] of [
+  ["CCSS",inc.incapacity_ccss_days,inc.incapacity_ccss_deduction_cents],
+  ["INS",inc.incapacity_ins_days,inc.incapacity_ins_deduction_cents],
+ ] as const){
+  if(days>0)income.push({label:`${cut>0?"Rebajo por incapacidad":"Incapacidad"} ${type} (${absenceDaysLabel(days)})`,hours:"",amountCents:cut>0?-cut:0});
+ }
  const otH=Number(i.ot_hours||0);
  const otAmt=Number(i.ot_amount_cents||0);
  if(otH>0||otAmt>0)income.push({label:"Horas extra simples (1.5×)",hours:otH?otH.toFixed(2):"",amountCents:otAmt});
@@ -180,6 +214,10 @@ export function linesFromPayrollItem(i:{
  });
  const other=Number(i.other_pay_cents||0);
  if(other>0)income.push({label:"Otros pagos / comisiones",hours:"",amountCents:other});
+ if(inc.employer_subsidy_cents>0)income.push({
+  label:`Subsidio patronal 50% (${absenceDaysLabel(inc.employer_subsidy_days)})`,
+  hours:"",amountCents:inc.employer_subsidy_cents,subsidy:true,
+ });
 
  const deductions:ComprobanteLine[]=[];
  const ccss=Number(i.ccss_cents||0);
@@ -191,7 +229,7 @@ export function linesFromPayrollItem(i:{
  const otherDed=Number(i.other_deduction_cents||0);
  if(otherDed>0)deductions.push({label:"Otras deducciones",amountCents:otherDed});
 
- return {income,deductions};
+ return {income,deductions,info:externalSubsidyNote(i,money)};
 }
 
 /** Fecha ISO YYYY-MM-DD → DD/MM/YYYY */

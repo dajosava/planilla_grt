@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {requireRole} from "@/lib/auth";
 import {employees} from "@/lib/data";
 import {Heading} from "@/components/admin-ui";
@@ -25,7 +26,7 @@ export default async function Page(){
  const year=Number(todayCR().slice(0,4));
  const [list,{data,error},holidays]=await Promise.all([
   employees(),
-  client.from("absences").select("id,employee_id,kind,starts_on,ends_on,vacation_days,note,status,employees(full_name,department)").order("starts_on",{ascending:false}).limit(100),
+  client.from("absences").select("*,employees(full_name,department)").order("starts_on",{ascending:false}).limit(100),
   loadHolidays(client,[year-1,year,year+1]),
  ]);
  if(error)throw new Error("No se pudieron cargar las ausencias");
@@ -36,6 +37,8 @@ export default async function Page(){
   full_name:titleCaseName(e.full_name),
   department:e.department,
   vacation_balance:Number(e.vacation_balance??0),
+  monthly_salary_cents:Number(e.monthly_salary_cents??0),
+  pay_by_hours:Boolean(e.pay_by_hours),
  }));
 
  const records:AbsenceRecord[]=(data??[]).map(row=>{
@@ -49,13 +52,15 @@ export default async function Page(){
    starts_on:row.starts_on,
    ends_on:row.ends_on,
    vacation_days:Number(row.vacation_days??0),
+   unpaid_days:Number(row.unpaid_days??0),
    note:row.note??"",
    status:row.status,
   };
  });
 
  return <>
-  <Heading title="Vacaciones y ausencias" description="Registra novedades y aprueba las vacaciones contra el saldo disponible."/>
+  <Heading title="Vacaciones y ausencias" description="Registra novedades, aprueba vacaciones contra el saldo y rebaja ausencias injustificadas de la quincena."/>
+  {records.some(r=>r.kind==="sick")?<p className="alert" role="status">Las incapacidades sin clasificar son registros anteriores y no afectan la planilla. Si deben rebajarse, registralas de nuevo en <Link className="text-link" href="/admin/incapacidades">Incapacidades</Link>.</p>:null}
   <AbsenceBoard employees={staff} records={records} holidays={holidays}/>
  </>;
 }

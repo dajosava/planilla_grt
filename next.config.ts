@@ -11,6 +11,7 @@ const nextConfig:NextConfig={
   "/admin/automatizacion":["./src/lib/fonts/**/*"],
   "/api/admin/automatizacion/**":["./src/lib/fonts/**/*"],
   "/api/documentacion/**":["./src/lib/fonts/**/*"],
+  "/api/manuales/**":["./docs/manuales/*.pdf","./docs/manual-incapacidades/manual-incapacidades.pdf"],
  },
  async headers(){
   return [{

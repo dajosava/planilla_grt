@@ -1,7 +1,7 @@
 "use client";
 import {useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
-import {ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Wallet,ScrollText,AlarmClock,FolderOpen,Zap,Search} from "lucide-react";
+import {ClipboardCheck,TriangleAlert,LayoutDashboard,Users,Clock3,ClipboardList,Stethoscope,Wallet,ScrollText,AlarmClock,FolderOpen,Zap,Search,BookOpen} from "lucide-react";
 
 const routes=[
  {href:"/admin",label:"Resumen",icon:LayoutDashboard,group:"Admin"},
@@ -13,12 +13,14 @@ const routes=[
  {href:"/admin/empleados",label:"Empleados",icon:Users,group:"Admin"},
  {href:"/admin/asistencia",label:"Asistencia",icon:Clock3,group:"Admin"},
  {href:"/admin/ausencias",label:"Vacaciones y ausencias",icon:ClipboardList,group:"Admin"},
+ {href:"/admin/incapacidades",label:"Incapacidades",icon:Stethoscope,group:"Admin"},
  {href:"/admin/planilla",label:"Planilla",icon:Wallet,group:"Admin"},
  {href:"/admin/planilla/aguinaldo",label:"Aguinaldo",icon:Wallet,group:"Admin"},
  {href:"/admin/recordatorios",label:"Recordatorios",icon:AlarmClock,group:"Admin"},
  {href:"/admin/documentacion",label:"Documentación",icon:FolderOpen,group:"Admin"},
  {href:"/admin/automatizacion",label:"Automatización",icon:Zap,group:"Admin"},
  {href:"/admin/auditoria",label:"Auditoría",icon:ScrollText,group:"Admin"},
+ {href:"/admin/manuales",label:"Manuales de uso",icon:BookOpen,group:"Ayuda"},
 ];
 
 export function CommandPalette({open,onClose}:{open:boolean;onClose:()=>void}){

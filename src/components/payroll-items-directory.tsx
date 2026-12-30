@@ -1,22 +1,25 @@
 "use client";
 import {useActionState,useEffect,useMemo,useState} from "react";
 import {Search,X} from "lucide-react";
+import {externalSubsidyNote,incapacitySummary,type PayrollIncapacity} from "@/lib/incapacities";
 import type {ActionState} from "@/components/action-form";
 import {ActionForm} from "@/components/action-form";
 import {Badge} from "@/components/ui/badge";
 import {money,dateOnly,titleCaseName} from "@/lib/format";
-import {doubleOvertimeAmountCents,overtimeAmountCents,tripleOvertimeAmountCents} from "@/lib/payroll";
+import {absenceDaysLabel,doubleOvertimeAmountCents,overtimeAmountCents,tripleOvertimeAmountCents} from "@/lib/payroll";
 import {
  updatePayroll,syncPayrollOt,approvePayrollOt,rejectPayrollOt,
 } from "@/app/admin/actions";
 
 export type PayrollOtDay={work_date:string;worked_hours:number;ot_hours:number};
 
-export type PayrollListItem={
+export type PayrollListItem=PayrollIncapacity&{
  id:string;
  employee_name:string;
  employee_code:string;
  base_cents:number;
+ absence_days?:number;
+ absence_deduction_cents?:number;
  hourly_rate_cents:number|null;
  ot_hours:number|null;
  ot_amount_cents:number|null;
@@ -264,6 +267,9 @@ function EditPayrollItemModal({
  const suggestedOt=Number(item.suggested_ot_hours??0);
  const hourlyCents=Number(item.hourly_rate_cents??0);
  const suggestedPay=otPayCents(suggestedOt,hourlyCents);
+ const absenceCut=Number(item.absence_deduction_cents??0);
+ const inc=incapacitySummary(item);
+ const external=externalSubsidyNote(item,money);
 
  useEffect(()=>{
   if(state.success){
@@ -295,7 +301,7 @@ function EditPayrollItemModal({
        {item.employee_code}
        {item.pay_by_hours
         ?` · Por horas ${Number(item.ordinary_hours??0).toFixed(2)} h × ${money(item.hourly_rate_cents??0)} = ${money(item.base_cents)}`
-        :` · Adelanto ${money(item.base_cents)} · Valor hora ${money(item.hourly_rate_cents??0)}`}
+        :` · Adelanto ${money(item.base_cents+absenceCut+inc.cut)} · Valor hora ${money(item.hourly_rate_cents??0)}`}
        {item.exempt_from_ccss?" · Exento CCSS":""}
       </p>
      </div>
@@ -320,6 +326,27 @@ function EditPayrollItemModal({
      <div><span className="muted small">Otras ded.</span><strong className="tabular">{money(otherDed)}</strong></div>
      <div><span className="muted small">Neto</span><strong className="tabular">{money(item.net_cents)}</strong></div>
     </div>
+
+    {absenceCut>0&&(
+     <p className="alert" role="status" style={{marginTop:14,textAlign:"left"}}>
+      <strong>Ausencia injustificada ({absenceDaysLabel(Number(item.absence_days??0))}):</strong>{" "}
+      rebajo de <strong className="tabular">{money(absenceCut)}</strong> · adelanto a pagar {money(item.base_cents)}.
+      Se administra en Vacaciones y ausencias.
+     </p>
+    )}
+
+    {inc.days>0&&(
+     <div className="alert inc-alert" role="status" style={{marginTop:14}}>
+      <strong>Incapacidad {[inc.incapacity_ccss_days?`CCSS (${absenceDaysLabel(inc.incapacity_ccss_days)})`:"",inc.incapacity_ins_days?`INS (${absenceDaysLabel(inc.incapacity_ins_days)})`:""].filter(Boolean).join(" e ")}</strong>
+      <ul>
+       {!item.pay_by_hours&&<li>Rebajo de salario: {money(inc.cut)} · salario sujeto a cargas: {money(item.base_cents+extras)}</li>}
+       <li>Subsidio patronal: {money(inc.employer_subsidy_cents)}{inc.employer_subsidy_cents>0?" (no paga CCSS ni cuenta para aguinaldo)":""}</li>
+       {external&&<li>{external}</li>}
+       {isDraft&&Number(item.rest_day_ot_hours??0)>0&&<li>Revisá si corresponden las {Number(item.rest_day_ot_hours)} h por no descanso.</li>}
+       {isDraft&&otApproved&&<li>Hay horas extra ya aprobadas. Confirmá que no incluyan días de incapacidad.</li>}
+      </ul>
+     </div>
+    )}
 
     {otPending&&isDraft&&(
      <div className="alert" role="status" style={{marginTop:14,textAlign:"left"}}>
@@ -532,6 +559,8 @@ export function PayrollItemsDirectory({
         </span>
         <span className="employee-dir-badges">
          {i.pay_by_hours?<Badge tone="pending">Por horas</Badge>:null}
+         {Number(i.absence_deduction_cents??0)>0?<Badge tone="danger">Ausencia {absenceDaysLabel(Number(i.absence_days??0))}</Badge>:null}
+         {incapacitySummary(i).days>0?<Badge tone="pending">Incapacidad {absenceDaysLabel(incapacitySummary(i).days)}</Badge>:null}
          <StatusBadge item={i}/>
         </span>
        </button>

@@ -66,4 +66,4 @@ export const cedula = (value: string | null | undefined) => {
  const digits=value.replace(/\D/g,"");
  return digits.length===9?`${digits[0]}-${digits.slice(1,5)}-${digits.slice(5)}`:digits;
 };
-export const labels: Record<string,string> = {entry:"Entrada",exit:"Salida",break_start:"Inicio de descanso",break_end:"Fin de descanso",vacation:"Vacaciones",sick:"Incapacidad",permission:"Permiso",pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada",draft:"Borrador",closed:"Cerrada"};
+export const labels: Record<string,string> = {entry:"Entrada",exit:"Salida",break_start:"Inicio de descanso",break_end:"Fin de descanso",vacation:"Vacaciones",sick:"Incapacidad (sin clasificar)",permission:"Permiso",unjustified:"Ausencia injustificada",pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada",draft:"Borrador",closed:"Cerrada"};

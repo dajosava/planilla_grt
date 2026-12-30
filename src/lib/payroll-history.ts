@@ -33,7 +33,7 @@ export type PayrollHistoryRow={
  shortage_cents:number;
  receipt_cents:number;
  other_deduction_cents:number;
- net_cents:number;
+ net_cents:number;employer_subsidy_cents?:number;
  note:string|null;
 };
 
@@ -115,7 +115,7 @@ export async function fetchPayrollHistory(
 
  const runMap=new Map(runList.map(r=>[r.id,r]));
  const {data:items,error:itemErr}=await client.from("payroll_items")
-  .select("id,run_id,employee_id,employee_code,employee_name,base_cents,ot_hours,ot_amount_cents,ot_double_hours,ot_double_amount_cents,ot_triple_hours,ot_triple_amount_cents,rest_day_ot_hours,rest_day_ot_amount_cents,double_hours,double_amount_cents,holiday_ot_hours,holiday_ot_amount_cents,other_pay_cents,ccss_cents,shortage_cents,receipt_cents,other_deduction_cents,net_cents,note")
+  .select("*")
   .in("run_id",[...runMap.keys()])
   .in("employee_id",filters.empIds)
   .order("employee_name");
@@ -154,7 +154,7 @@ export async function fetchPayrollHistory(
    shortage_cents:Number(i.shortage_cents??0),
    receipt_cents:Number(i.receipt_cents??0),
    other_deduction_cents:Number(i.other_deduction_cents??0),
-   net_cents:Number(i.net_cents??0),
+   net_cents:Number(i.net_cents??0),employer_subsidy_cents:Number(i.employer_subsidy_cents??0),
    note:i.note??null,
   });
  }
@@ -171,7 +171,7 @@ export function payrollHistoryToCsv(rows:PayrollHistoryRow[]):string{
   "Código","Empleado","Sociedad","Periodo inicio","Periodo fin","Estado",
   "Adelanto CRC","Horas simples","Monto simples","Horas dobles","Monto dobles","Horas triples","Monto triples","Horas no descanso","Monto no descanso","Horas ordinarias feriado","Recargo/pago feriado",
   "Horas extra feriado","Monto extra feriado 3x","Otros pagos",
-  "CCSS","Faltantes","Facturas","Otras deducciones","Neto CRC","Notas",
+  "CCSS","Faltantes","Facturas","Otras deducciones","Neto CRC","Notas","Subsidio patronal",
  ];
  const body=rows.map(r=>[
   r.employee_code,r.employee_name,r.company,r.period_start,r.period_end,r.status,
@@ -194,7 +194,7 @@ export function payrollHistoryToCsv(rows:PayrollHistoryRow[]):string{
   (r.receipt_cents/100).toFixed(2),
   (r.other_deduction_cents/100).toFixed(2),
   (r.net_cents/100).toFixed(2),
-  r.note??"",
+  r.note??"",((r.employer_subsidy_cents??0)/100).toFixed(2),
  ]);
  return "\uFEFF"+[header,...body].map(line=>line.map(csvCell).join(",")).join("\r\n");
 }

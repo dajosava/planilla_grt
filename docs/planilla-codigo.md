@@ -368,9 +368,26 @@ flowchart TD
 2. Action `updatePayroll` → RPC `update_payroll_item(...)`.  
 3. El **servidor** recalcula montos y CCSS (no se confía en totales del cliente).
 
+### Ausencias injustificadas
+
+- `absences.kind='unjustified'` con `unpaid_days` (máximo los días del rango, dentro de una sola quincena).
+- Rebajo = `round(adelanto × 2 × días / 30.42)`, con tope en el adelanto.
+- Se aplica al aprobar (`review_absence`) o al crear la quincena (trigger `payroll_item_absence_cut`).
+- `base_cents` queda neto del rebajo; `absence_days` y `absence_deduction_cents` guardan el detalle.
+- Aprobar o anular (`cancel_unjustified_absence`) en un borrador marca el ítem como no revisado. Se rechaza si la quincena está cerrada.
+- No aplica a `pay_by_hours` ni a corridas `monthly`.
+
+### Incapacidades
+
+- Tabla `incapacities`; escritura solo por RPC (`create_incapacity`, `approve_incapacity`, `cancel_incapacity`). Comprobantes en `incapacity_documents`.
+- `_payroll_item_with_leave` recalcula incapacidades y ausencias desde el adelanto completo. Si la incapacidad cubre toda la quincena, rebaja el adelanto entero.
+- `gross_cents` = SALARY. `employer_subsidy_cents`, `ccss_subsidy_cents` e `ins_subsidy_cents` guardan los otros conceptos. `net_cents` = bruto + subsidio patronal − deducciones.
+- `_sync_payroll_ot` omite los días con incapacidad aprobada. `list_incapacity_punches` lista esas marcas.
+- Espejo en TypeScript: `src/lib/incapacities.ts`.
+
 ### Cerrar
 
-Igual que antes: todos `reviewed`, sin jornadas abiertas ni ausencias pending, período ya terminado (`guard_payroll_close`).
+Todos `reviewed`, sin jornadas abiertas, período ya terminado (`guard_payroll_close`) y sin ausencias injustificadas pendientes (`guard_close_pending_absences`).
 
 ---
 
@@ -468,6 +485,8 @@ Aplicar en Supabase (orden):
 4. **`202611300001_payroll_quincena_windows.sql`** — ventanas Q1/Q2 (último día→14 / 15→penúltimo)
 5. **`202612010001_mtss_holiday_pay.sql`** — ordinarias de feriado con recargo y extraordinarias a 3×
 6. **`202612020001_ccss_total_quincena.sql`** — CCSS sobre el total de ingresos
+7. **`202612290001_unjustified_absences.sql`** — rebajo por ausencias injustificadas
+8. **`202612290002_incapacities.sql`** — incapacidades CCSS e INS
 
 ---
 

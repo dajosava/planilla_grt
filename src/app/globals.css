@@ -2765,6 +2765,11 @@ button.photo-thumb{
 .comprobante-table tbody tr:last-child td{border-bottom:0}
 .comprobante-total td{font-weight:700;border-top:1px solid #111;border-bottom:0!important}
 .comprobante-net td{font-weight:700;border-top:1px solid #111;padding-top:10px}
+.comprobante-subtotal td{font-weight:600;border-top:1px solid #111}
+.inc-alert{text-align:left}
+.inc-alert p,.inc-alert ul{margin:6px 0}
+.inc-alert ul{padding-left:18px}
+.inc-alert .text-link{color:inherit;text-decoration:underline}
 .comprobante-note{margin:12px 0 0;font-size:11px;color:#333}
 @media(max-width:640px){
   .comprobante-meta,.comprobante-grid{grid-template-columns:1fr}
@@ -3180,17 +3185,21 @@ button.photo-thumb{
 .abs-kind.is-vacation{color:#6EE7B7;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.2)}
 .abs-kind.is-sick{color:#FDA4AF;background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.2)}
 .abs-kind.is-permission{color:#7DD3FC;background:rgba(14,165,233,.1);border-color:rgba(14,165,233,.2)}
+.abs-kind.is-unjustified{color:#FCD34D;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.28)}
 .abs-status{display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .abs-status.is-ok{color:#34D399}
 .abs-status.is-pending{color:#FBBF24}
 .abs-status.is-no{color:#FB7185}
-.abs-row-actions{display:flex;justify-content:flex-end;gap:2px}
+.abs-row-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px}
+.abs-row-confirm{display:grid;grid-template-columns:auto auto;justify-content:end;align-items:center;gap:2px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.abs-row-confirm>span{grid-column:1/-1}
 .abs-icon-btn{width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;background:transparent;color:var(--text-muted);border:1px solid transparent}
 .abs-icon-btn:hover{background:rgba(52,211,153,.1);color:#34D399}
 .abs-icon-btn.abs-reject:hover{background:rgba(244,63,94,.1);color:#FB7185}
-.abs-row-actions .alert{position:absolute}
+.abs-row-actions .alert{flex:1 0 100%;width:130px;margin:6px 0 0;padding:8px 10px;text-align:left;white-space:normal;font-size:12px}
 @media(max-width:860px){
   .abs-form-grid{grid-template-columns:1fr}
+  .abs-filters{flex-wrap:wrap}
   .abs-form-foot,.abs-toolbar{align-items:stretch}
   .abs-form-actions{width:100%;justify-content:flex-end}
 }

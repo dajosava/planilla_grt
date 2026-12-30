@@ -18,6 +18,7 @@ import {AttendanceFilters} from "@/components/attendance-filters";
 import {AttendanceLoadingGate} from "@/components/attendance-loading-gate";
 import {AsistenciaAlertsOnly} from "./alerts-only";
 import {OtAlertsSection} from "./ot-alerts-section";
+import {IncapacitySection} from "./incapacity-section";
 
 /** Evita 502/timeouts en hosting al pedir rangos muy amplios. */
 export const maxDuration=60;
@@ -367,6 +368,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   {loadWarning?(
    <p className="alert error" role="status">{loadWarning}</p>
   ):null}
+
+  <Suspense fallback={null}>
+   <IncapacitySection from={from} to={to} employee={employee} names={names}/>
+  </Suspense>
 
   {rangeDays<=2?(
    <Suspense fallback={<p className="muted small">Cargando alertas de horas extra…</p>}>

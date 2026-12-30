@@ -149,7 +149,7 @@ export default async function Page({
        <td>{money(r.base_cents)}</td>
        <td>{money(extras)}</td>
        <td>{money(r.ccss_cents)}</td>
-       <td><strong className="tabular">{money(r.net_cents)}</strong></td>
+       <td><strong className="tabular">{money(r.net_cents)}</strong>{r.employer_subsidy_cents?<small>Incluye subsidio {money(r.employer_subsidy_cents)}</small>:null}</td>
        <td><Badge tone={r.status==="closed"?"approved":"pending"}>{labels[r.status]??r.status}</Badge></td>
       </tr>;
      })}

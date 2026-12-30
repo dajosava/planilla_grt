@@ -1,11 +1,17 @@
 "use client";
-import {useActionState,useEffect,useMemo,useState} from "react";
+import {useActionState,useMemo,useState} from "react";
+import Link from "next/link";
 import {
- Check,CheckCircle2,ChevronDown,ChevronUp,ClipboardList,Clock,Plus,X,
+ Check,CheckCircle2,ChevronDown,ChevronUp,ClipboardList,Clock,Plus,Undo2,X,
 } from "lucide-react";
 import type {ActionState} from "@/components/action-form";
-import {createAbsence,reviewAbsence} from "@/app/admin/actions";
-import {labels} from "@/lib/format";
+import {cancelUnjustifiedAbsence,createAbsence,reviewAbsence} from "@/app/admin/actions";
+import {labels,money} from "@/lib/format";
+import {absenceDaysLabel,absenceDeductionCents,fortnightAdvanceCents,fortnightEndOf} from "@/lib/payroll";
+
+type Action=(state:ActionState,form:FormData)=>Promise<ActionState>;
+export type AbsenceActions={create:Action;review:Action;cancel:Action};
+const defaultActions:AbsenceActions={create:createAbsence,review:reviewAbsence,cancel:cancelUnjustifiedAbsence};
 
 export type AbsenceEmployee={
  id:string;
@@ -13,6 +19,8 @@ export type AbsenceEmployee={
  full_name:string;
  department:string;
  vacation_balance:number;
+ monthly_salary_cents:number;
+ pay_by_hours:boolean;
 };
 
 export type AbsenceRecord={
@@ -20,10 +28,11 @@ export type AbsenceRecord={
  employee_id:string;
  employee_name:string;
  department:string;
- kind:"vacation"|"sick"|"permission";
+ kind:"vacation"|"sick"|"permission"|"unjustified";
  starts_on:string;
  ends_on:string;
  vacation_days:number;
+ unpaid_days:number;
  note:string;
  status:"pending"|"approved"|"rejected";
 };
@@ -33,6 +42,7 @@ const FILTERS=[
  {id:"vacation",label:"Vacaciones"},
  {id:"sick",label:"Incapacidad"},
  {id:"permission",label:"Permiso"},
+ {id:"unjustified",label:"Injustificada"},
 ] as const;
 
 type FilterId=(typeof FILTERS)[number]["id"];
@@ -63,8 +73,36 @@ function formatDays(n:number){
  return Number.isInteger(n)?String(n):n.toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
 }
 
-function ReviewActions({id}:{id:string}){
- const [state,action,pending]=useActionState(reviewAbsence,{} as ActionState);
+/** Incluye fines de semana: el personal trabaja en turnos rotativos. */
+function calcCalendarDays(startStr:string,endStr:string){
+ if(!startStr||!endStr||endStr<startStr)return 0;
+ return Math.round((Date.parse(endStr)-Date.parse(startStr))/86400000)+1;
+}
+
+function CancelAction({id,cancel}:{id:string;cancel:Action}){
+ const [state,action,pending]=useActionState(cancel,{} as ActionState);
+ const [confirming,setConfirming]=useState(false);
+ return (
+  <form action={action} className="abs-row-actions">
+   <input type="hidden" name="id" value={id}/>
+   {confirming?(
+    <>
+     <span className="abs-row-confirm">
+      <span>¿Anular rebajo?</span>
+      <button key="yes" type="submit" className="abs-icon-btn abs-reject" disabled={pending} title="Confirmar anulación" aria-label="Confirmar anulación"><Check size={15}/></button>
+      <button key="no" type="button" className="abs-icon-btn" disabled={pending} title="Conservar" aria-label="Conservar ausencia" onClick={()=>setConfirming(false)}><X size={15}/></button>
+     </span>
+    </>
+   ):(
+    <button key="ask" type="button" className="abs-icon-btn abs-reject" title="Anular ausencia y rebajo" aria-label="Anular ausencia y rebajo" onClick={()=>setConfirming(true)}><Undo2 size={15}/></button>
+   )}
+   {confirming&&state.error?<p className="alert error" role="alert">{state.error}</p>:null}
+  </form>
+ );
+}
+
+function ReviewActions({id,review}:{id:string;review:Action}){
+ const [state,action,pending]=useActionState(review,{} as ActionState);
  return (
   <form action={action} className="abs-row-actions">
    <input type="hidden" name="id" value={id}/>
@@ -83,40 +121,40 @@ export function AbsenceBoard({
  employees,
  records,
  holidays,
+ actions=defaultActions,
 }:{
  employees:AbsenceEmployee[];
  records:AbsenceRecord[];
  holidays:string[];
+ actions?:AbsenceActions;
 }){
  const holidaySet=useMemo(()=>new Set(holidays),[holidays]);
  const [filter,setFilter]=useState<FilterId>("all");
  const [formOpen,setFormOpen]=useState(true);
  const [employeeId,setEmployeeId]=useState("");
  const [kind,setKind]=useState<AbsenceRecord["kind"]>("vacation");
+ const [incapacity,setIncapacity]=useState<""|"CCSS"|"INS">("");
  const [fromDate,setFromDate]=useState("");
  const [toDate,setToDate]=useState("");
- const [days,setDays]=useState("0");
+ // null = usar el cálculo automático; se descarta al cambiar fechas o tipo.
+ const [editedDays,setDays]=useState<string|null>(null);
  const [note,setNote]=useState("");
- const [state,action,pending]=useActionState(createAbsence,{} as ActionState);
+ const [state,action,pending]=useActionState(async(prev:ActionState,form:FormData)=>{
+  const result=await actions.create(prev,form);
+  if(result.success)clearForm();
+  return result;
+ },{} as ActionState);
 
  const selected=employees.find(e=>e.id===employeeId)??null;
  const isVacation=kind==="vacation";
+ const isUnjustified=kind==="unjustified";
  const autoDays=calcBusinessDays(fromDate,toDate,holidaySet);
-
- useEffect(()=>{
-  if(fromDate&&toDate)setDays(String(calcBusinessDays(fromDate,toDate,holidaySet)));
-  else setDays("0");
- },[fromDate,toDate,holidaySet]);
-
- useEffect(()=>{
-  if(!state.success)return;
-  setEmployeeId("");
-  setKind("vacation");
-  setFromDate("");
-  setToDate("");
-  setDays("0");
-  setNote("");
- },[state.success]);
+ const spanDays=calcCalendarDays(fromDate,toDate);
+ const days=editedDays??String(isUnjustified?spanDays:autoDays);
+ const periodEnd=isUnjustified&&fromDate?fortnightEndOf(fromDate):"";
+ const crossesPeriod=Boolean(periodEnd&&toDate>periodEnd);
+ const unpaidDays=isUnjustified?Number(days)||0:0;
+ const advance=selected?fortnightAdvanceCents(selected.monthly_salary_cents):0;
 
  const filtered=useMemo(()=>filter==="all"?records:records.filter(r=>r.kind===filter),[records,filter]);
  const stats=useMemo(()=>{
@@ -138,9 +176,10 @@ export function AbsenceBoard({
  function clearForm(){
   setEmployeeId("");
   setKind("vacation");
+  setIncapacity("");
   setFromDate("");
   setToDate("");
-  setDays("0");
+  setDays(null);
   setNote("");
  }
 
@@ -154,7 +193,7 @@ export function AbsenceBoard({
      <span>Días vacaciones: <strong>{formatDays(stats.vacationDays)}</strong></span>
     </div>
     <div className="abs-filters" role="tablist" aria-label="Filtrar historial">
-     {FILTERS.map(tab=>(
+     {FILTERS.filter(tab=>tab.id!=="sick"||records.some(r=>r.kind==="sick")).map(tab=>(
       <button
        key={tab.id}
        type="button"
@@ -179,7 +218,8 @@ export function AbsenceBoard({
      {formOpen?<ChevronUp size={16} aria-hidden="true"/>:<ChevronDown size={16} aria-hidden="true"/>}
     </button>
     {formOpen?(
-     <form action={action} className="abs-form">
+     // Los campos son controlados; el reset automático de React desincroniza los selects si hay error.
+     <form action={action} className="abs-form" onReset={e=>e.preventDefault()}>
       {state.error?<p className="alert error" role="alert">{state.error}</p>:null}
       {state.success?<p className="alert success" role="status">{state.success}</p>:null}
       <div className="abs-form-grid">
@@ -194,32 +234,49 @@ export function AbsenceBoard({
         </select>
        </label>
        <label>Tipo
-        <select name="kind" value={kind} onChange={e=>setKind(e.target.value as AbsenceRecord["kind"])}>
+        <select name="kind" value={incapacity||kind} onChange={e=>{
+         const picked=e.target.value;
+         if(picked==="CCSS"||picked==="INS"){setIncapacity(picked);setKind("permission");return;}
+         setIncapacity("");
+         const next=picked as AbsenceRecord["kind"];
+         setKind(next);
+         setDays(null);
+         if(next==="unjustified"&&fromDate&&!toDate)setToDate(fromDate);
+        }}>
          <option value="vacation">Vacaciones</option>
-         <option value="sick">Incapacidad</option>
+         <option value="CCSS">Incapacidad CCSS</option>
+         <option value="INS">Incapacidad INS</option>
          <option value="permission">Permiso</option>
+         <option value="unjustified">Ausencia injustificada</option>
         </select>
        </label>
        <label>Desde
-        <input name="starts_on" type="date" required value={fromDate} onChange={e=>setFromDate(e.target.value)}/>
+        <input name="starts_on" type="date" required value={fromDate} onChange={e=>{
+         const next=e.target.value;
+         setFromDate(next);
+         setDays(null);
+         if(isUnjustified&&next&&(!toDate||toDate<next||toDate===fromDate))setToDate(next);
+        }}/>
        </label>
        <label>Hasta
-        <input name="ends_on" type="date" required min={fromDate||undefined} value={toDate} onChange={e=>setToDate(e.target.value)}/>
+        <input name="ends_on" type="date" required min={fromDate||undefined} max={periodEnd||undefined} value={toDate} onChange={e=>{setToDate(e.target.value);setDays(null);}}/>
        </label>
+       {incapacity?null:<>
        <label>
         <span className="abs-label-row">
-         Días laborables a descontar (solo vacaciones)
+         {isUnjustified?"Días a rebajar del salario":"Días laborables a descontar (solo vacaciones)"}
          {isVacation&&fromDate&&toDate?<em>Cálculo automático</em>:null}
+         {isUnjustified&&spanDays>0?<em>Máximo {spanDays}</em>:null}
         </span>
         <input
-         name="vacation_days"
+         name={isUnjustified?"unpaid_days":"vacation_days"}
          type="number"
-         min="0"
-         max="365"
+         min={isUnjustified?"0.01":"0"}
+         max={isUnjustified?spanDays||31:365}
          step="0.01"
          required
-         disabled={!isVacation}
-         value={isVacation?days:"0"}
+         disabled={!isVacation&&!isUnjustified}
+         value={isVacation||isUnjustified?days:"0"}
          onChange={e=>setDays(e.target.value)}
          onWheel={e=>e.currentTarget.blur()}
         />
@@ -228,11 +285,27 @@ export function AbsenceBoard({
        <label>Referencia / observaciones
         <input name="note" maxLength={1000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Referencia del documento; evita incluir diagnósticos"/>
        </label>
+       </>}
       </div>
+      {incapacity?(
       <div className="abs-form-foot">
-       <p className={`abs-impact${overBalance?" is-warn":""}`}>
-        {!selected||!fromDate||!toDate
+       <p className="abs-impact">Las incapacidades {incapacity} se registran en su propio módulo, con número de boleta y cálculo del subsidio.</p>
+       <div className="abs-form-actions">
+        <button type="button" className="secondary" onClick={clearForm}><X size={14} aria-hidden="true"/>Cancelar / Limpiar</button>
+        <Link className="button" href={`/admin/incapacidades?${new URLSearchParams({tipo:incapacity,empleado:employeeId,desde:fromDate,hasta:toDate})}`}>Continuar en Incapacidades</Link>
+       </div>
+      </div>
+      ):(
+      <div className="abs-form-foot">
+       <p className={`abs-impact${overBalance||crossesPeriod?" is-warn":""}`}>
+        {crossesPeriod
+         ?`El rango cruza dos quincenas. Esta termina el ${formatDateShort(periodEnd)}; registrá el resto por separado.`
+         :!selected||!fromDate||!toDate
          ?"Elegí empleado y fechas para ver el impacto."
+         :isUnjustified
+          ?selected.pay_by_hours
+           ?"Empleado por horas: queda en el historial sin rebajo adicional, porque solo se le pagan las horas marcadas."
+           :`Al aprobarla se rebajarán ${money(absenceDeductionCents(advance,unpaidDays))} de la quincena por ${absenceDaysLabel(unpaidDays)}.${unpaidDays!==1?` Valor aproximado del día: ${money(absenceDeductionCents(advance,1))}.`:""}`
          :isVacation
           ?overBalance
            ?`Esta solicitud descuenta ${formatDays(deduct)} días y supera el saldo de ${formatDays(selected.vacation_balance)}.`
@@ -246,6 +319,7 @@ export function AbsenceBoard({
         </button>
        </div>
       </div>
+      )}
      </form>
     ):null}
    </section>
@@ -294,7 +368,7 @@ export function AbsenceBoard({
            {formatDateShort(rec.starts_on)}
            {rec.starts_on!==rec.ends_on?<> <span>→</span> {formatDateShort(rec.ends_on)}</>:null}
           </td>
-          <td className="abs-num abs-days">{rec.kind==="vacation"?formatDays(Number(rec.vacation_days)):formatDays(calcBusinessDays(rec.starts_on,rec.ends_on,holidaySet))}</td>
+          <td className="abs-num abs-days">{rec.kind==="vacation"?formatDays(Number(rec.vacation_days)):rec.kind==="unjustified"?formatDays(Number(rec.unpaid_days)):formatDays(calcBusinessDays(rec.starts_on,rec.ends_on,holidaySet))}</td>
           <td>
            {rec.status==="approved"?(
             <span className="abs-status is-ok"><CheckCircle2 size={14} aria-hidden="true"/>Aprobada</span>
@@ -305,7 +379,7 @@ export function AbsenceBoard({
            )}
           </td>
           <td className="abs-note">{rec.note||"—"}</td>
-          <td>{rec.status==="pending"?<ReviewActions id={rec.id}/>:<span className="muted small">—</span>}</td>
+          <td>{rec.status==="pending"?<ReviewActions id={rec.id} review={actions.review}/>:rec.kind==="unjustified"&&rec.status==="approved"?<CancelAction id={rec.id} cancel={actions.cancel}/>:<span className="muted small">—</span>}</td>
          </tr>
         ))}
        </tbody>

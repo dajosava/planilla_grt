@@ -14,6 +14,10 @@ import {mailConfigured} from "@/lib/mail/emailjs";
 import {COMPANIES,parseCompany} from "@/lib/companies";
 import {money,labels,todayCR} from "@/lib/format";
 import {labelFortnight} from "@/lib/payroll";
+import {pickPayrollIncapacity} from "@/lib/incapacities";
+import {loadIncapacityActivity} from "@/lib/incapacities-data";
+import {IncapacityPunchAlert} from "@/components/incapacity-alerts";
+import {ManualLink} from "@/components/manuals";
 
 function periodLabel(run:{period_start:string;period_end:string;kind?:string|null;status:string}){
  if(run.kind==="fortnight")return `${labelFortnight(run.period_start,run.period_end)} · ${labels[run.status]}`;
@@ -37,6 +41,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
  const reviewed=list.filter(i=>i.reviewed).length;
  const reviewPct=count?Math.round(reviewed*100/count):0;
  const totalNet=list.reduce((s,i)=>s+Number(i.net_cents),0);
+ const totalSubsidy=list.reduce((s,i)=>s+Number(i.employer_subsidy_cents??0),0);
+ const inRun=new Set(list.map(i=>i.employee_id));
+ const activity=selected?.status==="draft"&&selected.kind==="fortnight"
+  ?await loadIncapacityActivity(client,selected.period_start,selected.period_end)
+  :{active:[],punches:[]};
+ const pendingInc=activity.active.filter(c=>c.status==="pending"&&inRun.has(c.employee_id)).length;
  const totalAdvance=list.reduce((s,i)=>s+Number(i.base_cents),0);
  const totalExtras=list.reduce((s,i)=>
   s+Number(i.ot_amount_cents??0)
@@ -78,6 +88,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     <Link className="button secondary" href="/admin/planilla/aguinaldo"><Gift size={14} aria-hidden="true"/>Aguinaldo</Link>
     <Link className="button secondary" href="/admin/planilla/historial"><History size={14} aria-hidden="true"/>Historial de pagos</Link>
     <Link className="button secondary" href="/admin/empleados"><Users size={14} aria-hidden="true"/>Ver empleados</Link>
+    <ManualLink id="corte-quincenal" label="Guía de cortes"/>
    </>}
   />
 
@@ -113,6 +124,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     </div>
    )}
 
+   {pendingInc>0&&(
+    <p className="alert error inc-alert" role="alert">
+     <strong>⚠ {pendingInc===1?"1 incapacidad pendiente":`${pendingInc} incapacidades pendientes`} en esta quincena.</strong>{" "}
+     <Link className="text-link" href="/admin/incapacidades">Revisar en Incapacidades</Link> antes de cerrar.
+    </p>
+   )}
+   <IncapacityPunchAlert punches={activity.punches.filter(p=>inRun.has(p.employee_id))}/>
+
    <div className="stats payroll-stats">
     <KpiCard
      label="Empleados en nómina" value={count} tone="navy" icon={<Users size={18}/>}
@@ -125,7 +144,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     />
     <KpiCard
      label="Neto a pagar" value={money(totalNet)} tone="green" icon={<Wallet size={18}/>}
-     sub={<>Adelantos {money(totalAdvance)}{totalExtras>0?<> · extras {money(totalExtras)}</>:null}</>}
+     sub={<>Adelantos {money(totalAdvance)}{totalExtras>0?<> · extras {money(totalExtras)}</>:null}{totalSubsidy>0?<> · subsidios {money(totalSubsidy)}</>:null}</>}
      title="Total a depositar en esta quincena"
     />
     <KpiCard
@@ -145,10 +164,13 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     {!list.length?<Empty text="Sin empleados en esta quincena."/>:(
      <PayrollItemsDirectory
       items={list.map((i):PayrollListItem=>({
+       ...pickPayrollIncapacity(i),
        id:i.id,
        employee_name:i.employee_name,
        employee_code:i.employee_code,
        base_cents:Number(i.base_cents),
+       absence_days:Number(i.absence_days??0),
+       absence_deduction_cents:Number(i.absence_deduction_cents??0),
        hourly_rate_cents:i.hourly_rate_cents==null?null:Number(i.hourly_rate_cents),
        ot_hours:i.ot_hours==null?null:Number(i.ot_hours),
        ot_amount_cents:i.ot_amount_cents==null?null:Number(i.ot_amount_cents),

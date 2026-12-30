@@ -65,6 +65,17 @@ export function dailyWageCents(monthlySalaryCents:number):number{
  return Math.round(monthlySalaryCents/DAYS_PER_MONTH);
 }
 
+/** Rebajo por ausencias injustificadas: días × (salario mensual / 30.42), con tope en el adelanto. */
+export function absenceDeductionCents(advanceCents:number,days:number):number{
+ if(!(days>0)||!(advanceCents>0))return 0;
+ return Math.min(advanceCents,Math.round(advanceCents*2*days/DAYS_PER_MONTH));
+}
+
+export function absenceDaysLabel(days:number):string{
+ const n=Number(days.toFixed(2));
+ return `${n} ${n===1?"día":"días"}`;
+}
+
 export function overtimeAmountCents(otHours:number,hourlyCents:number):number{
  if(otHours<0)throw new Error("Las horas extra no pueden ser negativas.");
  return Math.round(otHours*hourlyCents*OT_FACTOR);
@@ -123,12 +134,14 @@ export type FortnightInput={
  receiptCents?:number;
  otherDeductionCents?:number;
  exemptFromCcss?:boolean;
+ absenceDays?:number;
 };
 
 export type FortnightResult={
  hoursMonth:number;
  hourlyRateCents:number;
  advanceCents:number;
+ absenceDeductionCents:number;
  dailyWageCents:number;
  otHours:number;
  otAmountCents:number;
@@ -165,10 +178,12 @@ export function calculateFortnight(input:FortnightInput):FortnightResult{
  const receipt=input.receiptCents??0;
  const otherDed=input.otherDeductionCents??0;
  const addition=otAmount+doubleAmount+holidayOtAmount+otherPay;
- const ccss=ccssCents(advance+addition,input.exemptFromCcss??false);
+ const absenceCut=absenceDeductionCents(advance,input.absenceDays??0);
+ const base=advance-absenceCut;
+ const ccss=ccssCents(base+addition,input.exemptFromCcss??false);
  const deduction=ccss+shortage+receipt+otherDed;
  const {grossCents,netCents}=calculatePayroll({
-  baseCents:advance,
+  baseCents:base,
   additionCents:addition,
   deductionCents:deduction,
  });
@@ -176,6 +191,7 @@ export function calculateFortnight(input:FortnightInput):FortnightResult{
   hoursMonth,
   hourlyRateCents:hourly,
   advanceCents:advance,
+  absenceDeductionCents:absenceCut,
   dailyWageCents:dailyWageCents(input.monthlySalaryCents),
   otHours,
   otAmountCents:otAmount,
@@ -254,6 +270,16 @@ export function fortnightBounds(yearMonth:string,half:1|2):{start:string;end:str
   start:`${yearMonth}-15`,
   end:`${yearMonth}-${pad(lastDay-1)}`,
  };
+}
+
+/** Último día de la quincena que contiene una fecha YYYY-MM-DD. */
+export function fortnightEndOf(date:string):string{
+ const [y,m,d]=date.split("-").map(Number);
+ const month=date.slice(0,7);
+ if(d<=14)return fortnightBounds(month,1).end;
+ const lastDay=new Date(Date.UTC(y,m,0)).getUTCDate();
+ if(d<lastDay)return fortnightBounds(month,2).end;
+ return new Date(Date.UTC(y,m,14)).toISOString().slice(0,10);
 }
 
 export function labelFortnight(periodStart:string,periodEnd:string):string{
