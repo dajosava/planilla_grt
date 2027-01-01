@@ -4,6 +4,7 @@ import {employees} from "@/lib/data";
 import {Heading} from "@/components/admin-ui";
 import {AbsenceBoard,type AbsenceEmployee,type AbsenceRecord} from "@/components/absence-board";
 import {titleCaseName,todayCR} from "@/lib/format";
+import {syncVacationAccrual} from "@/lib/vacation-accrual";
 
 async function loadHolidays(client:Awaited<ReturnType<typeof requireRole>>["client"],years:number[]){
  const dates=new Set<string>();
@@ -23,6 +24,7 @@ async function loadHolidays(client:Awaited<ReturnType<typeof requireRole>>["clie
 
 export default async function Page(){
  const {client}=await requireRole("admin");
+ await syncVacationAccrual(client);
  const year=Number(todayCR().slice(0,4));
  const [list,{data,error},holidays]=await Promise.all([
   employees(),

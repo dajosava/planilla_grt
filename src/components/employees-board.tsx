@@ -13,6 +13,7 @@ import {HolidaysCalendar,type HolidayItem} from "@/components/holidays-calendar"
 import {COMPANIES} from "@/lib/companies";
 import {cedula,dateOnly,money,titleCaseName} from "@/lib/format";
 import {createEmployee,deleteEmployee,resetPin,toggleEmployee,updateEmployee,vacationBalance} from "@/app/admin/actions";
+import {VacationSimulator} from "@/components/vacation-simulator";
 
 export type EmployeeListItem={
  id:string;
@@ -26,6 +27,12 @@ export type EmployeeListItem={
  monthly_salary_cents:number;
  hours_per_month:number|null;
  vacation_balance:number;
+ vacation_initial_balance?:number|null;
+ vacation_legal_days?:number|null;
+ vacation_computable_days?:number|null;
+ vacation_accrual_start_date?:string|null;
+ vacation_auto_accrual?:boolean|null;
+ vacation_settlement_days?:number|null;
  exempt_from_ccss:boolean;
  pay_by_hours:boolean;
  night_shift:boolean;
@@ -263,6 +270,13 @@ function EditEmployeeDrawer({
          hoursMonthDefault={Number(employee.hours_per_month??243.36)}
          vacationMode="edit"
          vacationBalance={employee.vacation_balance}
+         vacationInitialBalance={employee.vacation_initial_balance}
+         vacationLegalDays={employee.vacation_legal_days}
+         vacationComputableDays={employee.vacation_computable_days}
+         vacationAccrualStart={employee.vacation_accrual_start_date}
+         vacationAutoAccrual={employee.vacation_auto_accrual}
+         vacationSettlementDays={employee.vacation_settlement_days}
+         employeeActive={employee.active}
          exemptDefault={employee.exempt_from_ccss}
          nightShiftDefault={employee.night_shift}
          onAdjustBalance={()=>onAdjustBalance(employee.id)}
@@ -539,12 +553,14 @@ export function EmployeesBoard({
    ):null}
 
    {overlay==="vacaciones"?(
-    <OverlayShell title="Ajustar saldo de vacaciones" onClose={closeOverlay}>
+    <OverlayShell title="Vacaciones" wide onClose={closeOverlay}>
+     <p className="muted small">Una vez al mes se suman a cada empleado las vacaciones del mes cerrado: 12 días por cada 350 días computables. El ajuste manual queda registrado con motivo, usuario y fecha. El cambio de quincena o de año no reinicia el saldo.</p>
+     <VacationSimulator/>
      {!namedEmployees.length?(
       <p className="muted small">Primero registrá un empleado.</p>
      ):(
       <>
-       <p className="muted small">Registra acreditaciones o correcciones validadas. El sistema no acumula días automáticamente.</p>
+       <p className="muted small">Ajuste administrativo del saldo.</p>
        <BalanceForm employees={namedEmployees} defaultEmployeeId={balanceEmployeeId}/>
       </>
      )}

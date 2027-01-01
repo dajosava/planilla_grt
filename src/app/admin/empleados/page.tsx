@@ -4,6 +4,7 @@ import {EmployeesBoard,type EmployeeListItem} from "@/components/employees-board
 import {type HolidayItem} from "@/components/holidays-calendar";
 import {isCompany} from "@/lib/companies";
 import {requireRole} from "@/lib/auth";
+import {syncVacationAccrual} from "@/lib/vacation-accrual";
 
 const TABS=["registrar","pin","vacaciones","feriados"] as const;
 type TabId=(typeof TABS)[number];
@@ -17,6 +18,8 @@ export default async function Page({
 }:{
  searchParams:Promise<{area?:string;tab?:string;year?:string}>;
 }){
+ const {client:accrualClient}=await requireRole("admin");
+ await syncVacationAccrual(accrualClient);
  const list=await employees();
  const params=await searchParams;
  const tab=isTab(params.tab)?params.tab:null;
@@ -51,6 +54,12 @@ export default async function Page({
   monthly_salary_cents:Number(e.monthly_salary_cents),
   hours_per_month:e.hours_per_month==null?null:Number(e.hours_per_month),
   vacation_balance:Number(e.vacation_balance),
+  vacation_initial_balance:e.vacation_initial_balance==null?null:Number(e.vacation_initial_balance),
+  vacation_legal_days:e.vacation_legal_days==null?null:Number(e.vacation_legal_days),
+  vacation_computable_days:e.vacation_computable_days==null?null:Number(e.vacation_computable_days),
+  vacation_accrual_start_date:e.vacation_accrual_start_date?String(e.vacation_accrual_start_date).slice(0,10):null,
+  vacation_auto_accrual:e.vacation_auto_accrual==null?null:!!e.vacation_auto_accrual,
+  vacation_settlement_days:e.vacation_settlement_days==null?null:Number(e.vacation_settlement_days),
   exempt_from_ccss:!!e.exempt_from_ccss,
   pay_by_hours:!!(e as {pay_by_hours?:boolean}).pay_by_hours,
   night_shift:!!(e as {night_shift?:boolean}).night_shift,

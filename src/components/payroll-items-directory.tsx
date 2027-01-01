@@ -67,12 +67,15 @@ function otherDedCents(i:PayrollListItem){
  return Number(i.shortage_cents??0)+Number(i.receipt_cents??0)+Number(i.other_deduction_cents??0);
 }
 
-function StatusBadge({item}:{item:PayrollListItem}){
+function StatusBadge({item,plain}:{item:PayrollListItem;plain?:boolean}){
  if(item.ot_status==="pending"){
   return <Badge tone="danger">Extra {Number(item.suggested_ot_hours??0).toFixed(2)} h</Badge>;
  }
- if(item.ot_status==="approved")return <Badge tone="approved">OT aprobadas</Badge>;
+ if(item.ot_status==="approved"){
+  return plain?<span className="payroll-status-ok">OT aprobadas</span>:<Badge tone="approved">OT aprobadas</Badge>;
+ }
  if(item.ot_status==="rejected")return <Badge tone="pending">OT rechazadas</Badge>;
+ if(plain&&item.reviewed)return <span className="payroll-status-ok">Revisado</span>;
  return <Badge tone={item.reviewed?"approved":"pending"}>{item.reviewed?"Revisado":"Pendiente"}</Badge>;
 }
 
@@ -561,7 +564,7 @@ export function PayrollItemsDirectory({
          {i.pay_by_hours?<Badge tone="pending">Por horas</Badge>:null}
          {Number(i.absence_deduction_cents??0)>0?<Badge tone="danger">Ausencia {absenceDaysLabel(Number(i.absence_days??0))}</Badge>:null}
          {incapacitySummary(i).days>0?<Badge tone="pending">Incapacidad {absenceDaysLabel(incapacitySummary(i).days)}</Badge>:null}
-         <StatusBadge item={i}/>
+         <StatusBadge item={i} plain/>
         </span>
        </button>
       );

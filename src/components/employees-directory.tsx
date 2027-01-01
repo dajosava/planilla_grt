@@ -25,6 +25,12 @@ export type EmployeeListItem={
  monthly_salary_cents:number;
  hours_per_month:number|null;
  vacation_balance:number;
+ vacation_initial_balance?:number|null;
+ vacation_legal_days?:number|null;
+ vacation_computable_days?:number|null;
+ vacation_accrual_start_date?:string|null;
+ vacation_auto_accrual?:boolean|null;
+ vacation_settlement_days?:number|null;
  exempt_from_ccss:boolean;
  pay_by_hours:boolean;
  night_shift:boolean;
@@ -113,6 +119,13 @@ function EditEmployeeModal({
        hoursMonthDefault={Number(employee.hours_per_month??243.36)}
        vacationMode="edit"
        vacationBalance={employee.vacation_balance}
+       vacationInitialBalance={employee.vacation_initial_balance}
+       vacationLegalDays={employee.vacation_legal_days}
+       vacationComputableDays={employee.vacation_computable_days}
+       vacationAccrualStart={employee.vacation_accrual_start_date}
+       vacationAutoAccrual={employee.vacation_auto_accrual}
+       vacationSettlementDays={employee.vacation_settlement_days}
+       employeeActive={employee.active}
        exemptDefault={employee.exempt_from_ccss}
        nightShiftDefault={employee.night_shift}
       />

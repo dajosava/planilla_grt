@@ -27,7 +27,7 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
  it('no permite suplantar roles ni editar eventos',async()=>{await asUser(kiosk);await expect(db.query(`update public.profiles set role='admin' where id=$1`,[kiosk])).rejects.toThrow();await expect(db.query('delete from public.attendance_events')).rejects.toThrow();});
  it('un PIN null no permite marcar',async()=>{await asUser(kiosk);const result=await rpc<{error:string}>('register_punch',['RT001',null,'entry',crypto.randomUUID()]);expect(result.error).toContain('incorrecto');});
  it('valida el flujo e idempotencia',async()=>{await asUser(kiosk);const id=crypto.randomUUID();const first=await rpc<{ok:boolean;at:string}>('register_punch',['RT001','1234','entry',id]);expect(first.ok).toBe(true);expect(await rpc('register_punch',['RT001','1234','entry',id])).toMatchObject({ok:true,at:first.at,replay:true});expect((await rpc<{error:string}>('register_punch',['RT001','1234','entry',crypto.randomUUID()])).error).toContain('abierta');expect((await rpc<{ok:boolean}>('register_punch',['RT001','1234','break_start',crypto.randomUUID()])).ok).toBe(true);expect((await rpc<{error:string}>('register_punch',['RT001','1234','exit',crypto.randomUUID()])).error).toContain('descanso');expect((await rpc<{ok:boolean}>('register_punch',['RT001','1234','break_end',crypto.randomUUID()])).ok).toBe(true);expect((await rpc<{ok:boolean}>('register_punch',['RT001','1234','exit',crypto.randomUUID()])).ok).toBe(true);await asUser(admin);expect((await db.query('select * from public.attendance_events')).rows).toHaveLength(4);});
- it('aprobar vacaciones descuenta una vez y rechaza sobregiro',async()=>{await asUser(admin);const {rows}=await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,vacation_days) values($1,'vacation','2026-10-05','2026-10-06',2) returning id`,[employee]);await rpc('review_absence',[rows[0].id,'approved']);await expect(rpc('review_absence',[rows[0].id,'approved'])).rejects.toThrow();expect((await db.query<{vacation_balance:string}>('select vacation_balance from public.employees where id=$1',[employee])).rows[0].vacation_balance).toBe('8.00');const over=(await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,vacation_days) values($1,'vacation','2026-11-01','2026-11-20',20) returning id`,[employee])).rows[0];await expect(rpc('review_absence',[over.id,'approved'])).rejects.toThrow();expect((await db.query<{status:string}>('select status from public.absences where id=$1',[over.id])).rows[0].status).toBe('pending');});
+ it('aprobar vacaciones descuenta una vez y rechaza sobregiro',async()=>{await asUser(admin);const {rows}=await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,vacation_days) values($1,'vacation','2026-10-05','2026-10-06',2) returning id`,[employee]);await rpc('review_absence',[rows[0].id,'approved']);await expect(rpc('review_absence',[rows[0].id,'approved'])).rejects.toThrow();expect(Number((await db.query<{vacation_balance:string}>('select vacation_balance from public.employees where id=$1',[employee])).rows[0].vacation_balance)).toBe(8);const over=(await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,vacation_days) values($1,'vacation','2026-11-01','2026-11-20',20) returning id`,[employee])).rows[0];await expect(rpc('review_absence',[over.id,'approved'])).rejects.toThrow();expect((await db.query<{status:string}>('select status from public.absences where id=$1',[over.id])).rows[0].status).toBe('pending');});
  it('el cierre exige revisión y bloquea cambios posteriores',async()=>{await asUser(admin);const run=await rpc<string>('create_payroll',['2026-08-01']);await expect(rpc('close_payroll',[run])).rejects.toThrow();const item=(await db.query<{id:string}>('select id from public.payroll_items where run_id=$1',[run])).rows[0];await rpc('update_payroll_item',[item.id,0,0,100,0,0,200,'Base y deducciones revisadas',true]);await rpc('close_payroll',[run]);await expect(rpc('update_payroll_item',[item.id,0,0,0,0,0,0,'Intento',true])).rejects.toThrow();await expect(db.query('update public.payroll_items set base_cents=1')).rejects.toThrow();});
  it('rechaza turnos superpuestos y acepta relevos contiguos',async()=>{await asUser(admin);await db.query(`insert into public.shifts(employee_id,starts_at,ends_at) values($1,'2026-10-01 06:00-06','2026-10-01 14:00-06')`,[employee]);await expect(db.query(`insert into public.shifts(employee_id,starts_at,ends_at) values($1,'2026-10-01 13:00-06','2026-10-01 18:00-06')`,[employee])).rejects.toThrow();await db.query(`insert into public.shifts(employee_id,starts_at,ends_at) values($1,'2026-10-01 14:00-06','2026-10-01 18:00-06')`,[employee]);});
  it('no permite cerrar un período futuro',async()=>{await db.exec('reset role');await db.query(`update public.attendance_sessions set ended_at=coalesce(ended_at,started_at + interval '8 hours') where ended_at is null`);await asUser(admin);const run=await rpc<string>('create_payroll',['2099-01-01']);const item=(await db.query<{id:string}>('select id from public.payroll_items where run_id=$1',[run])).rows[0];await rpc('update_payroll_item',[item.id,0,0,0,0,0,0,'Conceptos revisados',true]);await expect(rpc('close_payroll',[run])).rejects.toThrow(/terminado/);});
@@ -290,7 +290,7 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   expect(Number(emp.hourly_rate_cents)).toBe(150000);
   expect(Number(emp.monthly_salary_cents)).toBe(0);
   expect(emp.exempt_from_ccss).toBe(true);
-  expect(emp.vacation_balance).toBe('0.00');
+  expect(Number(emp.vacation_balance)).toBe(0);
 
   await db.exec('reset role');
   // Cerrar sesiones abiertas de otros tests para no bloquear sync de planilla
@@ -374,6 +374,60 @@ describe('Migraciones y seguridad PostgreSQL',()=>{
   expect(await rpc<{ok:boolean}>('report_kiosk_presence',['tablet-from-admin',0])).toMatchObject({ok:false});
   await asUser(outsider);
   expect(await rpc<{ok:boolean}>('list_kiosk_presence',[90])).toMatchObject({ok:false});
+ });
+ it('acumula vacaciones una sola vez al mes, recupera meses pendientes y detiene al desactivar',async()=>{
+  await asUser(admin);
+  const id=await rpc<string>('create_employee',['VAC1','Vacaciones prueba','Gasolinera','Pistero',40000000,'2468',8,'2026-01-01','301234567','vac1@grt.com']);
+  const fresh=(await db.query<{vacation_balance:string;vacation_initial_balance:string;vacation_accrual_start_date:string|Date}>('select vacation_balance,vacation_initial_balance,vacation_accrual_start_date from public.employees where id=$1',[id])).rows[0];
+  expect(Number(fresh.vacation_balance)).toBe(8);
+  expect(Number(fresh.vacation_initial_balance)).toBe(8);
+  const start=typeof fresh.vacation_accrual_start_date==='string'?fresh.vacation_accrual_start_date.slice(0,10):fresh.vacation_accrual_start_date.toISOString().slice(0,10);
+  expect(start).toBe('2027-01-01');
+  await db.exec('reset role');
+  await db.query(`update public.employees set vacation_accrual_start_date='2026-01-01', vacation_period_start_date='2026-01-01' where id=$1`,[id]);
+  await asUser(admin);
+  await rpc('accrue_vacation_balances',['2026-01-15']);
+  const midMonth=(await db.query<{vacation_balance:string;vacation_computable_days:number}>('select vacation_balance,vacation_computable_days from public.employees where id=$1',[id])).rows[0];
+  expect(midMonth.vacation_computable_days).toBe(0);
+  expect(Number(midMonth.vacation_balance)).toBe(8);
+  const first=await rpc<{days:number}>('accrue_vacation_balances',['2026-01-31']);
+  expect(first.days).toBeGreaterThanOrEqual(31);
+  const afterJan=(await db.query<{vacation_balance:string;vacation_computable_days:number;vacation_legal_days:string}>('select vacation_balance,vacation_computable_days,vacation_legal_days from public.employees where id=$1',[id])).rows[0];
+  expect(afterJan.vacation_computable_days).toBe(31);
+  expect(Number(afterJan.vacation_balance)).toBeCloseTo(8+31*12/350,6);
+  expect(Number(afterJan.vacation_legal_days)).toBe(0);
+  await rpc('accrue_vacation_balances',['2026-01-31']);
+  const again=(await db.query<{vacation_balance:string;vacation_computable_days:number}>('select vacation_balance,vacation_computable_days from public.employees where id=$1',[id])).rows[0];
+  expect(again.vacation_computable_days).toBe(31);
+  expect(Number(again.vacation_balance)).toBe(Number(afterJan.vacation_balance));
+  await rpc('accrue_vacation_balances',['2026-03-31']);
+  const after90=(await db.query<{vacation_balance:string;vacation_computable_days:number}>('select vacation_balance,vacation_computable_days from public.employees where id=$1',[id])).rows[0];
+  expect(after90.vacation_computable_days).toBe(90);
+  expect(Number(after90.vacation_balance)).toBeCloseTo(8+90*12/350,6);
+  await rpc('set_employee_active',[id,false]);
+  const stopped=(await db.query<{vacation_auto_accrual:boolean;vacation_settlement_days:string;vacation_balance:string;vacation_computable_days:number;active:boolean}>('select vacation_auto_accrual,vacation_settlement_days,vacation_balance,vacation_computable_days,active from public.employees where id=$1',[id])).rows[0];
+  expect(stopped.active).toBe(false);
+  expect(stopped.vacation_auto_accrual).toBe(false);
+  expect(stopped.vacation_computable_days).toBeGreaterThanOrEqual(90);
+  expect(Number(stopped.vacation_settlement_days)).toBeCloseTo(Number(stopped.vacation_balance),8);
+  await rpc('accrue_vacation_balances',['2026-04-10']);
+  expect((await db.query<{vacation_computable_days:number}>('select vacation_computable_days from public.employees where id=$1',[id])).rows[0].vacation_computable_days).toBe(stopped.vacation_computable_days);
+  await asUser(kiosk);
+  await expect(rpc('accrue_vacation_balances',['2026-04-10'])).rejects.toThrow();
+  await asUser(admin);
+  await rpc('delete_employee',[id,'VAC1']);
+ });
+ it('anular vacaciones aprobadas restaura el saldo',async()=>{
+  await asUser(admin);
+  const id=await rpc<string>('create_employee',['VAC2','Vacaciones anular','Supermercado','Cajero',40000000,'1357',10,'2026-01-01','301234568','vac2@grt.com']);
+  const absence=(await db.query<{id:string}>(`insert into public.absences(employee_id,kind,starts_on,ends_on,vacation_days) values($1,'vacation','2026-06-01','2026-06-02',2) returning id`,[id])).rows[0];
+  await rpc('review_absence',[absence.id,'approved']);
+  expect(Number((await db.query<{vacation_balance:string}>('select vacation_balance from public.employees where id=$1',[id])).rows[0].vacation_balance)).toBe(8);
+  await rpc('cancel_vacation_absence',[absence.id]);
+  expect(Number((await db.query<{vacation_balance:string}>('select vacation_balance from public.employees where id=$1',[id])).rows[0].vacation_balance)).toBe(10);
+  expect((await db.query<{status:string}>('select status from public.absences where id=$1',[absence.id])).rows[0].status).toBe('cancelled');
+  await expect(rpc('cancel_vacation_absence',[absence.id])).rejects.toThrow();
+  await rpc('delete_employee',[id,'VAC2']);
  });
  it('elimina un empleado con todo su historial solo con el código correcto',async()=>{await asUser(outsider);await expect(rpc('delete_employee',[employee,'RT001'])).rejects.toThrow();await asUser(admin);await expect(rpc('delete_employee',[employee,'RT999'])).rejects.toThrow(/no coincide/);await rpc('delete_employee',[employee,'RT001']);await db.exec('reset role');for(const t of ['employees','employee_secrets','attendance_sessions','attendance_events','shifts','absences','payroll_items','task_evidence','ops_sessions'])expect((await db.query(`select 1 from public.${t} where ${t==='employees'?'id':'employee_id'}=$1`,[employee])).rows).toHaveLength(0);expect((await db.query('select 1 from public.punch_photos')).rows).toHaveLength(0);expect((await db.query('select 1 from public.incidents where reported_by_employee_id=$1',[employee])).rows).toHaveLength(0);expect((await db.query(`select 1 from public.audit_log where table_name='employees' and operation='DELETE' and record_id=$1`,[employee])).rows).toHaveLength(1);});
  it('limita intentos fallidos sin revertir el contador',async()=>{await asUser(kiosk);for(let i=0;i<10;i++)await rpc('register_punch',['RT001','0000','entry',crypto.randomUUID()]);expect((await rpc<{error:string}>('register_punch',['RT001','1234','entry',crypto.randomUUID()])).error).toContain('bloqueada');});

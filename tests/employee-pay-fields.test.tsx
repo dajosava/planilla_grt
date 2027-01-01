@@ -31,17 +31,22 @@ describe("EmployeePayFields",()=>{
   expect(root.queryByRole("checkbox",{name:"Exento de CCSS"})).not.toBeInTheDocument();
  });
 
- it("en edición por horas no muestra saldo de vacaciones",()=>{
+ it("en edición por horas muestra el saldo proyectado con dos decimales",()=>{
   render(
    <EmployeePayFields
     payByHours
     vacationMode="edit"
-    vacationBalance={8}
+    vacationBalance={8.034285714}
+    vacationInitialBalance={8}
+    vacationLegalDays={0}
+    vacationComputableDays={1}
     hourlyDefault={1500}
     exemptDefault
    />
   );
-  expect(screen.queryByDisplayValue(/8 días/i)).not.toBeInTheDocument();
+  expect(screen.getByText("8.03 días")).toBeInTheDocument();
+  expect(screen.getByText(/saldo inicial 8.00/i)).toBeInTheDocument();
+  expect(screen.getByText(/1 día computable/i)).toBeInTheDocument();
   expect(screen.getByRole("spinbutton",{name:/precio por hora/i})).toBeInTheDocument();
  });
 

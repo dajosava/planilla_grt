@@ -2,7 +2,8 @@
 
 import {useState} from "react";
 import {SlidersHorizontal} from "lucide-react";
-import {money} from "@/lib/format";
+import {dateOnly,money} from "@/lib/format";
+import {formatVacationDays,VACATION_POLICY} from "@/lib/vacations";
 
 const DEFAULT_HOURS_MONTH=243.36;
 
@@ -42,6 +43,13 @@ export function EmployeePayFields({
  hoursMonthDefault=DEFAULT_HOURS_MONTH,
  vacationMode="none",
  vacationBalance=0,
+ vacationInitialBalance=null,
+ vacationLegalDays=null,
+ vacationComputableDays=null,
+ vacationAccrualStart=null,
+ vacationAutoAccrual=null,
+ vacationSettlementDays=null,
+ employeeActive=true,
  exemptDefault=false,
  nightShiftDefault=false,
  onAdjustBalance,
@@ -53,6 +61,13 @@ export function EmployeePayFields({
  /** create = saldo inicial editable; edit = solo lectura; none = no mostrar */
  vacationMode?:"none"|"create"|"edit";
  vacationBalance?:number;
+ vacationInitialBalance?:number|null;
+ vacationLegalDays?:number|null;
+ vacationComputableDays?:number|null;
+ vacationAccrualStart?:string|null;
+ vacationAutoAccrual?:boolean|null;
+ vacationSettlementDays?:number|null;
+ employeeActive?:boolean;
  exemptDefault?:boolean;
  nightShiftDefault?:boolean;
  onAdjustBalance?:()=>void;
@@ -69,7 +84,8 @@ export function EmployeePayFields({
   if(checked)setExempt(true);
  }
 
- const daysLabel=Number(vacationBalance)===1?"día":"días";
+ const shownBalance=formatVacationDays(Number(vacationBalance));
+ const daysLabel=Number(shownBalance)===1?"día":"días";
 
  return (
   <>
@@ -119,14 +135,23 @@ export function EmployeePayFields({
     ):(
      <label className="emp-span-2">Saldo inicial de vacaciones (días)
       <input name="vacation_balance" type="number" min="0" max="365" step="0.01" defaultValue="0" required onWheel={e=>e.currentTarget.blur()}/>
+      <small className="muted">Los empleados nuevos empiezan en 0. La acumulación mensual ({VACATION_POLICY.daysPerPeriod} días cada {VACATION_POLICY.qualifyingDays}) inicia el {dateOnly(VACATION_POLICY.automationStart)} o en la fecha de ingreso, la posterior.</small>
      </label>
     )
    ):null}
-   {vacationMode==="edit"&&!payByHours?(
+   {vacationMode==="edit"?(
     <div className="emp-vac-card emp-span-2">
      <div>
-      <p>Días de vacaciones disponibles</p>
-      <strong>{Number(vacationBalance)} {daysLabel}</strong>
+      <p>Saldo proyectado de vacaciones</p>
+      <strong>{shownBalance} {daysLabel}</strong>
+      <ul className="emp-vac-meta">
+       {vacationInitialBalance!=null?<li>Saldo inicial {formatVacationDays(vacationInitialBalance)}</li>:null}
+       {vacationComputableDays!=null?<li>{vacationComputableDays} {vacationComputableDays===1?"día computable":"días computables"}</li>:null}
+       {vacationLegalDays!=null?<li>Derecho legal {formatVacationDays(vacationLegalDays)}</li>:null}
+       {vacationAccrualStart?<li>Acumulación desde {dateOnly(vacationAccrualStart)}</li>:null}
+       {vacationAutoAccrual===false||!employeeActive?<li>Acumulación detenida</li>:null}
+       {vacationSettlementDays!=null?<li>Liquidación {formatVacationDays(vacationSettlementDays)} días</li>:null}
+      </ul>
      </div>
      {onAdjustBalance?(
       <button type="button" className="emp-vac-adjust" onClick={onAdjustBalance}>

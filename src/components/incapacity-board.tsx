@@ -71,11 +71,21 @@ function SplitTable({record}:{record:Parameters<typeof splitByFortnight>[0]&{pay
 }
 
 function FileInput({required=false}:{required?:boolean}){
- return <input type="file" name="document" required={required} accept={DOCUMENT_MIMES.join(",")} onChange={e=>{
-  const big=(e.target.files?.[0]?.size??0)>MAX_DOCUMENT_BYTES;
-  e.target.setCustomValidity(big?"El comprobante supera 4 MB.":"");
-  if(big)e.target.reportValidity();
- }}/>;
+ const [fileName,setFileName]=useState("");
+ return <span className="inc-file">
+  <label className="inc-file-pick">
+   <Paperclip size={14} aria-hidden="true"/>
+   <span>Elegir archivo</span>
+   <input type="file" name="document" required={required} accept={DOCUMENT_MIMES.join(",")} onChange={e=>{
+    const file=e.target.files?.[0];
+    const big=(file?.size??0)>MAX_DOCUMENT_BYTES;
+    e.target.setCustomValidity(big?"El comprobante supera 4 MB.":"");
+    if(big)e.target.reportValidity();
+    setFileName(file?.name??"");
+   }}/>
+  </label>
+  <span className="inc-file-name">{fileName||"Ningún archivo seleccionado"}</span>
+ </span>;
 }
 
 const blank={employee:"",type:"CCSS" as IncapacityType,cert:"",from:"",to:"",continuity:"",parent:"",prior:"",ref:"",min:"",note:"",skip:false};
@@ -184,10 +194,10 @@ function IncapacityForm({employees,records,closed,prefill,create}:{employees:Inc
         <input type="number" name="ins_minimum" min={0} max={1000000} step="0.01" value={v.min} onChange={e=>set({min:e.target.value})}/>
        </label>
       ):null}
-      <label>
+      <div className="inc-file-field">
        <span className="abs-label-row">Comprobante<em>Opcional · máx. 4 MB</em></span>
        <FileInput/>
-      </label>
+      </div>
       <label>Observaciones
        <input name="note" maxLength={1000} value={v.note} onChange={e=>set({note:e.target.value})} placeholder="Evitá incluir diagnósticos"/>
       </label>

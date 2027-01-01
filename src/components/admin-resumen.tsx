@@ -164,8 +164,10 @@ export function AdminResumen(){
           </div>
          </div>
         ):null}
-        <span className="summary-pulse-chip is-working"><i aria-hidden="true"/>{data.currentlyWorking} trabajando</span>
-        <span className="summary-pulse-chip is-done"><i aria-hidden="true"/>{data.finishedToday} {finishedLabel}</span>
+        <div className="summary-pulse-status">
+         <span className="summary-pulse-chip is-working">{data.currentlyWorking} trabajando</span>
+         <span className="summary-pulse-chip is-done">{data.finishedToday} {finishedLabel}</span>
+        </div>
        </>
       ):(
        <p className="summary-pulse-empty">Todavía no hay marcaciones registradas hoy.</p>

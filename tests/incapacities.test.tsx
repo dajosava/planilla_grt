@@ -10,7 +10,7 @@ import {money} from "../src/lib/format";
 import {calcIncapacity,monthlyIncapacityReport,monthlyReportCsv,splitByFortnight,type IncapacityRecord} from "../src/lib/incapacities";
 
 vi.mock("@/app/admin/incapacidades/actions",()=>({createIncapacity:vi.fn(),approveIncapacity:vi.fn(),cancelIncapacity:vi.fn(),uploadIncapacityDocument:vi.fn()}));
-vi.mock("@/app/admin/actions",()=>({createAbsence:vi.fn(),reviewAbsence:vi.fn(),cancelUnjustifiedAbsence:vi.fn()}));
+vi.mock("@/app/admin/actions",()=>({createAbsence:vi.fn(),reviewAbsence:vi.fn(),cancelUnjustifiedAbsence:vi.fn(),cancelVacationAbsence:vi.fn()}));
 afterEach(()=>cleanup());
 
 const salary=45000000;

@@ -8,7 +8,7 @@ import {buildPayslipEmailHtml} from "../src/lib/mail/payslip-html";
 import {money} from "../src/lib/format";
 import {absenceDeductionCents,calculateFortnight,fortnightEndOf} from "../src/lib/payroll";
 
-vi.mock("@/app/admin/actions",()=>({createAbsence:vi.fn(),reviewAbsence:vi.fn(),cancelUnjustifiedAbsence:vi.fn()}));
+vi.mock("@/app/admin/actions",()=>({createAbsence:vi.fn(),reviewAbsence:vi.fn(),cancelUnjustifiedAbsence:vi.fn(),cancelVacationAbsence:vi.fn()}));
 afterEach(()=>cleanup());
 
 const salary=60840000;

@@ -8,7 +8,8 @@ import {Badge} from "@/components/ui/badge";
 import {PayrollFlow,payrollActiveIndex} from "@/components/payroll-flow";
 import {PayrollItemsDirectory,type PayrollListItem} from "@/components/payroll-items-directory";
 import {SendPayslips} from "@/components/send-payslips";
-import {createPayroll,closePayroll,deletePayroll} from "../actions";
+import {closePayroll,deletePayroll} from "../actions";
+import {CreatePayrollButton} from "@/components/create-payroll-modal";
 import {DeletePayroll} from "@/components/delete-payroll";
 import {mailConfigured} from "@/lib/mail/emailjs";
 import {COMPANIES,parseCompany} from "@/lib/companies";
@@ -87,26 +88,18 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
    actions={<>
     <Link className="button secondary" href="/admin/planilla/aguinaldo"><Gift size={14} aria-hidden="true"/>Aguinaldo</Link>
     <Link className="button secondary" href="/admin/planilla/historial"><History size={14} aria-hidden="true"/>Historial de pagos</Link>
-    <Link className="button secondary" href="/admin/empleados"><Users size={14} aria-hidden="true"/>Ver empleados</Link>
+    <CreatePayrollButton
+     company={company}
+     defaultMonth={todayCR().slice(0,7)}
+     defaultHalf={Number(todayCR().slice(8,10))<=14?"1":"2"}
+    />
     <ManualLink id="corte-quincenal" label="Guía de cortes"/>
    </>}
   />
 
   <PayrollFlow activeIndex={activeIndex}/>
 
-  <CollapsiblePanel title={`1 · Crear quincena · ${company}`} open={!selected}>
-   <p className="muted small">Solo incluye empleados activos de <strong>{company}</strong>. Adelanto = salario/2 y CCSS 10.83%. Las horas extra se calculan desde asistencia y quedan pendientes de aprobar.</p>
-   <ActionForm action={createPayroll} submit={`Crear quincena · ${company}`}>
-    <input type="hidden" name="company" value={company}/>
-    <label>Mes<input name="month" type="month" defaultValue={todayCR().slice(0,7)} required/></label>
-    <label>Quincena<select name="half" defaultValue={Number(todayCR().slice(8,10))<=14?"1":"2"} required>
-     <option value="1">1ª (último día mes ant. → 14)</option>
-     <option value="2">2ª (15 → penúltimo día del mes)</option>
-    </select></label>
-   </ActionForm>
-  </CollapsiblePanel>
-
-  {!selected?<Empty text={`Todavía no hay quincenas de ${company}. Creá la primera arriba.`}/>:<>
+  {!selected?<Empty text={`Todavía no hay quincenas de ${company}. Usá Crear quincena para abrir la primera.`}/>:<>
    <div className="period-tabs" role="tablist" aria-label={`Quincenas de ${company}`}>
     {runs?.map(r=><Link key={r.id} className={r.id===selected.id?"active":""} href={`/admin/planilla?empresa=${encodeURIComponent(company)}&run=${r.id}`}>{periodLabel(r)}</Link>)}
    </div>
@@ -158,7 +151,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
    </div>
 
    <Panel
-    title="2 · Empleados · extras y deducciones"
+    title="1 · Empleados · extras y deducciones"
     action={isClosed?<Badge tone="approved"><CheckCircle2 size={12}/> Cerrada</Badge>:undefined}
    >
     {!list.length?<Empty text="Sin empleados en esta quincena."/>:(
@@ -212,7 +205,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
    </Panel>
 
    {isDraft?(
-    <CollapsiblePanel title="3 · Cerrar y pagar" open={reviewed===count&&count>0&&pendingOt.length===0}>
+    <CollapsiblePanel title="2 · Cerrar y pagar" open={reviewed===count&&count>0&&pendingOt.length===0}>
      {pendingOt.length>0?(
       <p className="alert error">Hay {pendingOt.length} empleado(s) con horas extra pendientes de aprobar.</p>
      ):reviewed<count?(
@@ -240,7 +233,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
      </div>
     </CollapsiblePanel>
    ):(
-    <Panel title="3 · Pago y comprobantes">
+    <Panel title="2 · Pago y comprobantes">
      <p className="muted">Quincena de {company} cerrada. Podés imprimir comprobantes, descargar CSV o enviar cada colilla al correo del empleado (vía EmailJS / Gmail).</p>
      <SendPayslips
       runId={selected.id}

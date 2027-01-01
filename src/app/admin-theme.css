@@ -68,7 +68,14 @@ body:has(.shell) .shell{background:#090B0E}
 body:has(.shell) .sidebar{
   background:#0F1217;border-right:1px solid rgba(255,255,255,.07);
   padding:0 10px 14px;overflow-x:hidden;overflow-y:auto;
+  color-scheme:dark;scrollbar-width:thin;scrollbar-color:#161A22 #0F1217;
 }
+body:has(.shell) .sidebar::-webkit-scrollbar{width:8px}
+body:has(.shell) .sidebar::-webkit-scrollbar-track{background:#0F1217}
+body:has(.shell) .sidebar::-webkit-scrollbar-thumb{
+  background:#161A22;border-radius:999px;border:2px solid #0F1217;
+}
+body:has(.shell) .sidebar::-webkit-scrollbar-thumb:hover{background:#1E2430}
 body:has(.shell) .brand{
   min-height:64px;padding:12px 8px;border-bottom:1px solid rgba(255,255,255,.06);
 }
@@ -83,6 +90,8 @@ body:has(.shell) .nav-label{
 }
 body:has(.shell) .sidebar-fuel{
   margin:8px 8px 0;padding:0;border:0;background:transparent;
+  flex:0 0 auto;min-width:201px;max-height:140px;overflow:hidden;opacity:1;
+  transition:max-height 280ms cubic-bezier(.4,0,.2,1),opacity 180ms ease,margin 280ms cubic-bezier(.4,0,.2,1);
 }
 body:has(.shell) .sidebar-fuel-kicker{
   margin:0 0 6px;font-size:var(--type-overline);font-weight:var(--fw-semibold);letter-spacing:var(--ls-wide);
@@ -102,12 +111,20 @@ body:has(.shell) .sidebar-fuel-item strong{
   font-size:var(--fs-xs);font-weight:var(--fw-semibold);letter-spacing:var(--ls-normal);line-height:var(--lh-tight);
   color:#34D399;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-body:has(.shell) .shell.sidebar-collapsed .sidebar-fuel{display:none}
+body:has(.shell) .shell.sidebar-collapsed .sidebar-fuel{
+  max-height:0;margin-top:0;margin-bottom:0;opacity:0;pointer-events:none;
+}
 body:has(.shell) .nav-group{margin-top:18px}
 body:has(.shell) .nav-group:first-of-type{margin-top:10px}
 body:has(.shell) .sidebar nav a{
   position:relative;border-radius:8px;color:#A8B0BD;min-height:38px;
 }
+body:has(.shell) .sidebar nav a svg{flex:0 0 auto;width:18px;height:18px;color:inherit}
+body:has(.shell) .shell.sidebar-collapsed .sidebar{padding-left:10px;padding-right:8px}
+body:has(.shell) .shell.sidebar-collapsed .sidebar nav a{
+  justify-content:flex-start;gap:0;padding:9px 4px 9px 17px;min-height:38px;
+}
+body:has(.shell) .shell.sidebar-collapsed .sidebar nav a svg{width:18px;height:18px}
 body:has(.shell) .sidebar nav a:hover{background:rgba(255,255,255,.03);color:#F4F7FB}
 body:has(.shell) .sidebar nav a.active{
   background:rgba(52,211,153,.08);color:#6EE7B7;font-weight:var(--fw-medium);
@@ -410,6 +427,7 @@ body:has(.shell) .badge.approved,.body:has(.shell) .badge.status-approved,
 body:has(.shell) .badge.done{
   background:rgba(52,211,153,.12);color:#6EE7B7;border-color:rgba(52,211,153,.2);
 }
+body:has(.shell) .payroll-status-ok{color:#6EE7B7}
 body:has(.shell) .badge.pending,.body:has(.shell) .badge.status-pending{
   background:rgba(245,158,11,.12);color:#FBBF24;border-color:rgba(245,158,11,.2);
 }
@@ -764,7 +782,14 @@ body:has(.shell) button.template-dir-row:hover:not(:disabled){
   body:has(.shell) .ops-status-layout{grid-template-columns:1fr}
 }
 @media(max-width:1024px){
-  body:has(.shell) .shell.sidebar-collapsed .sidebar-fuel{display:block}
+  body:has(.shell) .shell.sidebar-collapsed .sidebar-fuel{
+    max-height:140px;margin:8px 8px 0;opacity:1;pointer-events:auto;
+  }
+  body:has(.shell) .shell.sidebar-collapsed .sidebar{padding-left:10px;padding-right:10px}
+  body:has(.shell) .shell.sidebar-collapsed .sidebar nav a{
+    justify-content:flex-start;gap:11px;padding:9px 11px;min-height:38px;
+  }
+  body:has(.shell) .shell.sidebar-collapsed .sidebar nav a svg{width:18px;height:18px}
 }
 
 /* Operaciones / Bitácoras: pestañas y acordeones. */

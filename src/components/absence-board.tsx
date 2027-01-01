@@ -5,13 +5,14 @@ import {
  Check,CheckCircle2,ChevronDown,ChevronUp,ClipboardList,Clock,Plus,Undo2,X,
 } from "lucide-react";
 import type {ActionState} from "@/components/action-form";
-import {cancelUnjustifiedAbsence,createAbsence,reviewAbsence} from "@/app/admin/actions";
+import {cancelUnjustifiedAbsence,cancelVacationAbsence,createAbsence,reviewAbsence} from "@/app/admin/actions";
 import {labels,money} from "@/lib/format";
+import {formatVacationDays} from "@/lib/vacations";
 import {absenceDaysLabel,absenceDeductionCents,fortnightAdvanceCents,fortnightEndOf} from "@/lib/payroll";
 
 type Action=(state:ActionState,form:FormData)=>Promise<ActionState>;
-export type AbsenceActions={create:Action;review:Action;cancel:Action};
-const defaultActions:AbsenceActions={create:createAbsence,review:reviewAbsence,cancel:cancelUnjustifiedAbsence};
+export type AbsenceActions={create:Action;review:Action;cancel:Action;cancelVacation?:Action};
+const defaultActions:AbsenceActions={create:createAbsence,review:reviewAbsence,cancel:cancelUnjustifiedAbsence,cancelVacation:cancelVacationAbsence};
 
 export type AbsenceEmployee={
  id:string;
@@ -34,7 +35,7 @@ export type AbsenceRecord={
  vacation_days:number;
  unpaid_days:number;
  note:string;
- status:"pending"|"approved"|"rejected";
+ status:"pending"|"approved"|"rejected"|"cancelled";
 };
 
 const FILTERS=[
@@ -79,7 +80,7 @@ function calcCalendarDays(startStr:string,endStr:string){
  return Math.round((Date.parse(endStr)-Date.parse(startStr))/86400000)+1;
 }
 
-function CancelAction({id,cancel}:{id:string;cancel:Action}){
+function CancelAction({id,cancel,confirmLabel,askLabel}:{id:string;cancel:Action;confirmLabel:string;askLabel:string}){
  const [state,action,pending]=useActionState(cancel,{} as ActionState);
  const [confirming,setConfirming]=useState(false);
  return (
@@ -88,13 +89,13 @@ function CancelAction({id,cancel}:{id:string;cancel:Action}){
    {confirming?(
     <>
      <span className="abs-row-confirm">
-      <span>¿Anular rebajo?</span>
+      <span>{confirmLabel}</span>
       <button key="yes" type="submit" className="abs-icon-btn abs-reject" disabled={pending} title="Confirmar anulación" aria-label="Confirmar anulación"><Check size={15}/></button>
       <button key="no" type="button" className="abs-icon-btn" disabled={pending} title="Conservar" aria-label="Conservar ausencia" onClick={()=>setConfirming(false)}><X size={15}/></button>
      </span>
     </>
    ):(
-    <button key="ask" type="button" className="abs-icon-btn abs-reject" title="Anular ausencia y rebajo" aria-label="Anular ausencia y rebajo" onClick={()=>setConfirming(true)}><Undo2 size={15}/></button>
+    <button key="ask" type="button" className="abs-icon-btn abs-reject" title={askLabel} aria-label={askLabel} onClick={()=>setConfirming(true)}><Undo2 size={15}/></button>
    )}
    {confirming&&state.error?<p className="alert error" role="alert">{state.error}</p>:null}
   </form>
@@ -226,7 +227,7 @@ export function AbsenceBoard({
        <label>
         <span className="abs-label-row">
          Empleado
-         {selected?<em className="abs-balance">Saldo disponible: {formatDays(selected.vacation_balance)} días</em>:null}
+         {selected?<em className="abs-balance">Saldo disponible: {formatVacationDays(selected.vacation_balance)} días</em>:null}
         </span>
         <select name="employee_id" required value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>
          <option value="" disabled>Selecciona un empleado</option>
@@ -308,8 +309,8 @@ export function AbsenceBoard({
            :`Al aprobarla se rebajarán ${money(absenceDeductionCents(advance,unpaidDays))} de la quincena por ${absenceDaysLabel(unpaidDays)}.${unpaidDays!==1?` Valor aproximado del día: ${money(absenceDeductionCents(advance,1))}.`:""}`
          :isVacation
           ?overBalance
-           ?`Esta solicitud descuenta ${formatDays(deduct)} días y supera el saldo de ${formatDays(selected.vacation_balance)}.`
-           :`Se descontarán ${formatDays(deduct)} días. Saldo restante: ${formatDays(remaining??0)}.`
+           ?`Esta solicitud descuenta ${formatDays(deduct)} días y supera el saldo de ${formatVacationDays(selected.vacation_balance)}.`
+           :`Se descontarán ${formatDays(deduct)} días. Saldo restante: ${formatVacationDays(remaining??0)}.`
           :`${autoDays} día${autoDays===1?"":"s"} laborable${autoDays===1?"":"s"} en el rango. Esta novedad no descuenta vacaciones.`}
        </p>
        <div className="abs-form-actions">
@@ -374,12 +375,14 @@ export function AbsenceBoard({
             <span className="abs-status is-ok"><CheckCircle2 size={14} aria-hidden="true"/>Aprobada</span>
            ):rec.status==="rejected"?(
             <span className="abs-status is-no"><X size={14} aria-hidden="true"/>Rechazada</span>
+           ):rec.status==="cancelled"?(
+            <span className="abs-status is-no"><Undo2 size={14} aria-hidden="true"/>Anulada</span>
            ):(
             <span className="abs-status is-pending"><Clock size={14} aria-hidden="true"/>Pendiente</span>
            )}
           </td>
           <td className="abs-note">{rec.note||"—"}</td>
-          <td>{rec.status==="pending"?<ReviewActions id={rec.id} review={actions.review}/>:rec.kind==="unjustified"&&rec.status==="approved"?<CancelAction id={rec.id} cancel={actions.cancel}/>:<span className="muted small">—</span>}</td>
+          <td>{rec.status==="pending"?<ReviewActions id={rec.id} review={actions.review}/>:rec.kind==="unjustified"&&rec.status==="approved"?<CancelAction id={rec.id} cancel={actions.cancel} confirmLabel="¿Anular rebajo?" askLabel="Anular ausencia y rebajo"/>:rec.kind==="vacation"&&rec.status==="approved"&&actions.cancelVacation?<CancelAction id={rec.id} cancel={actions.cancelVacation} confirmLabel="¿Restaurar saldo?" askLabel="Anular vacaciones y restaurar saldo"/>:<span className="muted small">—</span>}</td>
          </tr>
         ))}
        </tbody>
