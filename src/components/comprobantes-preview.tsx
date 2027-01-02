@@ -144,11 +144,6 @@ export function ComprobantesPreview({
      ))}
     </Table>
     <h2>Total neto: {money(totalNet)}</h2>
-    <p className="small muted">
-     Tocá un empleado para ver su comprobante y enviarlo por correo.
-     Usá <strong>Imprimir lista para banco</strong> para el listado de depósitos, o{" "}
-     <strong>Imprimir / guardar PDF</strong> para las colillas.
-    </p>
    </div>
 
    {/* Impresión lista banco: solo esta tabla */}

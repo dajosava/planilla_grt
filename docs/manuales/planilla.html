@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual del módulo de Planilla · Gasolinera Río Tempisque</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section class="page cover">
+ <img class="logo" src="img/logo.png" alt="Gasolinera Río Tempisque">
+ <p class="kicker">Manual de usuario · Administración</p>
+ <h1>Módulo de Planilla</h1>
+ <p class="lead">Cómo crear la quincena de cada sociedad, revisar extras y deducciones, cerrar, pagar y consultar aguinaldo e historial.</p>
+ <div class="flow">
+  <div><b>1. Crear</b>Abrí la quincena de la sociedad.</div>
+  <div><b>2. Revisar</b>Sincronizá extras y marcá revisados.</div>
+  <div><b>3. Cerrar</b>Bloqueá el período cuando esté listo.</div>
+  <div><b>4. Pagar</b>Imprimí comprobantes, CSV o enviá colillas.</div>
+ </div>
+ <h3>Contenido</h3>
+ <ol class="toc">
+  <li>Entrar y elegir sociedad</li>
+  <li>Crear una quincena</li>
+  <li>Revisar empleados</li>
+  <li>Cerrar y pagar</li>
+  <li>Comprobantes</li>
+  <li>Aguinaldo</li>
+  <li>Historial de pagos</li>
+ </ol>
+ <div class="note"><p>Las fechas de cada corte están en la <b>Guía del corte quincenal</b>. Las incapacidades se explican en su propio manual.</p></div>
+ <p class="small">Enero de 2027. Los nombres y montos de las capturas son ejemplos.</p>
+</section>
+
+<section class="page">
+ <h2><span>1</span>Entrar y elegir sociedad</h2>
+ <p>En el menú, elegí <b>Planilla</b>. Arriba están las sociedades, <b>Aguinaldo</b>, <b>Historial de pagos</b>, <b>Crear quincena</b> y <b>Guía de cortes</b>.</p>
+ <figure><img src="img/06-planilla.jpg" alt="Planilla quincenal"><figcaption>Planilla de Gasolinera con una quincena cerrada.</figcaption></figure>
+ <p>El flujo de nómina resume los pasos: empleados, período, cálculo, extras, deducciones, revisión, neto y pago. El selector compacto permite cambiar de quincena cuando ya hay muchas cerradas.</p>
+</section>
+
+<section class="page">
+ <h2><span>2</span>Crear una quincena</h2>
+ <p>Elegí la sociedad, pulsá <b>Crear quincena</b>, indicá el mes y si es la primera o la segunda quincena.</p>
+ <figure class="w80"><img src="img/06-planilla-crear.jpg" alt="Crear quincena"><figcaption>Alta de la primera quincena de enero 2027 para Gasolinera.</figcaption></figure>
+ <ul>
+  <li>Se incluyen los empleados activos de esa sociedad.</li>
+  <li>El adelanto es la mitad del salario. La CCSS es 10.83 % sobre los ingresos de la quincena.</li>
+  <li>Los montos quedan fijos: un cambio posterior de salario no recalcula una quincena ya creada.</li>
+ </ul>
+</section>
+
+<section class="page">
+ <h2><span>3</span>Revisar empleados</h2>
+ <p>Mientras la quincena está en borrador, usá <b>Actualizar extras desde asistencia</b>. Las extras normales quedan pendientes de aprobar. Las de feriado se cargan solas. Tocá un empleado para ajustar extras, feriados, otros pagos, faltantes, facturas u otras deducciones, y marcalo como revisado.</p>
+ <figure><img src="img/06-planilla-lista.jpg" alt="Lista de empleados y pago"><figcaption>Empleados de la quincena y panel de pago cuando ya está cerrada.</figcaption></figure>
+ <div class="warn"><p>No se puede cerrar si hay extras pendientes, incapacidades o ausencias injustificadas pendientes, o empleados sin revisar.</p></div>
+</section>
+
+<section class="page">
+ <h2><span>4</span>Cerrar y pagar</h2>
+ <p>Cuando todo está revisado, cerrá la quincena. Queda bloqueada. Después podés:</p>
+ <ul>
+  <li>Abrir <b>Comprobantes / PDF</b>.</li>
+  <li>Imprimir la <b>Lista para banco</b>.</li>
+  <li>Descargar el <b>CSV para Excel / banco</b>.</li>
+  <li>Enviar las colillas por correo, si EmailJS está configurado.</li>
+ </ul>
+</section>
+
+<section class="page">
+ <h2><span>5</span>Comprobantes</h2>
+ <p>En el reporte, tocá un empleado para ver su comprobante. <b>Imprimir / guardar PDF</b> imprime todos los comprobantes.</p>
+ <figure><img src="img/06-reporte.jpg" alt="Reporte de pagos"><figcaption>Reporte de una quincena cerrada.</figcaption></figure>
+</section>
+
+<section class="page">
+ <h2><span>6</span>Aguinaldo</h2>
+ <p>Desde Planilla, abrí <b>Aguinaldo</b>. El período legal va del 1 de diciembre al 30 de noviembre. El monto es el bruto salarial dividido entre 12 e incluye base, extras y otros pagos de quincenas cerradas.</p>
+ <figure><img src="img/06-aguinaldo.jpg" alt="Aguinaldo"><figcaption>Creación de la corrida de aguinaldo de una sociedad.</figcaption></figure>
+</section>
+
+<section class="page">
+ <h2><span>7</span>Historial de pagos</h2>
+ <p>Consultá pagos de uno o varios empleados en un rango de fechas. Filtrá por estado y sociedad, marcá empleados y pulsá <b>Consultar historial</b>.</p>
+ <figure><img src="img/06-historial.jpg" alt="Historial de pagos"><figcaption>Filtros del historial de pagos.</figcaption></figure>
+</section>
+</body>
+</html>

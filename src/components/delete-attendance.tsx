@@ -50,8 +50,8 @@ export function DeleteAttendance({sessionId,employeeLabel,timeLabel,mode,action}
  },[state.success]);
 
  return <>
-  <button type="button" className="danger small-button punch-delete-btn" onClick={()=>setOpen(true)}>
-   <Trash2 size={13}/>{meta.btn}
+  <button type="button" className="punch-delete-btn" onClick={()=>setOpen(true)}>
+   <Trash2 size={13} aria-hidden="true"/>{meta.btn}
   </button>
   {open&&(
    <div className="modal-backdrop" onClick={close}>

@@ -1,11 +1,26 @@
 import Link from "next/link";
-import {ArrowRight,BookOpen,CalendarDays,Download,ExternalLink,FileText,Stethoscope} from "lucide-react";
+import {AlarmClock,ArrowRight,BookOpen,CalendarDays,ClipboardCheck,ClipboardList,Clock3,Download,ExternalLink,FileText,FolderOpen,LayoutDashboard,ScrollText,Stethoscope,TriangleAlert,Users,Wallet,Zap} from "lucide-react";
 import {Heading} from "@/components/admin-ui";
 import {Badge} from "@/components/ui/badge";
 import {MANUALS,manualUrl} from "@/lib/manuals";
 import "./manuals.css";
 
-const ICONS:Record<string,typeof FileText>={"manual-operativo":BookOpen,"incapacidades":Stethoscope,"corte-quincenal":CalendarDays};
+const ICONS:Record<string,typeof FileText>={
+ "manual-operativo":BookOpen,
+ operaciones:ClipboardCheck,
+ incidentes:TriangleAlert,
+ resumen:LayoutDashboard,
+ empleados:Users,
+ asistencia:Clock3,
+ ausencias:ClipboardList,
+ incapacidades:Stethoscope,
+ planilla:Wallet,
+ "corte-quincenal":CalendarDays,
+ recordatorios:AlarmClock,
+ documentacion:FolderOpen,
+ automatizacion:Zap,
+ auditoria:ScrollText,
+};
 
 /** Acceso directo al manual de un módulo. */
 export function ManualLink({id,label="Ver manual"}:{id:string;label?:string}){

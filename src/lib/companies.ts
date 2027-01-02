@@ -9,3 +9,12 @@ export function isCompany(v:string):v is Company{
 export function parseCompany(v:string|string[]|undefined,fallback:Company="Gasolinera"):Company{
  return typeof v==="string"&&isCompany(v)?v:fallback;
 }
+
+export function countByCompany(rows:{department?:string|null;active?:boolean|null}[]){
+ const counts=Object.fromEntries(COMPANIES.map(c=>[c,0])) as Record<Company,number>;
+ for(const row of rows){
+  if(row.active===false)continue;
+  if(isCompany(row.department??""))counts[row.department as Company]++;
+ }
+ return counts;
+}

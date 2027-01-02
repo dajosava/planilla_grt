@@ -14,6 +14,7 @@ import {CommandPalette} from "./command-palette";
 import {BridgeMark} from "@/components/brand-mark";
 import {AutomationDueRunner} from "@/components/automation-due-runner";
 import {SidebarFuelPrices} from "@/components/sidebar-fuel-prices";
+import {ReminderAlertPopup,useReminderAlerts} from "@/components/reminder-alert-notice";
 
 const collapseListeners=new Set<()=>void>();
 function getCollapsed(){return typeof window!=="undefined"&&localStorage.getItem("grt-sidebar-collapsed")==="1"}
@@ -75,6 +76,7 @@ function AdminShellFrame({
  kioskPresence?:KioskPresenceList|null;
 }){
  const badges=useAdminBadges();
+ const reminderAlerts=useReminderAlerts();
  const path=usePathname();
  const [open,setOpen]=useState(false);
  const collapsed=useSyncExternalStore(
@@ -125,7 +127,8 @@ function AdminShellFrame({
     <nav aria-label={g.label}>{g.items.map(item=>{
      const active=item.href==="/admin"?path===item.href:path===item.href||path.startsWith(item.href+"/");
      const count=item.badgeKey!=null?badges[item.badgeKey]:0;
-     return <Link key={item.href} href={item.href} className={active?"active":undefined} aria-current={active?"page":undefined} onClick={()=>setOpen(false)} title={item.label}>
+     const reminderAlert=item.href==="/admin/recordatorios"&&reminderAlerts.length>0;
+     return <Link key={item.href} href={item.href} className={[active?"active":"",reminderAlert?"reminder-alert":""].filter(Boolean).join(" ")||undefined} aria-current={active?"page":undefined} onClick={()=>setOpen(false)} title={reminderAlert?`${item.label}: hay recordatorios en plazo`:item.label}>
       <item.icon size={18} aria-hidden="true"/><span className="nav-text">{item.label}</span>
       {count>0&&<span className="nav-badge" aria-label={`${count} pendientes`}>{count>99?"99+":count}</span>}
      </Link>;
@@ -186,6 +189,7 @@ function AdminShellFrame({
   </nav>
   <CommandPalette open={cmdk} onClose={()=>setCmdk(false)}/>
   <AutomationDueRunner/>
+  <ReminderAlertPopup items={reminderAlerts}/>
  </div>
  </>;
 }

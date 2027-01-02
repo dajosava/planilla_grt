@@ -540,9 +540,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
          {isOt&&<small className="text-attention"> · +{ot.toFixed(2)} h extra</small>}
         </td>
         <td>
-         {missingExit(s)?<Badge tone="pending">Falta salida</Badge>:
+         {missingExit(s)?<span className="attendance-status is-missing">Falta salida</span>:
           isOt?<Badge tone="pending">Con extras</Badge>:
-          <Badge tone={s.adjusted?"approved":"pending"}>{s.adjusted?"Ajustada":s.ended_at?"Completa":"En turno"}</Badge>}
+          <span className={`attendance-status ${s.adjusted?"is-adjusted":s.ended_at?"is-complete":"is-open"}`}>
+           {s.adjusted?"Ajustada":s.ended_at?"Completa":"En turno"}
+          </span>}
         </td>
        </tr>
       );

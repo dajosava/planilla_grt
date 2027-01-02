@@ -6,7 +6,6 @@ import {addDays,INCAPACITY_MIGRATION,type IncapacityPunch} from "@/lib/incapacit
 import {loadIncapacities} from "@/lib/incapacities-data";
 import {Heading} from "@/components/admin-ui";
 import {IncapacityBoard} from "@/components/incapacity-board";
-import {ManualLink} from "@/components/manuals";
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const {client}=await requireRole("admin");
@@ -24,7 +23,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  if(loaded.error)throw new Error("No se pudieron cargar las incapacidades");
  const type=one("tipo");
  return <>
-  <Heading title="Incapacidades" leading={<p className="muted page-heading-desc">Registrá boletas de la CCSS y del INS. Al aprobarlas, la quincena rebaja esos días del salario y suma el subsidio patronal que corresponda.</p>} actions={<ManualLink id="incapacidades"/>}/>
+  <Heading title="Incapacidades" leading={<p className="muted page-heading-desc">Registrá boletas de la CCSS y del INS. Al aprobarlas, la quincena rebaja esos días del salario y suma el subsidio patronal que corresponda.</p>}/>
   <IncapacityBoard
    today={today}
    employees={list.filter(e=>e.active).map(e=>({id:e.id,code:e.code,full_name:titleCaseName(e.full_name),department:e.department,monthly_salary_cents:Number(e.monthly_salary_cents??0),pay_by_hours:!!e.pay_by_hours}))}

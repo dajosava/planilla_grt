@@ -22,6 +22,17 @@ export function daysUntilDue(dueOn:string,today=todayCR()){
  return Math.round((b-a)/86400000);
 }
 
+/** Abierto y ya entró al plazo de aviso (incluye vencidos). */
+export function reminderInAlertWindow(opts:{
+ due_on:string;
+ alert_days:number;
+ status:string;
+ today?:string;
+}){
+ if(opts.status!=="open")return false;
+ return daysUntilDue(opts.due_on,opts.today??todayCR())<=opts.alert_days;
+}
+
 export function reminderUrgency(opts:{
  due_on:string;
  alert_days:number;

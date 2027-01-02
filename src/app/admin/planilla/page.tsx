@@ -12,7 +12,9 @@ import {closePayroll,deletePayroll} from "../actions";
 import {CreatePayrollButton} from "@/components/create-payroll-modal";
 import {DeletePayroll} from "@/components/delete-payroll";
 import {mailConfigured} from "@/lib/mail/emailjs";
-import {COMPANIES,parseCompany} from "@/lib/companies";
+import {countByCompany,parseCompany} from "@/lib/companies";
+import {CompanyPills} from "@/components/company-pills";
+import {PayrollPeriodPicker} from "@/components/payroll-period-picker";
 import {money,labels,todayCR} from "@/lib/format";
 import {labelFortnight} from "@/lib/payroll";
 import {pickPayrollIncapacity} from "@/lib/incapacities";
@@ -29,7 +31,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
  const {client}=await requireRole("admin");
  const params=await searchParams;
  const company=parseCompany(params.empresa);
- const {data:runs,error}=await client.from("payroll_runs").select("*").eq("company",company).order("period_start",{ascending:false});
+ const [{data:runs,error},{data:roster}]=await Promise.all([
+  client.from("payroll_runs").select("*").eq("company",company).order("period_start",{ascending:false}),
+  client.from("employees").select("department,active").eq("active",true),
+ ]);
  if(error)throw new Error("No se pudo cargar la planilla");
  const selected=runs?.find(r=>r.id===params.run)??runs?.[0];
  const {data:items,error:itemError}=selected
@@ -79,13 +84,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
   <Heading
    title="Planilla quincenal"
    leading={
-    <nav className="company-tabs" aria-label="Sociedades">
-     {COMPANIES.map(c=>(
-      <Link key={c} className={c===company?"active":""} href={`/admin/planilla?empresa=${encodeURIComponent(c)}`}>{c}</Link>
-     ))}
-    </nav>
+    <CompanyPills
+     company={company}
+     counts={countByCompany(roster??[])}
+     hrefFor={c=>`/admin/planilla?empresa=${encodeURIComponent(c)}`}
+    />
    }
    actions={<>
+    <ManualLink id="corte-quincenal" label="Guía de cortes"/>
     <Link className="button secondary" href="/admin/planilla/aguinaldo"><Gift size={14} aria-hidden="true"/>Aguinaldo</Link>
     <Link className="button secondary" href="/admin/planilla/historial"><History size={14} aria-hidden="true"/>Historial de pagos</Link>
     <CreatePayrollButton
@@ -93,21 +99,21 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
      defaultMonth={todayCR().slice(0,7)}
      defaultHalf={Number(todayCR().slice(8,10))<=14?"1":"2"}
     />
-    <ManualLink id="corte-quincenal" label="Guía de cortes"/>
    </>}
   />
 
   <PayrollFlow activeIndex={activeIndex}/>
 
   {!selected?<Empty text={`Todavía no hay quincenas de ${company}. Usá Crear quincena para abrir la primera.`}/>:<>
-   <div className="period-tabs" role="tablist" aria-label={`Quincenas de ${company}`}>
-    {runs?.map(r=><Link key={r.id} className={r.id===selected.id?"active":""} href={`/admin/planilla?empresa=${encodeURIComponent(company)}&run=${r.id}`}>{periodLabel(r)}</Link>)}
-   </div>
-
-   <p className="payroll-period-banner">
-    <strong>{company} · {labelFortnight(selected.period_start,selected.period_end)}</strong>
+   <div className="payroll-period-banner">
+    <strong>{company}</strong>
+    <PayrollPeriodPicker
+     company={company}
+     selectedId={selected.id}
+     runs={(runs??[]).map(r=>({id:r.id,label:periodLabel(r)}))}
+    />
     <Badge tone={isClosed?"approved":"pending"}>{labels[selected.status]}</Badge>
-   </p>
+   </div>
 
    {isDraft&&pendingOt.length>0&&(
     <div className="alert error" role="alert">
@@ -128,7 +134,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
    <div className="stats payroll-stats">
     <KpiCard
      label="Empleados en nómina" value={count} tone="navy" icon={<Users size={18}/>}
-     sub={<>{reviewed} de {count} revisados · {reviewPct}%</>}
+     sub={<>{reviewed} de {count} revisados, {reviewPct}%</>}
      progress={reviewPct}
     />
     <KpiCard
@@ -137,7 +143,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
     />
     <KpiCard
      label="Neto a pagar" value={money(totalNet)} tone="green" icon={<Wallet size={18}/>}
-     sub={<>Adelantos {money(totalAdvance)}{totalExtras>0?<> · extras {money(totalExtras)}</>:null}{totalSubsidy>0?<> · subsidios {money(totalSubsidy)}</>:null}</>}
+     sub={<>Adelantos {money(totalAdvance)}{totalExtras>0?<>, extras {money(totalExtras)}</>:null}{totalSubsidy>0?<>, subsidios {money(totalSubsidy)}</>:null}</>}
      title="Total a depositar en esta quincena"
     />
     <KpiCard
@@ -246,16 +252,17 @@ export default async function Page({searchParams}:{searchParams:Promise<{run?:st
        skipped:list.filter(i=>i.email_status==="skipped").length,
       }}
      />
-     <div className="button-row">
-      <a className="button" href={"/admin/planilla/"+selected.id+"/reporte"}>Comprobantes / PDF</a>
-      <a className="button secondary" href={"/admin/planilla/"+selected.id+"/reporte"}><Printer size={14} aria-hidden="true"/>Lista para banco (imprimir)</a>
-      <a className="button secondary" href={"/api/reportes/"+selected.id}><Download size={14} aria-hidden="true"/>CSV para Excel / banco</a>
+     <div className="payroll-pay-actions" role="group" aria-label="Pago y comprobantes">
+      <a className="payroll-pay-action is-on" href={"/admin/planilla/"+selected.id+"/reporte"}>Comprobantes / PDF</a>
+      <a className="payroll-pay-action" href={"/admin/planilla/"+selected.id+"/reporte"}><Printer size={14} aria-hidden="true"/>Lista para banco</a>
+      <a className="payroll-pay-action" href={"/api/reportes/"+selected.id}><Download size={14} aria-hidden="true"/>CSV para Excel / banco</a>
       <DeletePayroll
        id={selected.id}
        company={company}
        periodLabel={labelFortnight(selected.period_start,selected.period_end)}
        status={selected.status}
        action={deletePayroll}
+       className="payroll-pay-action is-danger"
       />
      </div>
     </Panel>

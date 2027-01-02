@@ -120,22 +120,23 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   <Heading title="Operaciones"/>
 
   <div className="ops-sticky-chrome">
-   <OpsNavBar end={<GenerateTasksButton/>}/>
-   <div className="ops-toolbar-filters ops-dash-filter-row">
-    <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
-     <Link className={`seg${from===today&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
-     <Link className={`seg${from===weekStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>7d</Link>
-     <Link className={`seg${from===monthStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:today})}`}>Mes</Link>
-     <Link className={`seg${from===monthStart&&to===monthEnd?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
+   <OpsNavBar end={<>
+    <div className="ops-toolbar-filters ops-dash-filter-row">
+     <div className="ops-dash-presets" role="group" aria-label="Filtros rápidos">
+      <Link className={`seg${from===today&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:today,hasta:today})}`}>Hoy</Link>
+      <Link className={`seg${from===weekStart&&to===today?" is-on":""}`} href={`/admin/operaciones${qs({desde:weekStart,hasta:today})}`}>7d</Link>
+      <Link className={`seg${from===monthStart&&to===monthEnd?" is-on":""}`} href={`/admin/operaciones${qs({desde:monthStart,hasta:monthEnd})}`}>Mes completo</Link>
+     </div>
+     <form className="filters ops-dash-filters" method="get" key={`${from}-${to}`}>
+      <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
+      <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
+      {estado&&<input type="hidden" name="estado" value={estado}/>}
+      {area&&<input type="hidden" name="area" value={area}/>}
+      <button type="submit" className="secondary"><Filter size={14} aria-hidden="true"/>Aplicar</button>
+     </form>
     </div>
-    <form className="filters ops-dash-filters" method="get" key={`${from}-${to}`}>
-     <label>Desde<input type="date" name="desde" defaultValue={from} required/></label>
-     <label>Hasta<input type="date" name="hasta" defaultValue={to} required/></label>
-     {estado&&<input type="hidden" name="estado" value={estado}/>}
-     {area&&<input type="hidden" name="area" value={area}/>}
-     <button type="submit" className="secondary"><Filter size={14} aria-hidden="true"/>Aplicar</button>
-    </form>
-   </div>
+    <GenerateTasksButton/>
+   </>}/>
   </div>
 
   {lateCount>0?(
@@ -170,12 +171,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
    />
    <KpiCard
     label="Completadas" value={done} tone="green"
-    sub={`${t?.approved??0} aprobadas · ${t?.completed??0} por aprobar`}
+    sub={`${t?.approved??0} aprobadas, ${t?.completed??0} por aprobar`}
     href={`/admin/operaciones${qs(base,{estado:"completed"})}`}
    />
    <KpiCard
     label="Incidentes" value={dash.incidents?.open??0} tone={(dash.incidents?.critical??0)>0?"danger":"navy"}
-    sub={`${dash.incidents?.open??0} abiertos · ${dash.incidents?.reported??0} en el periodo`}
+    sub={`${dash.incidents?.open??0} abiertos, ${dash.incidents?.reported??0} en el periodo`}
     badge={(dash.incidents?.critical??0)>0?<Badge tone="critical">{dash.incidents!.critical} críticos</Badge>:(dash.incidents?.open??0)===0?<Badge tone="approved">Operación normal</Badge>:undefined}
     href="/admin/incidentes"
    />

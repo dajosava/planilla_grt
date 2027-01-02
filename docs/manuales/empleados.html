@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual del módulo de Empleados · Gasolinera Río Tempisque</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section class="page cover">
+ <img class="logo" src="img/logo.png" alt="Gasolinera Río Tempisque">
+ <p class="kicker">Manual de usuario · Administración</p>
+ <h1>Módulo de Empleados</h1>
+ <p class="lead">Cómo registrar al personal, editar la ficha, restablecer el PIN, ajustar vacaciones y marcar feriados.</p>
+ <div class="flow">
+  <div><b>1. Registrar</b>Creá la ficha y el PIN inicial.</div>
+  <div><b>2. Editar</b>Actualizá salario, sociedad o turno.</div>
+  <div><b>3. PIN</b>Asigná un PIN nuevo si lo olvidó.</div>
+  <div><b>4. Feriados</b>Marcá los días que se pagan distinto.</div>
+ </div>
+ <h3>Contenido</h3>
+ <ol class="toc">
+  <li>Directorio</li>
+  <li>Registrar un empleado</li>
+  <li>Editar la ficha</li>
+  <li>Restablecer PIN</li>
+  <li>Ajustar saldo de vacaciones</li>
+  <li>Calendario de feriados</li>
+ </ol>
+ <p class="small">Enero de 2027. Los nombres, cédulas y salarios de las capturas son ejemplos.</p>
+</section>
+
+<section class="page">
+ <h2><span>1</span>Directorio</h2>
+ <p>En el menú, elegí <b>Empleados</b>. Filtrá por sociedad, buscá por nombre, número o cédula, y tocá una fila para editar.</p>
+ <figure><img src="img/02-empleados.jpg" alt="Directorio de empleados"><figcaption>Directorio con filtros de sociedad y acciones principales.</figcaption></figure>
+ <table>
+  <tr><th>Botón</th><th>Para qué sirve</th></tr>
+  <tr><td>Restablecer PIN</td><td>Asigna un PIN nuevo de 4 dígitos.</td></tr>
+  <tr><td>Ajustar saldo</td><td>Abre el ajuste de vacaciones y el simulador de acumulación.</td></tr>
+  <tr><td>Feriados</td><td>Abre el calendario anual del negocio.</td></tr>
+  <tr><td>Registrar empleado</td><td>Crea una ficha nueva.</td></tr>
+ </table>
+</section>
+
+<section class="page">
+ <h2><span>2</span>Registrar un empleado</h2>
+ <p>Pulsá <b>Registrar empleado</b> y completá identidad, contrato y salario.</p>
+ <figure class="w80"><img src="img/02-empleados-registrar.jpg" alt="Formulario de nuevo colaborador"><figcaption>Alta de un colaborador nuevo.</figcaption></figure>
+ <ul>
+  <li>Código, cédula, nombre, sociedad, correo, puesto y fecha de ingreso.</li>
+  <li>Salario mensual y horas ordinarias por mes. El valor por defecto es 243.36.</li>
+  <li>Saldo inicial de vacaciones, si corresponde.</li>
+  <li>Si se paga por horas, marcá esa opción e indicá la tarifa.</li>
+ </ul>
+ <div class="note"><p>El PIN inicial se usa en la tablet para marcar y para entrar a las tareas. No lo compartás por canales abiertos.</p></div>
+</section>
+
+<section class="page">
+ <h2><span>3</span>Editar la ficha</h2>
+ <p>Tocá al empleado en el directorio. Se abre el panel de edición.</p>
+ <figure class="w80"><img src="img/02-empleado-editar.jpg" alt="Editar empleado"><figcaption>Ficha de edición de un empleado.</figcaption></figure>
+ <p>Desde aquí podés cambiar datos, ajustar el saldo de vacaciones, desactivar o eliminar, y guardar. Un cambio de salario no recalcula quincenas ya creadas.</p>
+</section>
+
+<section class="page">
+ <h2><span>4</span>Restablecer PIN</h2>
+ <figure class="w80"><img src="img/02-empleados-pin.jpg" alt="Restablecer PIN"><figcaption>Ventana para asignar un PIN nuevo.</figcaption></figure>
+ <ol>
+  <li>Elegí al empleado.</li>
+  <li>Escribí el PIN nuevo de 4 dígitos.</li>
+  <li>Pulsá <b>Guardar PIN</b> y comunicáselo en persona.</li>
+ </ol>
+</section>
+
+<section class="page">
+ <h2><span>5</span>Ajustar saldo de vacaciones</h2>
+ <p>Una vez al mes el sistema suma las vacaciones del mes cerrado: 12 días por cada 350 días computables. El ajuste manual queda registrado con motivo, usuario y fecha.</p>
+ <figure class="w80"><img src="img/02-empleados-vacaciones.jpg" alt="Ajuste y simulador de vacaciones"><figcaption>Simulador de acumulación y ajuste administrativo del saldo.</figcaption></figure>
+ <p>El simulador no guarda cambios. Sirve para proyectar el saldo. El ajuste real se hace eligiendo empleado, días y motivo.</p>
+</section>
+
+<section class="page">
+ <h2><span>6</span>Calendario de feriados</h2>
+ <p>Tocá un día para marcarlo o quitarlo como feriado. Esos días son del negocio, no de un empleado en particular. Al sincronizar la planilla, las horas trabajadas en feriado se pagan doble y las extras a triple.</p>
+ <figure class="w80"><img src="img/02-empleados-feriados.jpg" alt="Calendario de feriados"><figcaption>Calendario de feriados 2027, con el 1 de enero marcado.</figcaption></figure>
+</section>
+</body>
+</html>

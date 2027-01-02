@@ -140,6 +140,15 @@ body:has(.shell) .nav-badge{
 body:has(.shell) .sidebar nav a.active .nav-badge{
   background:rgba(52,211,153,.16);color:#6EE7B7;border-color:rgba(52,211,153,.22);
 }
+body:has(.shell) .sidebar nav a.reminder-alert{
+  color:#FBBF24;
+}
+body:has(.shell) .sidebar nav a.reminder-alert .nav-badge{
+  background:rgba(245,165,36,.22);color:#FDE68A;border-color:rgba(245,165,36,.35);
+}
+body:has(.shell) .reminder-alert-modal{
+  background:#0F1217;border-color:rgba(255,255,255,.08);
+}
 body:has(.shell) .sidebar-footer{border-top:1px solid rgba(255,255,255,.06);padding:12px 6px 4px}
 body:has(.shell) .workspace{background:#090B0E}
 body:has(.shell) .topbar{
@@ -344,10 +353,11 @@ body:has(.shell) .ops-dash-presets{
 body:has(.shell) .ops-dash-presets .seg{
   display:inline-flex;align-items:center;min-height:30px;padding:5px 10px;
   border-radius:6px;color:#A8B0BD;font-size:var(--type-control);font-weight:var(--fw-semibold);background:transparent;border:0;
+  white-space:nowrap;
 }
 body:has(.shell) .ops-dash-presets .seg:hover{color:#34D399}
 body:has(.shell) .ops-dash-presets .seg.is-on{background:#222834;color:#F4F7FB}
-body:has(.shell) .ops-dash-filter-row{align-items:center;justify-content:space-between}
+body:has(.shell) .ops-dash-filter-row{align-items:center;justify-content:flex-start}
 body:has(.shell) .ops-sticky-chrome{
   position:sticky;top:64px;z-index:22;
   margin:0 calc(-1 * clamp(16px,2vw,32px)) 14px;
@@ -540,7 +550,7 @@ body:has(.shell) .avatar{
 }
 
 /* Hover de botones del admin: las letras pasan a verde. */
-body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab),
+body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab):not(.payroll-pay-action):not(.punch-delete-btn),
 body:has(.shell) .button:hover:not(.active),
 body:has(.shell) a.button:hover:not(.active),
 body:has(.shell) .secondary:hover,
@@ -567,14 +577,14 @@ body:has(.shell) .template-dir-row:hover,
 body:has(.shell) summary.button:hover{
   color:#34D399;
 }
-body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab) svg,
+body:has(.shell) button:hover:not(:disabled):not(.danger):not(.danger-solid):not(.btn-logout):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab):not(.payroll-pay-action):not(.punch-delete-btn) svg,
 body:has(.shell) .button:hover:not(.active) svg,
 body:has(.shell) .btn-icon:hover svg,
 body:has(.shell) .search-trigger:hover svg,
 body:has(.shell) .notif-btn:hover svg{
   color:#34D399;
 }
-body:has(.shell) button:not(.secondary):not(.btn-icon):not(.search-trigger):not(.notif-btn):not(.btn-logout):not(.danger):not(.danger-solid):not(.ops-sort):not(.ops-legend button):not(.summary-seg button):not(.summary-filter button):not(.view-toggle button):not(.attendance-filter-presets button):not(.cmdk-item):not(.employee-dir-row):not(.template-dir-row):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab):hover,
+body:has(.shell) button:not(.secondary):not(.btn-icon):not(.search-trigger):not(.notif-btn):not(.btn-logout):not(.danger):not(.danger-solid):not(.ops-sort):not(.ops-legend button):not(.summary-seg button):not(.summary-filter button):not(.view-toggle button):not(.attendance-filter-presets button):not(.cmdk-item):not(.employee-dir-row):not(.template-dir-row):not(.ops-stack button):not(.docs-new):not(.docs-icon-btn):not(.abs-filter):not(.abs-panel-toggle):not(.abs-icon-btn):not(.emp-pill-btn):not(.emp-sec-btn):not(.emp-primary-btn):not(.emp-icon-btn):not(.emp-search-clear):not(.emp-vac-adjust):not(.bab-tab):not(.payroll-pay-action):not(.punch-delete-btn):hover,
 body:has(.shell) .button:not(.secondary):not(.active):hover{
   color:#052E1C;
 }
@@ -807,6 +817,93 @@ body:has(.shell) button.bab-tab:hover:not(:disabled){background:rgba(255,255,255
 body:has(.shell) button.bab-tab[aria-selected="true"],
 body:has(.shell) button.bab-tab[aria-selected="true"]:hover:not(:disabled){background:transparent;color:#34D399}
 body:has(.shell) button.bab-tab:focus-visible{outline-offset:-2px}
+body:has(.shell) button.holidays-cell,
+body:has(.shell) button.holidays-cell:hover:not(:disabled){
+  min-height:40px;padding:0;border-radius:10px;
+  background:transparent;border:1px solid transparent;color:#F4F7FB;
+}
+body:has(.shell) button.holidays-cell:hover:not(:disabled){
+  background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:#F4F7FB;
+}
+body:has(.shell) button.holidays-cell.is-holiday,
+body:has(.shell) button.holidays-cell.is-holiday:hover:not(:disabled){
+  background:#10B981;border-color:#10B981;color:#052E1C;
+}
+body:has(.shell) button.holidays-dot,
+body:has(.shell) button.holidays-dot:hover:not(:disabled){
+  width:8px;height:8px;min-height:0;padding:0;border:0;border-radius:999px;
+  background:rgba(255,255,255,.22);
+}
+body:has(.shell) button.holidays-dot.is-active,
+body:has(.shell) button.holidays-dot.is-active:hover:not(:disabled){
+  background:#34D399;
+}
+@media (max-width:640px){
+  body:has(.shell) button.holidays-cell,
+  body:has(.shell) button.holidays-cell:hover:not(:disabled){min-height:36px}
+}
+body:has(.shell) .payroll-period-banner{background:#0F1217;border-color:rgba(255,255,255,.07)}
+body:has(.shell) a.payroll-period-step,body:has(.shell) a.payroll-period-step:hover{color:#D5DBE4}
+body:has(.shell) a.payroll-period-step:hover{color:#F4F7FB;background:#191E27}
+body:has(.shell) .payroll-period-select select{background:#14181F;border-color:rgba(255,255,255,.08);color:#F4F7FB}
+body:has(.shell) .company-pills{background:#0F1217;border-color:rgba(255,255,255,.07)}
+body:has(.shell) a.company-pill,body:has(.shell) a.company-pill:hover{color:#8B93A1}
+body:has(.shell) a.company-pill:hover{color:#F4F7FB;background:transparent}
+body:has(.shell) a.company-pill span{color:#6B7280}
+body:has(.shell) a.company-pill.is-on,body:has(.shell) a.company-pill.is-on:hover{
+  background:#14181F;color:#34D399;border-color:rgba(52,211,153,.22);
+}
+body:has(.shell) a.company-pill.is-on:hover{color:#6EE7B7}
+body:has(.shell) a.company-pill.is-on span{color:#6EE7B7}
+body:has(.shell) .ops-nav-bar a.company-pill:hover{color:#34D399;background:transparent}
+body:has(.shell) .ops-nav-bar a.company-pill.is-on:hover{color:#6EE7B7;background:#14181F}
+body:has(.shell) .payroll-pay-actions{
+  background:#0F1217;border-color:rgba(255,255,255,.07);
+}
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action,
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action:hover,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action:hover:not(:disabled){
+  min-height:32px;padding:6px 12px;border-radius:8px;
+  background:transparent;border-color:transparent;color:#8B93A1;
+}
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action:hover,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action:hover:not(:disabled){
+  color:#F4F7FB;background:transparent;
+}
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action.is-on,
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action.is-on:hover{
+  background:#14181F;color:#34D399;border-color:rgba(52,211,153,.22);
+}
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action.is-on:hover{color:#6EE7B7}
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action.is-danger,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action.is-danger:hover:not(:disabled){
+  background:transparent;border-color:transparent;color:#FB7185;
+}
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action.is-danger:hover:not(:disabled){
+  background:rgba(244,63,94,.12);color:#FDA4AF;
+}
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action svg,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action svg,
+body:has(.shell) .payroll-pay-actions a.payroll-pay-action:hover svg,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action:hover:not(:disabled) svg,
+body:has(.shell) .payroll-pay-actions button.payroll-pay-action.is-danger:hover:not(:disabled) svg{color:inherit}
+body:has(.shell) td button.punch-delete-btn,
+body:has(.shell) td button.punch-delete-btn:hover:not(:disabled){
+  min-height:22px;height:auto;padding:2px 0;border:0;border-radius:0;
+  background:transparent;color:#8B93A1;
+  font-size:var(--type-badge);font-weight:var(--fw-medium);gap:5px;
+}
+body:has(.shell) td button.punch-delete-btn:hover:not(:disabled){
+  color:#FF2D55;background:transparent;text-shadow:0 0 10px rgba(255,45,85,.75);
+}
+body:has(.shell) td button.punch-delete-btn svg,
+body:has(.shell) td button.punch-delete-btn:hover:not(:disabled) svg{
+  width:13px;height:13px;color:inherit;
+}
+body:has(.shell) td button.punch-delete-btn:hover:not(:disabled) svg{
+  filter:drop-shadow(0 0 5px rgba(255,45,85,.9));
+}
 .bab-tab[aria-selected="true"]::after{
   content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px;background:#34D399;
 }

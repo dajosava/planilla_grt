@@ -4,13 +4,14 @@ import {Trash2,TriangleAlert,X} from "lucide-react";
 import type {ActionState} from "./action-form";
 
 export function DeletePayroll({
- id,company,periodLabel,status,action,
+ id,company,periodLabel,status,action,className="btn-danger",
 }:{
  id:string;
  company:string;
  periodLabel:string;
  status:string;
  action:(state:ActionState,form:FormData)=>Promise<ActionState>;
+ className?:string;
 }){
  const [state,formAction,pending]=useActionState(action,{});
  const [open,setOpen]=useState(false);
@@ -26,7 +27,7 @@ export function DeletePayroll({
  return <>
   <button
    type="button"
-   className="btn-danger"
+   className={className}
    onClick={()=>setOpen(true)}
   >
    <Trash2 size={15}/> Eliminar quincena

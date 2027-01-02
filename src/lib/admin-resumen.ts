@@ -336,8 +336,8 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
   .filter(item=>item.count>0);
  const closedSub=closedTotal
   ?(closedThisPeriod
-   ?`${closedThisPeriod} en esta quincena · ${closedByCompany.map(i=>`${i.count} ${i.company}`).join(" · ")}`
-   :closedByCompany.map(i=>`${i.count} ${i.company}`).join(" · "))
+   ?`${closedThisPeriod} en esta quincena, ${closedByCompany.map(i=>`${i.count} ${i.company}`).join(", ")}`
+   :closedByCompany.map(i=>`${i.count} ${i.company}`).join(", "))
   :"Todavía no hay quincenas cerradas";
  const dateLabel=new Intl.DateTimeFormat("es-CR",{
   timeZone:"America/Costa_Rica",weekday:"long",day:"numeric",month:"long",
@@ -379,7 +379,7 @@ export async function loadAdminResumen(client:AdminClient):Promise<AdminResumenP
   finishedToday,
   longOpen,
   activeCount,
-  companySub:companyCounts.map(item=>`${item.count} ${item.company}`).join(" · ")||"Sin empleados activos",
+  companySub:companyCounts.map(item=>`${item.count} ${item.company}`).join(", ")||"Sin empleados activos",
   activeTrend:hasActiveTrend?activeTrend:[Math.max(activeCount-1,0),activeCount],
   openCount,
   openSub:oldestOpen?`La más antigua inició hace ${ageLabel(oldestOpen,now)}`:"Todas las salidas están registradas",

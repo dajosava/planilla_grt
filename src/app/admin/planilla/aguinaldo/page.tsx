@@ -10,7 +10,8 @@ import {Aguinaldo2026Email} from "@/components/aguinaldo-2026-email";
 import {
  createAguinaldo,syncAguinaldo,updateAguinaldoItem,closeAguinaldo,deleteAguinaldo,
 } from "../../actions";
-import {COMPANIES,parseCompany} from "@/lib/companies";
+import {countByCompany,parseCompany} from "@/lib/companies";
+import {CompanyPills} from "@/components/company-pills";
 import {money,labels,dateOnly} from "@/lib/format";
 import {aguinaldoPeriod,defaultAguinaldoYear,labelAguinaldo} from "@/lib/payroll";
 import {mailConfigured} from "@/lib/mail/emailjs";
@@ -34,11 +35,11 @@ export default async function Page({
 
  const {data:employees,error:employeesError}=await client
   .from("employees")
-  .select("id,code,full_name,email,department,position")
+  .select("id,code,full_name,email,department,position,active")
   .eq("active",true)
-  .eq("department",company)
   .order("full_name");
  if(employeesError)throw new Error("No se pudieron cargar los colaboradores para el envío.");
+ const companyEmployees=(employees??[]).filter(employee=>employee.department===company);
 
  const selected=runs?.find(r=>r.id===params.run)??runs?.[0]??null;
  const {data:items,error:itemError}=selected
@@ -61,19 +62,15 @@ export default async function Page({
    title="Aguinaldo"
    description="Acumulación legal (1 dic → 30 nov): bruto salarial ÷ 12. Incluye base, horas extra y otros pagos (comisiones/bonos) de quincenas cerradas."
    leading={
-    <nav className="company-tabs" aria-label="Sociedades">
-     {COMPANIES.map(c=>(
-      <Link
-       key={c}
-       className={c===company?"active":""}
-       href={`/admin/planilla/aguinaldo?empresa=${encodeURIComponent(c)}`}
-      >{c}</Link>
-     ))}
-    </nav>
+    <CompanyPills
+     company={company}
+     counts={countByCompany(employees??[])}
+     hrefFor={c=>`/admin/planilla/aguinaldo?empresa=${encodeURIComponent(c)}`}
+    />
    }
    actions={<>
     <Aguinaldo2026Email
-     employees={(employees??[]).map(employee=>({
+     employees={companyEmployees.map(employee=>({
       ...employee,
       email:employee.email??"",
       position:employee.position??"",

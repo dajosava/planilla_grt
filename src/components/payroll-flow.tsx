@@ -40,7 +40,6 @@ export function PayrollFlow({activeIndex}:{activeIndex:number}){
   <section className="payroll-flow" aria-label="Flujo de planilla">
    <div className="payroll-flow-head">
     <p className="eyebrow">Flujo de nómina</p>
-    <p className="muted small" style={{margin:0}}>Seguí estos pasos para pagar la quincena sin errores.</p>
    </div>
    <ol className="payroll-flow-track">
     {STEPS.map((s,i)=>{

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual del módulo de Automatización · Gasolinera Río Tempisque</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section class="page cover">
+ <img class="logo" src="img/logo.png" alt="Gasolinera Río Tempisque">
+ <p class="kicker">Manual de usuario · Administración</p>
+ <h1>Módulo de Automatización</h1>
+ <p class="lead">Cómo programar el envío repetido de un documento de Documentación por correo.</p>
+ <div class="flow">
+  <div><b>1. Documento</b>Subilo primero en Documentación.</div>
+  <div><b>2. Programar</b>Elegí destinatario y frecuencia.</div>
+  <div><b>3. Revisar</b>Mirá pendientes y el historial.</div>
+  <div><b>4. Ejecutar</b>Usá Ejecutar pendientes si hace falta.</div>
+ </div>
+ <h3>Contenido</h3>
+ <ol class="toc">
+  <li>Entrar al módulo</li>
+  <li>Crear una automatización</li>
+  <li>Frecuencias</li>
+  <li>Pausar y ejecutar</li>
+ </ol>
+ <div class="warn"><p>El módulo está marcado como en desarrollo. Algunas funciones pueden cambiar mientras se termina.</p></div>
+ <p class="small">Enero de 2027. La captura muestra el formulario vacío de ejemplo.</p>
+</section>
+
+<section class="page">
+ <h2><span>1</span>Entrar al módulo</h2>
+ <p>En el menú, elegí <b>Automatización</b>. Los indicadores muestran envíos activos, pendientes de hoy, pausadas y enviados.</p>
+ <figure><img src="img/09-automatizacion.jpg" alt="Automatización"><figcaption>Tablero y comienzo del formulario de nueva automatización.</figcaption></figure>
+ <p>Si falta configurar el correo, las automatizaciones se pueden guardar, pero el envío no sale hasta completar esa configuración.</p>
+</section>
+
+<section class="page">
+ <h2><span>2</span>Crear una automatización</h2>
+ <figure><img src="img/09-automatizacion-freq.jpg" alt="Formulario de automatización"><figcaption>Formulario con frecuencia de 2 veces al año.</figcaption></figure>
+ <table class="steps">
+  <tr><td><span class="k">1</span></td><td>Nombre</td><td>Nombre interno, por ejemplo «Enviar patente municipal».</td></tr>
+  <tr><td><span class="k">2</span></td><td>Documento</td><td>Elegí un archivo ya guardado en Documentación.</td></tr>
+  <tr><td><span class="k">3</span></td><td>Destinatario</td><td>Correo obligatorio y nombre opcional.</td></tr>
+  <tr><td><span class="k">4</span></td><td>Asunto y mensaje</td><td>Texto que acompaña el documento.</td></tr>
+  <tr><td><span class="k">5</span></td><td>Frecuencia</td><td>Cuándo debe salir el envío.</td></tr>
+  <tr><td><span class="k">6</span></td><td>Crear</td><td>Guarda la automatización.</td></tr>
+ </table>
+</section>
+
+<section class="page">
+ <h2><span>3</span>Frecuencias</h2>
+ <table>
+  <tr><th>Frecuencia</th><th>Qué pedís</th></tr>
+  <tr><td>Una sola vez</td><td>Fecha de envío.</td></tr>
+  <tr><td>Cada mes</td><td>Día del mes. Si el mes es más corto, sale el último día.</td></tr>
+  <tr><td>Cada 3 meses</td><td>Primera fecha.</td></tr>
+  <tr><td>2 veces al año</td><td>Dos meses y dos días.</td></tr>
+  <tr><td>Cada año</td><td>Mes y día.</td></tr>
+ </table>
+</section>
+
+<section class="page">
+ <h2><span>4</span>Pausar y ejecutar</h2>
+ <p>En la lista podés pausar una automatización para que no envíe, o reactivarla. <b>Ejecutar pendientes</b> dispara los envíos cuya fecha ya llegó. El historial reciente muestra si el correo salió o falló.</p>
+</section>
+</body>
+</html>
